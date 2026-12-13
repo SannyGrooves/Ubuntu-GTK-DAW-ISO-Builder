@@ -1,0 +1,118 @@
+# Phase 0 spike recipe (hand-written). Schema: Vib 1.1 (S2). Not product output.
+name: Spike Desktop
+id: spike-desktop
+vibversion: 1.1.0
+
+stages:
+  - id: build
+    base: ghcr.io/vanilla-os/gnome:latest
+    singlelayer: false
+    addincludes: true
+    labels:
+      maintainer: isobuilder-spike
+    args:
+      DEBIAN_FRONTEND: noninteractive
+    modules:
+      - name: init-setup
+        type: shell
+        commands:
+          - lpkg --unlock
+          - apt-get update
+
+      - name: debian-stable-sources
+        type: shell
+        commands:
+          - cp /usr/share/isobuilder/build/debian-stable.list /etc/apt/sources.list.d/spike-desktop-debian-stable.list
+          - cp /usr/share/isobuilder/build/debian-stable.pref /etc/apt/preferences.d/spike-desktop-debian-stable.pref
+          - apt-get update
+
+      - name: example-package
+        type: apt
+        sources:
+          - packages:
+              - htop
+
+      - name: theme-build-deps
+        type: shell
+        commands:
+          - dpkg-query -W -f='${Package}\n' | sort > /tmp/pkgs-before
+          - apt-get install -y --no-install-recommends sassc libglib2.0-dev-bin libxml2-utils
+
+      - name: whitesur-theme
+        type: shell
+        sources:
+          - type: git
+            url: https://github.com/vinceliuice/WhiteSur-gtk-theme
+            commit: 99247ecd219bdc1c7409baff062b4aafcf1102a7
+        commands:
+          - cp -a /sources/whitesur-theme/WhiteSur-gtk-theme /tmp/whitesur
+          - cd /tmp/whitesur && ./install.sh --silent-mode -d /usr/share/themes -c light -c dark -l
+          - mkdir -p /etc/skel/.config && cp -a /root/.config/gtk-4.0 /etc/skel/.config/gtk-4.0
+          - install -Dm644 /tmp/whitesur/COPYING /usr/share/doc/whitesur-gtk-theme/copyright || install -Dm644 /tmp/whitesur/LICENSE /usr/share/doc/whitesur-gtk-theme/copyright
+          - rm -rf /tmp/whitesur /root/.config/gtk-4.0
+
+      - name: theme-build-deps-cleanup
+        type: shell
+        commands:
+          - dpkg-query -W -f='${Package}\n' | sort > /tmp/pkgs-after
+          - comm -13 /tmp/pkgs-before /tmp/pkgs-after > /tmp/pkgs-new
+          - if [ -s /tmp/pkgs-new ]; then xargs -a /tmp/pkgs-new apt-get purge -y; fi
+          - rm -f /tmp/pkgs-before /tmp/pkgs-after /tmp/pkgs-new
+
+      - name: gnome-user-themes
+        type: apt
+        sources:
+          - packages:
+              - gnome-shell-extension-user-theme
+
+      - name: blur-my-shell
+        type: apt
+        sources:
+          - packages:
+              - gnome-shell-extension-blur-my-shell
+
+      - name: theme-defaults
+        type: shell
+        commands:
+          - python3 /usr/share/isobuilder/build/theme-defaults.py --os-id spike-desktop --gtk-theme WhiteSur-Dark --shell-theme WhiteSur-Dark --enable user-theme@gnome-shell-extensions.gcampax.github.com --enable blur-my-shell@aunetx
+          - glib-compile-schemas /usr/share/glib-2.0/schemas
+
+      - name: add-image-name
+        type: shell
+        commands:
+          - IMAGE_NAME="$(cat /image-info/image-name)"
+          - IMAGE_NAME_ESCAPED="$(echo $IMAGE_NAME | sed 's/\//\\\//g')"
+          - sed -i "s/changed_automatically_by_vib/$IMAGE_NAME_ESCAPED/g" /usr/share/abroot/abroot.json
+          - rm -rf /image-info
+
+      - name: cleanup
+        type: shell
+        commands:
+          - apt-get autoremove -y
+          - apt-get clean
+          - rm -rf /usr/share/isobuilder/build
+          - lpkg --lock
+
+  # Live-boot stage: only used to make the ISO. The `build` stage above stays clean for ABRoot.
+  - id: live
+    base: build
+    singlelayer: false
+    args:
+      DEBIAN_FRONTEND: noninteractive
+    modules:
+      - name: live-boot
+        type: shell
+        commands:
+          - lpkg --unlock
+          - apt-get update
+          - apt-get install -y --no-install-recommends dracut dracut-live systemd-ukify systemd-boot-efi
+          - KVER="$(ls -1 /usr/lib/modules | sort -V | tail -n1)"
+          - KIMG="/boot/vmlinuz-$KVER"; [ -f "$KIMG" ] || KIMG="/usr/lib/modules/$KVER/vmlinuz"
+          - dracut --no-hostonly --no-machineid --force --kver "$KVER" --add dmsquash-live /tmp/live-initrd.img
+          - mkdir -p /live-efi
+          - ukify build --linux "$KIMG" --initrd /tmp/live-initrd.img --cmdline "root=live:CDLABEL=SPIKE_DESKTOP rd.live.image console=ttyS0 console=tty0 quiet" --output /live-efi/BOOTX64.EFI
+          - rm -f /tmp/live-initrd.img
+          - printf '[Unit]\nDescription=Boot marker for the headless boot test\nAfter=multi-user.target\n\n[Service]\nType=oneshot\nExecStart=/bin/sh -c "echo ISOBUILDER-BOOT-OK > /dev/ttyS0"\n\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/isobuilder-boot-marker.service
+          - mkdir -p /etc/systemd/system/multi-user.target.wants && ln -sf /etc/systemd/system/isobuilder-boot-marker.service /etc/systemd/system/multi-user.target.wants/isobuilder-boot-marker.service
+          - apt-get clean
+          - lpkg --lock

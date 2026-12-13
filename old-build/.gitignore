@@ -1,0 +1,9 @@
+/build/bin/
+/dist/
+*.exe
+*.test
+*.out
+spike-report.txt
+/isobuilder
+/isobuilder-cli
+/work/

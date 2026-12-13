@@ -1,0 +1,3 @@
+# Allowed host-scope matches: "<path glob><TAB><substring the line must contain>".
+# Only theme-stack references may be listed here (brief rule 1). Keep it short.
+# (No entries yet: the WhiteSur options that carry platform names are excluded, not mentioned.)

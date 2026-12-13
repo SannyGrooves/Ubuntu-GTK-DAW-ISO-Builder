@@ -1,0 +1,13 @@
+# Every text file is checked out with LF, also on Windows: CRLF breaks shell scripts,
+# Containerfiles and golden recipes (brief section 4).
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.exe binary
+*.zip binary
+*.xz binary
+*.gz binary
+*.iso binary
+*.img binary
+*.gpg binary

@@ -1,0 +1,25 @@
+# Host-scope patterns (case-insensitive Go regular expressions). One per line.
+# A match anywhere in the repository fails CI unless allowlist.txt covers it.
+\bmac\s?os\b
+\bos\s?x\b
+\bdarwin\b
+\bmacintosh\b
+\bmacbook
+\bimac\b
+\bxcode\b
+\bhomebrew\b
+\bbrew (install|tap)\b
+\.dmg\b
+\.icns\b
+\binfo\.plist\b
+\blaunchd\b
+\bcocoa\b
+\bnotari[sz]
+\bapple\b
+\bmonterey\b
+\bbig\s?sur\b
+\bventura\b
+\bsonoma\b
+\bsequoia\b
+\bmojave\b
+\bcatalina\b

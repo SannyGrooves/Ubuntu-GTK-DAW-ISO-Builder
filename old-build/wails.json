@@ -1,0 +1,17 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "isobuilder",
+  "outputfilename": "isobuilder",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "wailsjsdir": "./frontend/app",
+  "assetdir": "./frontend/app",
+  "author": {
+    "name": "ISO Builder contributors"
+  },
+  "info": {
+    "productName": "ISO Builder",
+    "comments": "Builds Vanilla OS based Linux ISO images with Vib"
+  }
+}
