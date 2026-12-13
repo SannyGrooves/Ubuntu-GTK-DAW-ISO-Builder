@@ -1,79 +1,504 @@
-// Phase 1 shell: the step list and the environment check. The wizard pages arrive in Phase 7.
+// ISO Builder wizard (brief section 5): ten pages with Back/Next, resume from the project
+// folder, a shared Selected apps box, the confirmation gate and the build page. All work is
+// done by the Go side (app.go, internal/workflow); this file only renders and calls it.
 const api = () => window.go?.main?.App;
+const events = () => window.runtime;
 
-const steps = [
-  { id: "environment", title: "Build environment", render: renderEnvironment },
+const state = {
+  dir: localStorage.getItem("isobuilder.dir") || "",
+  project: null,
+  page: 0, // 0 = start (environment check and open/create)
+  findings: [],
+  gate: null,
+  ticked: false,
+  building: false,
+  log: [],
+  stages: {},
+  result: null,
+  error: "",
+};
+
+const pages = [
+  { n: 1, title: "Project and source ISO", render: pageSource },
+  { n: 2, title: "Sources", render: pageSources },
+  { n: 3, title: "Official Ubuntu apps", render: pageUbuntu },
+  { n: 4, title: "GitHub apps", render: pageGitHub },
+  { n: 5, title: "Included and options", render: pageOptions },
+  { n: 6, title: "Customize", render: pageCustomize },
+  { n: 7, title: "Review", render: pageReview },
+  { n: 8, title: "Confirm recipe", render: pageGate },
+  { n: 9, title: "Build", render: pageBuild },
+  { n: 10, title: "Result", render: pageResult },
 ];
-
-let current = 0;
 
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
     if (k === "class") e.className = v;
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    // Errors are already shown by call(); keep rejected promises out of the console.
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), (ev) => { Promise.resolve().then(() => v(ev)).catch(() => {}); });
+    else if (v === true) e.setAttribute(k, "");
     else e.setAttribute(k, v);
   }
-  for (const c of children.flat()) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
   return e;
+}
+
+let uid = 0;
+function field(label, input, hint) {
+  const id = input.id || `f${++uid}`;
+  input.id = id;
+  return el("div", { class: "field" }, el("label", { for: id }, label), input, hint ? el("p", { class: "muted small" }, hint) : null);
+}
+function text(value, onchange, attrs = {}) {
+  return el("input", { type: "text", value: value ?? "", ...attrs, onchange: (e) => onchange(e.target.value) });
+}
+function num(value, onchange, attrs = {}) {
+  return el("input", { type: "number", value: value ?? 0, ...attrs, onchange: (e) => onchange(Number(e.target.value)) });
+}
+function check(label, checked, onchange, attrs = {}) {
+  const id = `c${++uid}`;
+  return el("div", { class: "check" },
+    el("input", { type: "checkbox", id, checked: !!checked, ...attrs, onchange: (e) => onchange(e.target.checked) }),
+    el("label", { for: id }, label));
+}
+function select(value, options, onchange) {
+  return el("select", { onchange: (e) => onchange(e.target.value) },
+    options.map((o) => el("option", { value: o, selected: o === value }, o)));
+}
+// Collapsible sections remember whether they are open across re-renders.
+const openSections = new Set(["Theme"]);
+function section(title, ...children) {
+  return el("details", { open: openSections.has(title), ontoggle: (e) => { if (e.target.open) openSections.add(title); else openSections.delete(title); } },
+    el("summary", {}, title), ...children);
+}
+function badge(kind, label) { return el("span", { class: `badge ${kind}` }, label ?? kind); }
+function errorBox(msg) { return msg ? el("p", { class: "error", role: "alert" }, msg) : null; }
+
+async function call(name, ...args) {
+  state.error = "";
+  try {
+    return await api()[name](...args);
+  } catch (e) {
+    state.error = String(e?.message ?? e);
+    render();
+    throw e;
+  }
+}
+
+async function save() {
+  if (!state.project) return;
+  state.project.page = state.page;
+  await call("SaveProject", state.dir, state.project);
+}
+
+async function go(page) {
+  if (state.project && state.page >= 1 && state.page <= 6) {
+    try { await save(); } catch { return; }
+  }
+  state.page = page;
+  if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
+  if (page === 5 || page === 7) state.findings = await call("Check", state.dir).catch(() => []);
+  if (page === 8) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
+  if (page === 10) state.result = await call("LastResult", state.dir).catch(() => null);
+  render();
+  document.getElementById("page").focus();
 }
 
 function renderSteps() {
   const nav = document.getElementById("steps");
   nav.replaceChildren(
     el("h1", {}, "ISO Builder"),
-    el("ol", {}, steps.map((s, i) =>
+    el("ol", {}, pages.map((p) =>
       el("li", {}, el("button", {
         type: "button",
-        "aria-current": i === current ? "step" : "false",
-        onclick: () => { current = i; render(); },
-      }, `${i + 1}. ${s.title}`)))),
+        disabled: !state.project && p.n > 1,
+        "aria-current": state.page === p.n ? "step" : "false",
+        onclick: () => go(p.n),
+      }, `${p.n}. ${p.title}`)))),
+    state.project ? el("p", { class: "muted small" }, `Project: ${state.dir}`) : null,
+    state.project ? el("button", { type: "button", class: "link", onclick: copyDiagnostics }, "Copy diagnostics bundle") : null,
   );
 }
 
-async function renderEnvironment(page) {
-  const out = el("div", { "aria-live": "polite" });
-  const run = el("button", { type: "button", class: "primary", onclick: () => check(out, run) }, "Check build environment");
-  page.replaceChildren(
-    el("h2", {}, "Build environment"),
-    el("p", { class: "muted" }, "Checks the Linux build environment (a WSL2 distro on Windows, or this machine on Linux) before anything is generated."),
-    run, out,
-  );
+async function copyDiagnostics() {
+  const p = await call("DiagnosticsBundle", state.dir);
+  alertInline(`Diagnostics bundle written to ${p}. Secrets and user names are masked.`);
 }
+function alertInline(msg) { state.notice = msg; render(); }
 
-async function check(out, button) {
-  if (!api()) { out.replaceChildren(el("p", {}, "The app backend is not available.")); return; }
-  button.disabled = true;
-  out.replaceChildren(el("p", { class: "muted" }, "Checking…"));
-  try {
-    const res = await api().Preflight();
-    if (res.guidance) {
-      out.replaceChildren(el("pre", { class: "guidance" }, res.guidance));
-      return;
-    }
-    const rep = res.report;
-    out.replaceChildren(
-      el("p", {}, `Host: ${rep.host}. Work directory: ${rep.workDir || "not available"}.`),
-      el("table", { class: "checks" },
-        el("thead", {}, el("tr", {}, el("th", {}, "Status"), el("th", {}, "Check"), el("th", {}, "Details"))),
-        el("tbody", {}, rep.results.map(r => el("tr", {},
-          el("td", {}, el("span", { class: `badge ${r.status}` }, r.status)),
-          el("td", {}, r.title),
-          el("td", {}, r.detail, r.fix && r.status !== "pass" ? el("div", { class: "fix" }, r.fix) : ""),
-        )))),
-    );
-  } catch (e) {
-    out.replaceChildren(el("p", {}, `The check could not run: ${e}`));
-  } finally {
-    button.disabled = false;
-  }
+function nav(canNext = true, nextLabel = "Next") {
+  return el("div", { class: "nav" },
+    state.page > 1 ? el("button", { type: "button", onclick: () => go(state.page - 1) }, "Back") : el("span"),
+    state.page < 10 ? el("button", { type: "button", class: "primary", disabled: !canNext, onclick: () => go(state.page + 1) }, nextLabel) : null);
 }
 
 function render() {
   renderSteps();
   const page = document.getElementById("page");
-  steps[current].render(page);
-  page.focus();
+  const p = pages.find((x) => x.n === state.page);
+  const body = p ? p.render() : pageStart();
+  page.replaceChildren(...[
+    errorBox(state.error),
+    state.notice ? el("p", { class: "notice", role: "status" }, state.notice) : null,
+    body].filter(Boolean));
+  state.notice = "";
 }
 
-render();
+// ---------- start: environment check, open or create ----------
+function pageStart() {
+  const out = el("div", { "aria-live": "polite" });
+  const openDir = text(state.dir, (v) => { state.dir = v; });
+  return el("section", {},
+    el("h2", {}, "Start"),
+    el("p", { class: "muted" }, "Check the Linux build environment (WSL2 on Windows, this machine on Linux), then open a project folder or create a new one on page 1."),
+    el("button", { type: "button", onclick: () => checkEnv(out) }, "Check build environment"), out,
+    el("h3", {}, "Open an existing project"),
+    field("Project folder", openDir),
+    el("div", { class: "row" },
+      el("button", { type: "button", onclick: async () => { const d = await call("PickFolder", "Project folder"); if (d) { state.dir = d; render(); } } }, "Browse…"),
+      el("button", { type: "button", class: "primary", onclick: openProject }, "Open project")),
+    el("h3", {}, "New project"),
+    el("button", { type: "button", class: "primary", onclick: () => { state.page = 1; render(); } }, "Create a new project"));
+}
+
+async function checkEnv(out) {
+  out.replaceChildren(el("p", { class: "muted" }, "Checking…"));
+  const res = await call("Preflight");
+  if (res.guidance) { out.replaceChildren(el("pre", { class: "guidance" }, res.guidance)); return; }
+  const r = res.report;
+  out.replaceChildren(el("p", {}, `${r.host}, work directory ${r.workDir}`),
+    el("ul", { class: "results" }, r.results.map((x) => el("li", {}, badge(x.status), ` ${x.title}: ${x.detail}`, x.fix && x.status !== "pass" ? el("div", { class: "muted small" }, `Fix: ${x.fix}`) : null))));
+}
+
+async function openProject() {
+  state.project = await call("OpenProject", state.dir);
+  localStorage.setItem("isobuilder.dir", state.dir);
+  await go(Math.max(1, state.project.page || 1));
+}
+
+// ---------- page 1 ----------
+const draft = { dir: "", iso: "", sums: "", name: "", id: "", label: "" };
+function pageSource() {
+  if (state.project) {
+    const p = state.project;
+    const s = p.source;
+    return el("section", {},
+      el("h2", {}, "1. Project and source ISO"),
+      el("dl", { class: "facts" },
+        el("dt", {}, "Source ISO"), el("dd", {}, s.iso),
+        el("dt", {}, "Release"), el("dd", {}, `Ubuntu ${s.release} (${s.suite}), GNOME Shell ${s.shellMajor}, ${s.installSourcesForm} install-sources`),
+        el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, s.sha256),
+        el("dt", {}, "Signature"), el("dd", {}, s.signatureOk ? badge("pass", "passed") : badge("fail", "failed"))),
+      field("OS name", text(p.name, (v) => { p.name = v; })),
+      field("OS id", text(p.id, (v) => { p.id = v; }, { pattern: "[a-z0-9][a-z0-9-]*" }), "Lower-case letters, digits and '-'."),
+      field("Version", text(p.version, (v) => { p.version = v; }), "YYYY.MM.DD, optionally .N"),
+      field("ISO label", text(p.isoLabel, (v) => { p.isoLabel = v; }, { maxlength: 32 }), "At most 32 characters."),
+      field("Output folder", text(p.outputDir, (v) => { p.outputDir = v; })),
+      field("Work folder (in the build environment, ext4)", text(p.workDir, (v) => { p.workDir = v; })),
+      nav());
+  }
+  const create = async () => {
+    const p = await call("CreateProject", { Dir: draft.dir, ISO: draft.iso, Sums: draft.sums, Name: draft.name, ID: draft.id, Label: draft.label });
+    state.dir = draft.dir;
+    localStorage.setItem("isobuilder.dir", state.dir);
+    state.project = p;
+    await go(2);
+  };
+  return el("section", {},
+    el("h2", {}, "1. Project and source ISO"),
+    el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop 24.04 or 26.04 ISO. It is checked against the signed SHA256SUMS before anything else."),
+    field("Stock ISO", text(draft.iso, (v) => { draft.iso = v; })),
+    el("button", { type: "button", onclick: async () => { draft.iso = await call("PickFile", "Stock Ubuntu ISO", "*.iso"); render(); } }, "Browse…"),
+    field("SHA256SUMS (optional, default next to the ISO)", text(draft.sums, (v) => { draft.sums = v; })),
+    field("Project folder", text(draft.dir, (v) => { draft.dir = v; })),
+    field("OS name", text(draft.name, (v) => { draft.name = v; })),
+    field("OS id", text(draft.id, (v) => { draft.id = v; }), "Lower-case letters, digits and '-'."),
+    field("ISO label (optional)", text(draft.label, (v) => { draft.label = v; }, { maxlength: 32 })),
+    el("div", { class: "nav" }, el("button", { type: "button", onclick: () => { state.page = 0; render(); } }, "Back"),
+      el("button", { type: "button", class: "primary", onclick: create }, "Verify ISO and create project")),
+    progressList());
+}
+
+// ---------- page 2 ----------
+function pageSources() {
+  const p = state.project;
+  const box = el("ul", { class: "sources" }, el("li", { class: "muted" }, "Loading…"));
+  call("Sources", p.source.suite).then((lines) => box.replaceChildren(...lines.map((l) => el("li", {}, badge("locked", "stable official"), " ", el("code", {}, l)))));
+  p.customSources = p.customSources || [];
+  return el("section", {},
+    el("h2", {}, "2. Sources"),
+    el("p", { class: "muted" }, "The three official Ubuntu lines are locked. Custom sources must be signed: give the key file and its fingerprint."),
+    box,
+    el("h3", {}, "Custom signed sources"),
+    el("ul", {}, p.customSources.map((s, i) => el("li", {}, `${s.uri} ${s.suite} ${s.components.join(" ")} `,
+      el("button", { type: "button", class: "link", onclick: () => { p.customSources.splice(i, 1); render(); } }, "Remove")))),
+    customSourceForm(p),
+    nav());
+}
+function customSourceForm(p) {
+  const s = { uri: "", suite: "", components: "main", keyFile: "", keyFingerprint: "" };
+  return el("details", {}, el("summary", {}, "Add a custom source"),
+    field("URI", text("", (v) => { s.uri = v; })), field("Suite", text("", (v) => { s.suite = v; })),
+    field("Components", text("main", (v) => { s.components = v; })), field("Key file", text("", (v) => { s.keyFile = v; })),
+    field("Key fingerprint", text("", (v) => { s.keyFingerprint = v; })),
+    el("button", { type: "button", onclick: () => { p.customSources.push({ ...s, components: s.components.split(/\s+/).filter(Boolean) }); render(); } }, "Add"));
+}
+
+// ---------- selected apps box (pages 3 and 4) ----------
+function lockedApps() {
+  const p = state.project;
+  const l = [];
+  if (p.audio?.enabled) l.push("pipewire-jack", "rtirq-init");
+  if (p.legacy?.zram) l.push("systemd-zram-generator");
+  l.push("gnome-shell-extensions (theme)");
+  return l;
+}
+function selectedBox() {
+  const p = state.project;
+  p.ubuntuApps = p.ubuntuApps || [];
+  p.githubApps = p.githubApps || [];
+  return el("aside", { class: "selected", "aria-label": "Selected apps" },
+    el("h3", {}, "Selected apps"),
+    el("ul", {},
+      lockedApps().map((n) => el("li", {}, badge("locked", "locked"), " ", n)),
+      p.ubuntuApps.map((a, i) => el("li", {}, badge("official", "stable official"), ` ${a.name} ${a.version} `,
+        el("button", { type: "button", class: "link", "aria-label": `Remove ${a.name}`, onclick: () => { p.ubuntuApps.splice(i, 1); render(); } }, "Remove"))),
+      p.githubApps.map((a, i) => el("li", {}, badge("github", "github"), ` ${a.repo} @ ${a.commit.slice(0, 12)} `,
+        el("button", { type: "button", class: "link", "aria-label": `Remove ${a.repo}`, onclick: () => { p.githubApps.splice(i, 1); render(); } }, "Remove")))));
+}
+
+// ---------- page 3 ----------
+let ubuntuResults = { results: [], stale: [] };
+function pageUbuntu() {
+  const p = state.project;
+  const q = el("input", { type: "search", placeholder: "Search packages, e.g. ardour", "aria-label": "Search Ubuntu packages" });
+  const run = async () => { ubuntuResults = await call("SearchUbuntu", p.source.suite, q.value); render(); setTimeout(() => document.querySelector("input[type=search]")?.focus(), 0); };
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  return el("section", { class: "split" },
+    el("div", {},
+      el("h2", {}, "3. Official Ubuntu apps"),
+      el("div", { class: "row" }, q, el("button", { type: "button", onclick: run }, "Search")),
+      ubuntuResults.stale?.length ? el("p", { class: "warn" }, `Offline: using cached package data. ${ubuntuResults.stale.join(" ")}`) : null,
+      el("ul", { class: "results" }, ubuntuResults.results.map((r) => el("li", {},
+        el("button", { type: "button", class: "result", onclick: () => { if (!p.ubuntuApps.some((a) => a.name === r.name)) p.ubuntuApps.push({ name: r.name, version: r.version, component: r.component }); render(); } },
+          badge("official", r.origin), ` ${r.name} ${r.version} `, el("span", { class: "muted" }, `${r.component}, ${Math.round(r.installedSizeKB / 1024)} MB: ${r.summary}`))))),
+      nav()),
+    selectedBox());
+}
+
+// ---------- page 4 ----------
+let ghResults = [];
+function pageGitHub() {
+  const p = state.project;
+  const q = el("input", { type: "search", placeholder: "Search GitHub repositories", "aria-label": "Search GitHub" });
+  const run = async () => { ghResults = await call("SearchGitHub", q.value) || []; render(); };
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  return el("section", { class: "split" },
+    el("div", {},
+      el("h2", {}, "4. GitHub apps"),
+      el("p", { class: "muted" }, "Selected repositories are pinned to their current commit and placed as zip files on every new user's desktop."),
+      el("div", { class: "row" }, q, el("button", { type: "button", onclick: run }, "Search")),
+      el("ul", { class: "results" }, ghResults.map((r) => el("li", {},
+        el("button", { type: "button", class: "result", onclick: async () => {
+          const commit = await call("PinGitHub", r.fullName, r.defaultBranch);
+          if (!p.githubApps.some((a) => a.repo === r.fullName)) p.githubApps.push({ repo: r.fullName, commit, licence: r.licence, sizeKB: r.sizeKB, archived: r.archived });
+          render();
+        } }, badge("github"), ` ${r.fullName} `, el("span", { class: "muted" }, `★${r.stars} ${r.licence || "no licence"}${r.archived ? ", archived" : ""}: ${r.description || ""}`))))),
+      nav()),
+    selectedBox());
+}
+
+// ---------- page 5 ----------
+function status(id) {
+  const f = state.findings.filter((x) => x.id.startsWith(id));
+  if (f.some((x) => x.severity === "error")) return badge("fail", "error");
+  if (f.some((x) => x.severity === "warning")) return badge("warn", "warning");
+  return badge("pass", "ok");
+}
+function pageOptions() {
+  const p = state.project;
+  const is2604 = p.source.release === "26.04";
+  return el("section", {},
+    el("h2", {}, "5. Always included and options"),
+    el("h3", {}, "Always included"),
+    check("Theme stack (WhiteSur, User Themes, blur) — options on page 6", true, () => {}, { disabled: true }), status("CMP-THEME"),
+    check("Legacy-hardware support (zram, adaptive effects)", true, () => {}, { disabled: true }), status("CMP-LEGACY"),
+    el("h3", {}, "On by default"),
+    check("Audio workstation", p.audio.enabled, (v) => { p.audio.enabled = v; render(); }), status("CMP-AUDIO"),
+    check("Windows .exe apps (Wine)", p.wine.enabled, (v) => { p.wine.enabled = v; render(); }), status("CMP-WINE"),
+    el("h3", {}, "Off by default (opt-in)"),
+    check("Penguins' Eggs (SC8)", p.penguinsEggs, (v) => { p.penguinsEggs = v; }), status("CMP-EGGS"),
+    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; }, { disabled: !p.wine.enabled }),
+    check(is2604 ? "yabridge (not tier 1 on 26.04: needs Wine 9.21, unavailable there — SC6)" : "yabridge", p.wine.yabridge,
+      (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || is2604 }),
+    nav());
+}
+
+// ---------- page 6 ----------
+let themeChoices = null;
+function pageCustomize() {
+  const p = state.project;
+  if (!themeChoices) { call("ThemeOptions").then((c) => { themeChoices = c; render(); }); return el("p", {}, "Loading…"); }
+  const t = p.theme, a = p.audio, l = p.legacy, w = p.wine;
+  const preview = el("div", { class: `preview ${t.color} accent-${t.accent}`, "aria-label": "Theme preview" },
+    el("div", { class: "bar" }), el("div", { class: "win" }, el("div", { class: "btn" }, "Button")), el("div", { class: `dock ${t.dockPosition.toLowerCase()}` }));
+  const set = (obj, k) => (v) => { obj[k] = v; render(); };
+  return el("section", {},
+    el("h2", {}, "6. Customize"),
+    section("Theme",
+      el("div", { class: "grid" },
+        field("Colour", select(t.color, themeChoices.colors, set(t, "color"))),
+        field("Accent", select(t.accent, themeChoices.accents, set(t, "accent"))),
+        field("Opacity", select(t.opacity, themeChoices.opacities, set(t, "opacity"))),
+        field("Scheme", select(t.scheme, themeChoices.schemes, set(t, "scheme"))),
+        field("Files style", select(t.nautilusStyle, themeChoices.nautilusStyles, set(t, "nautilusStyle"))),
+        field("Activities icon", select(t.activitiesIcon, themeChoices.activitiesIcons, set(t, "activitiesIcon"))),
+        field("Dock position", select(t.dockPosition, themeChoices.dockPositions, set(t, "dockPosition"))),
+        field("Dock icon size (16–64)", num(t.dockIconSize, set(t, "dockIconSize"), { min: 16, max: 64 }))),
+      check("Theme libadwaita apps", t.libadwaita, set(t, "libadwaita")),
+      check("Blur my Shell", t.blur, set(t, "blur")),
+      check("Dock intellihide", t.dockIntellihide, set(t, "dockIntellihide")),
+      check("Theme the login screen", t.loginScreen, set(t, "loginScreen")),
+      preview),
+    section("Audio",
+      check("threadirqs", a.threadirqs, set(a, "threadirqs")),
+      check(p.source.preemptDynamic ? "preempt=full" : "preempt=full (kernel lacks PREEMPT_DYNAMIC)", a.preemptFull, set(a, "preemptFull"), { disabled: !p.source.preemptDynamic }),
+      check("Performance CPU governor", a.performanceGovernor, set(a, "performanceGovernor")),
+      check("USB autosuspend off", a.usbAutosuspendOff, set(a, "usbAutosuspendOff")),
+      check("rtirq", a.rtirq, set(a, "rtirq")),
+      field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
+      field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); })),
+      check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set(a, "mitigationsOff")),
+      a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
+    section("Legacy hardware",
+      check("zram swap", l.zram, set(l, "zram")),
+      field("zram only below host RAM (MiB)", num(l.zramHostMemoryLimitMiB, set(l, "zramHostMemoryLimitMiB"))),
+      field("squashfs compression", select(l.compression, ["zstd", "xz", "lz4", "gzip"], set(l, "compression"))),
+      check("Lean build", l.lean, set(l, "lean"))),
+    section("Wine",
+      field("Branch", select(w.branch, ["staging", "stable", "devel"], set(w, "branch"))),
+      field("Version", text(w.version, set(w, "version")))),
+    section("Removals, files and shell steps (shown at the gate)",
+      field("Snaps to remove (space separated)", text((p.removeSnaps || []).join(" "), (v) => { p.removeSnaps = v.split(/\s+/).filter(Boolean); })),
+      field("Packages to remove (space separated)", text((p.removePackages || []).join(" "), (v) => { p.removePackages = v.split(/\s+/).filter(Boolean); })),
+      el("p", { class: "muted small" }, "Shell steps run as root in the image; every step is shown on page 8 before anything is written.")),
+    nav());
+}
+
+// ---------- page 7 ----------
+function findingList(fs) {
+  if (!fs.length) return el("p", {}, badge("pass", "ok"), " No findings.");
+  return el("ul", { class: "findings" }, fs.map((f) => el("li", { class: f.severity },
+    badge(f.severity === "error" ? "fail" : f.severity === "warning" ? "warn" : "info", f.severity), ` ${f.id}: ${f.message}`,
+    el("ul", {}, (f.fixes || []).map((x) => el("li", { class: "muted" }, x))),
+    f.fixAction ? el("button", { type: "button", onclick: async () => { state.project = await call("ApplyFix", state.dir, f.fixAction); state.findings = await call("Check", state.dir); render(); } }, "Apply fix") : null)));
+}
+function pageReview() {
+  const blocked = state.findings.some((f) => f.severity === "error");
+  return el("section", {},
+    el("h2", {}, "7. Review and compatibility check"),
+    findingList(state.findings),
+    el("button", { type: "button", onclick: async () => { const s = await call("Simulate", state.dir); state.findings = state.findings.concat(s); render(); } }, "Simulate with apt (takes a few minutes)"),
+    progressList(),
+    nav(!blocked, blocked ? "Fix the errors first" : "Next"));
+}
+
+// ---------- page 8 ----------
+function pageGate() {
+  const g = state.gate;
+  if (!g) return el("section", {}, el("h2", {}, "8. Confirm recipe"), el("p", {}, "Could not generate the recipe."), nav(false));
+  if (g.problems?.length) return el("section", {}, el("h2", {}, "8. Confirm recipe"), el("ul", { class: "findings" }, g.problems.map((x) => el("li", { class: "error" }, x))), nav(false));
+  const write = async () => {
+    const path = await call("ConfirmRecipe", state.dir, g.token, state.ticked);
+    state.gate.written = true;
+    alertInline(`Wrote ${path}`);
+  };
+  return el("section", {},
+    el("h2", {}, "8. Confirm recipe"),
+    g.written ? el("p", { class: "notice" }, "build-recipe.yml is written and matches this recipe.") : null,
+    el("h3", {}, "build-recipe.yml"), el("pre", { class: "recipe", tabindex: "0", "aria-label": "Recipe" }, g.recipe),
+    el("h3", {}, `Generated files (${g.overlay.length})`),
+    g.overlay.map((f) => el("details", {}, el("summary", {}, `${f.path} (${f.mode}, ${f.layer}, ${f.feature})`), el("pre", {}, f.content))),
+    el("h3", {}, "Fetched sources and pins"),
+    el("ul", {}, g.pins.map((p) => el("li", { class: "mono small" }, `${p.id}: ${p.url} ${p.tag || ""} ${p.commit || p.sha256 || ""}`))),
+    el("h3", {}, "Dry run: steps"),
+    el("ol", {}, g.steps.map((s) => el("li", {}, `${s.id} (${s.stage}): ${s.does}`))),
+    findingList(g.findings),
+    check("I have checked this recipe", state.ticked, (v) => { state.ticked = v; render(); }, { disabled: g.blocked }),
+    el("button", { type: "button", class: "primary", disabled: !state.ticked || g.blocked, onclick: write }, "Write build-recipe.yml"),
+    nav(g.written));
+}
+
+// ---------- page 9 ----------
+function progressList() {
+  const names = Object.keys(state.stages);
+  if (!names.length) return null;
+  return el("div", {},
+    el("ol", { class: "stages" }, names.map((n) => el("li", {}, badge(state.stages[n].status), ` ${n}: ${state.stages[n].message}`))),
+    el("pre", { class: "log", "aria-live": "polite" }, state.log.slice(-200).join("\n")));
+}
+let resume = true, bootTest = true;
+function pageBuild() {
+  return el("section", {},
+    el("h2", {}, "9. Build"),
+    check("Resume (skip stages that finished with the same inputs)", resume, (v) => { resume = v; }),
+    check("Boot test in QEMU (SeaBIOS and OVMF)", bootTest, (v) => { bootTest = v; }),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "primary", disabled: state.building, onclick: startBuild }, state.building ? "Building…" : "Build"),
+      el("button", { type: "button", disabled: !state.building, onclick: () => call("CancelBuild") }, "Cancel")),
+    progressList(),
+    nav(!state.building && !!state.result, "See result"));
+}
+async function startBuild() {
+  state.stages = {}; state.log = []; state.building = true; state.result = null;
+  render();
+  try { await call("StartBuild", state.dir, resume, bootTest); } catch { state.building = false; render(); }
+}
+
+// ---------- page 10 ----------
+function pageResult() {
+  const r = state.result;
+  if (!r) return el("section", {}, el("h2", {}, "10. Result"), el("p", {}, "No build yet."), nav());
+  const checks = r.report?.checks || [];
+  return el("section", {},
+    el("h2", {}, "10. Result"),
+    el("dl", { class: "facts" }, el("dt", {}, "ISO"), el("dd", {}, r.iso), el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),
+      el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status)), el("td", {}, c.detail))))),
+    nav());
+}
+
+// ---------- events from Go ----------
+function wireEvents() {
+  const rt = events();
+  if (!rt?.EventsOn) return;
+  rt.EventsOn("progress", (ev) => {
+    if (ev.status === "log") state.log.push(ev.message);
+    else { state.stages[ev.stage] = { status: ev.status, message: ev.message }; state.log.push(`[${ev.status}] ${ev.stage}: ${ev.message}`); }
+    if ([1, 7, 9].includes(state.page)) render();
+  });
+  rt.EventsOn("build-done", (d) => {
+    state.building = false;
+    state.result = null;
+    state.error = d.error || "";
+    api().LastResult(state.dir).then((r) => { state.result = r; render(); }).catch(() => render());
+  });
+}
+
+async function boot() {
+  wireEvents();
+  if (state.dir) {
+    try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
+  }
+  if (state.page === 5 || state.page === 7) state.findings = await api().Check(state.dir).catch(() => []);
+  if (state.page === 8) state.gate = await api().Gate(state.dir).catch(() => null);
+  if (state.page === 10) state.result = await api().LastResult(state.dir).catch(() => null);
+  render();
+}
+
+window.addEventListener("DOMContentLoaded", boot);

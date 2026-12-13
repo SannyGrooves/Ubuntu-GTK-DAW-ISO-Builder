@@ -1,0 +1,12 @@
+{
+  "name": "isobuilder-ui-tests",
+  "private": true,
+  "description": "Wizard UI test against a fake engine (Phase 10)",
+  "type": "module",
+  "scripts": {
+    "test": "node wizard-e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

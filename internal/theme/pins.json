@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "read": "2026-12-13",
+  "note": "Pinned theme-stack inputs (rule 4, D-004). For git sources the full 40-hex commit SHA is the hash. Re-checked in Phase 0 (P0-05).",
+  "components": [
+    {
+      "id": "whitesur-theme",
+      "name": "WhiteSur GTK theme",
+      "source_id": "S16",
+      "kind": "git",
+      "url": "https://github.com/vinceliuice/WhiteSur-gtk-theme",
+      "tag": "2026-09-10",
+      "commit": "99247ecd219bdc1c7409baff062b4aafcf1102a7",
+      "licence": "MIT",
+      "licence_files": ["LICENSE"],
+      "native_shell_majors": ["40", "42", "44", "46", "47", "48"]
+    },
+    {
+      "id": "whitesur-icons",
+      "name": "WhiteSur icon theme",
+      "source_id": "S43",
+      "kind": "git",
+      "url": "https://github.com/vinceliuice/WhiteSur-icon-theme",
+      "tag": "2026-09-10",
+      "commit": "73d8040da51a9ed74e47c7366e7e9ff437601a5c",
+      "licence": "GPL-3.0",
+      "licence_files": ["COPYING"]
+    },
+    {
+      "id": "whitesur-cursors",
+      "name": "WhiteSur cursors",
+      "source_id": "S44",
+      "kind": "git",
+      "url": "https://github.com/vinceliuice/WhiteSur-cursors",
+      "commit": "e190baf618ed95ee217d2fd45589bd309b37672b",
+      "licence": "GPL-3.0",
+      "licence_files": ["LICENSE"]
+    },
+    {
+      "id": "blur-my-shell",
+      "name": "Blur my Shell",
+      "source_id": "S17",
+      "kind": "zip",
+      "url": "https://github.com/aunetx/blur-my-shell/releases/download/v78/blur-my-shell@aunetx.shell-extension.zip",
+      "tag": "v78",
+      "sha256": "b8d48cafae520c13ccb5a1648024db1b539aa35573f22074b682676375b050fa",
+      "licence": "GPL-3.0",
+      "uuid": "blur-my-shell@aunetx",
+      "shell_versions": ["46", "47", "48", "49", "50", "51"]
+    }
+  ]
+}

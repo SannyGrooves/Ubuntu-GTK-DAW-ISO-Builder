@@ -69,6 +69,11 @@ func TestCommandArgs(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v want %v", got, want)
 	}
+	got = a.CommandArgs(host.Command{Args: []string{"bash", "x.sh"}, Root: true})
+	want = []string{"-d", "U", "-u", "root", "--exec", "bash", "x.sh"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("root: got %v want %v", got, want)
+	}
 }
 
 func TestParseDistroListLocalizedHeader(t *testing.T) {

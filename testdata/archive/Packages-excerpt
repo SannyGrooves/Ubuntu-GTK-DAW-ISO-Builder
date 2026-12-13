@@ -1,0 +1,96 @@
+Package: qjackctl
+Architecture: amd64
+Version: 0.9.13-1build3
+Priority: optional
+Section: universe/sound
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 2958
+Depends: jackd, libasound2t64 (>= 1.0.16), libc6 (>= 2.34), libgcc-s1 (>= 3.3.1), libjack-jackd2-0 (>= 1.9.10+20150825) | libjack-0.125, libqt6core6t64 (>= 6.4.0), libqt6dbus6t64 (>= 6.4.0), libqt6gui6t64 (>= 6.4.0), libqt6network6t64 (>= 6.1.2), libqt6widgets6t64 (>= 6.3.0), libqt6xml6t64 (>= 6.1.2), libstdc++6 (>= 5)
+Suggests: pulseaudio-utils
+Filename: pool/universe/q/qjackctl/qjackctl_0.9.13-1build3_amd64.deb
+Size: 783754
+MD5sum: a9ec8d748d1caa28c2c713da16ada6fa
+SHA1: f176cb83180afaf50a1d3eee1622226cb7416322
+SHA256: c58408759d0f5c2dbea95ce186655aa893af85448a4b54132aa354742b1ae65b
+SHA512: 918df9777a881c484930d28d175b22a9ae1759479b45be4359564a02e43f9726da51b0ebe462486b29f29564ca738c84c8ca21ce7871b5e46f3b8f28190c787f
+Homepage: https://qjackctl.sourceforge.io
+Description: User interface for controlling the JACK sound server
+Task: ubuntustudio-audio
+Description-md5: e4eff5b412e02d2dab4dcd699f0351f6
+
+Package: rtirq-init
+Architecture: all
+Version: 20150216-3
+Priority: optional
+Section: universe/misc
+Source: rtirq
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 28
+Filename: pool/universe/r/rtirq/rtirq-init_20150216-3_all.deb
+Size: 6300
+MD5sum: ece31447242105e6790d315ecdd103b1
+SHA1: ca3c1c20458c547f3594d6a0b664ce8a782d937f
+SHA256: bda21c49edd0f21eee489413e8bb3a58d411ffbfccda2ed202cccd14a772d7a9
+SHA512: 28232c9ee05f2790fae113dd0a6fac181231ff8f24943545ef86998fd996087027b4759b986803d62a3101b8197d67a2d7c81f02a5668f088cb263dfe2b3dbad
+Homepage: https://github.com/rncbc/rtirq/
+Description: startup script for realtime-preempt enabled kernels
+Task: ubuntustudio-audio
+Description-md5: 4e2d4126c7640dc260e8ae2d9b3c8ce1
+
+Package: systemd-zram-generator
+Architecture: amd64
+Version: 1.1.2-3
+Built-Using: rust-ahash-0.7 (= 0.7.6-13), rustc (= 1.71.1+dfsg0ubuntu1-0ubuntu1)
+Multi-Arch: allowed
+Priority: optional
+Section: universe/rust
+Source: rust-zram-generator
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 857
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 4.2), systemd
+Filename: pool/universe/r/rust-zram-generator/systemd-zram-generator_1.1.2-3_amd64.deb
+Size: 351698
+MD5sum: 51946398756d3bf18cc9aa44a253e52f
+SHA1: aebd98dcf2e60e40c4cfe934263a5e266352caf8
+SHA256: b04e64dac1285e0ae433ee6f3cb56b56a48380b15d522139595142ddaaa806d7
+SHA512: 941bb54f86a4aadd9632ece15bde23dd1a85cce53a9671f39afdd9e5cf8326765e49830bf5018dd6c16bb00c42f4130f93800ebbc49b2d834a4eb56459719343
+Homepage: https://github.com/systemd/zram-generator
+Description: Systemd unit generator for zram devices
+X-Cargo-Built-Using: rust-ahash-0.7 (= 0.7.6-13), rust-anyhow (= 1.0.72-1), rust-bitflags-1 (= 1.3.2-5), rust-cfg-if (= 1.0.0-1), rust-clap-2 (= 2.34.0-3), rust-dlv-list (= 0.3.0-1), rust-fasteval (= 0.2.4-5), rust-getrandom (= 0.2.8-1), rust-hashbrown (= 0.12.3-1), rust-libc (= 0.2.146-1), rust-liboverdrop (= 0.0.2-1), rust-log (= 0.4.19-2), rust-once-cell (= 1.18.0-1), rust-ordered-multimap (= 0.4.3-1), rust-rust-ini (= 0.18.0-1), rust-smawk (= 0.3.1-2), rust-textwrap (= 0.16.0-2), rust-unicode-linebreak (= 0.1.4-1), rust-unicode-width (= 0.1.10-1), rustc (= 1.71.1+dfsg0ubuntu1-0ubuntu1)
+Description-md5: b83309c339eae9f84e5eb7e0fdba9a2c
+
+Package: wine
+Architecture: all
+Version: 9.0~repack-4build3
+Multi-Arch: foreign
+Priority: optional
+Section: universe/otherosfs
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 133
+Provides: wine
+Depends: wine64 (>= 9.0~repack-4build3) | wine32 (>= 9.0~repack-4build3), wine64 (<< 9.0~repack-4build3.1~) | wine32 (<< 9.0~repack-4build3.1~)
+Suggests: q4wine, winbind, winetricks, playonlinux, wine-binfmt, dosbox (>= 0.74-4.2~), exe-thumbnailer | kio-extras
+Breaks: libwine (<< 5.5-6), wine-stable (<< 3.0.1ubuntu1~)
+Replaces: libwine (<< 5.5-6), wine-stable (<< 3.0.1ubuntu1~)
+Filename: pool/universe/w/wine/wine_9.0~repack-4build3_all.deb
+Size: 51966
+MD5sum: 145b60abfe890b06627dcb1d9393236c
+SHA1: 5831fac502b74dcc69ab741b8cc3928d0fd49229
+SHA256: 5606f0f5677ac0fb882e3fdc8ce03a60232cdf2930e912ed3e42db2b9e0d5f7f
+SHA512: 2a2c2a9dd77bf87596c4e433dbac5f9fbf444c3e3d4e3cd8eb57accea4c941f8217d43db6b02a056ef08ad73f0722a04fcbaf2cb978f31734a46e254acabfe6f
+Homepage: https://www.winehq.org
+Description: Windows API implementation - standard suite
+Description-md5: aaa17f910b7198338e5e3d08ce256208
+

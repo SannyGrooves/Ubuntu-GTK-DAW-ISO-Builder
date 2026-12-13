@@ -1,0 +1,60 @@
+#!/bin/sh
+# Installed ONLY in the boot-test copy of the ISO (97-boot-test.sh), never in the product ISO.
+# Prints machine-readable lines to the serial console: ISOBUILDER-CHECK|<id>|<value>.
+# GSETTINGS_BACKEND=memory reads the compiled defaults (overrides included) without a session;
+# XDG_CURRENT_DESKTOP=ubuntu:GNOME selects the ':ubuntu' sections the way the Ubuntu session does.
+c() { printf 'ISOBUILDER-CHECK|%s|%s\n' "$1" "$2"; }
+sleep "${ISOBUILDER_CHECK_DELAY:-150}"
+c begin "$(date -u +%FT%TZ)"
+c gdm "$(systemctl is-active gdm 2>&1)"
+c cmdline "$(cat /proc/cmdline)"
+for kv in "org.gnome.desktop.interface gtk-theme" "org.gnome.desktop.interface icon-theme" \
+          "org.gnome.desktop.interface cursor-theme" "org.gnome.desktop.interface color-scheme" \
+          "org.gnome.shell enabled-extensions" "org.gnome.shell.extensions.user-theme name" \
+          "org.gnome.shell.extensions.dash-to-dock dock-position" "org.gnome.shell.extensions.dash-to-dock dash-max-icon-size" \
+          "org.gnome.desktop.wm.preferences button-layout"; do
+  # shellcheck disable=SC2086 # schema and key are two words on purpose
+  c "gsettings:$(echo $kv | tr ' ' ':')" "$(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get $kv 2>&1)"
+done
+for d in /usr/share/themes /usr/share/icons; do
+  for t in "$d"/WhiteSur*; do [ -e "$t" ] && c exists "$t"; done
+done
+for e in /usr/share/gnome-shell/extensions/*/metadata.json; do
+  u=$(basename "$(dirname "$e")")
+  c "ext-shell:$u" "$(python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))["shell-version"]))' "$e" 2>/dev/null)"
+done
+c gnome-shell "$(gnome-shell --version 2>/dev/null)"
+c skel-gtk4 "$(test -f /etc/skel/.config/gtk-4.0/gtk.css && echo present || echo missing)"
+live=$(getent passwd 1000 | cut -d: -f1)
+c live-user "${live}"
+if [ -n "${live}" ]; then
+  c live-user-groups "$(id -nG "${live}")"
+  c live-user-rtprio "$(su -s /bin/sh "${live}" -c 'ulimit -r' 2>&1)"
+  c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
+  uid=$(id -u "${live}")
+  if [ -S "/run/user/${uid}/bus" ]; then
+    c user-enabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')"
+    c user-extension-errors "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1 | grep -ci 'error' )"
+    c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
+    c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
+    c pipewire-force-quantum-floor "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.min-quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
+    c adaptive-effects "$(cat "/home/${live}/.config/"*/adaptive-effects.done 2>/dev/null || echo 'not run yet')"
+    c animations "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.desktop.interface enable-animations" 2>&1)"
+  else
+    c user-session "no session bus for ${live}"
+  fi
+fi
+c swappiness "$(cat /proc/sys/vm/swappiness)"
+c governor "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo 'no cpufreq')"
+c zram "$(grep -c zram /proc/swaps)"
+c limits-file "$(cat /etc/security/limits.d/95-*-audio.conf 2>/dev/null | grep -v '^#' | tr '\n' ';')"
+c grub-d "$(cat /etc/default/grub.d/95-*-audio.cfg 2>/dev/null | grep -v '^#')"
+for u in /etc/systemd/system/*-audio-group.service; do [ -e "$u" ] && c audio-group-unit "$(systemctl is-enabled "$(basename "$u")" 2>&1)"; done
+c rtcqs "$(command -v rtcqs >/dev/null && su -s /bin/sh "${live}" -c rtcqs 2>&1 | tr '\n' ' ' | cut -c1-1500 || echo absent)"
+c wine "$(command -v wine >/dev/null && wine --version 2>&1 || echo absent)"
+c yabridgectl "$(command -v yabridgectl >/dev/null && echo present || echo absent)"
+c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
+c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
+c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"
+journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'JS ERROR|segfault|dumped core|extension.*error' | tail -n 30 | sed 's/^/ISOBUILDER-CHECK|journal|/'
+c end "$(date -u +%FT%TZ)"

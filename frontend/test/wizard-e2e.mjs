@@ -1,0 +1,142 @@
+// UI test of the whole page flow against the fake engine (Phase 10). Runs on Linux and
+// Windows CI: node frontend/test/wizard-e2e.mjs
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const appDir = path.join(here, "..", "app");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  let file = url.pathname === "/" ? "/index.html" : url.pathname;
+  try {
+    let body = await readFile(path.join(appDir, path.normalize(file).replace(/^([/\\])+/, "")));
+    if (file === "/index.html") body = Buffer.from(String(body).replace("<script type=\"module\"", "<script src=\"/fake-backend.js\"></script>\n  <script type=\"module\""));
+    res.writeHead(200, { "content-type": types[path.extname(file)] || "text/plain" }).end(body);
+  } catch {
+    if (file === "/fake-backend.js") return res.writeHead(200, { "content-type": "text/javascript" }).end(await readFile(path.join(here, "fake-backend.js")));
+    res.writeHead(404).end();
+  }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+let failures = 0;
+const step = async (name, fn) => {
+  try { await fn(); console.log(`ok   ${name}`); } catch (e) {
+    failures++;
+    console.log(`FAIL ${name}: ${e.message.split("\n")[0]}`);
+    console.log("  page text: " + (await page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 600));
+  }
+};
+const expect = (c, m) => { if (!c) throw new Error(m); };
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1180, height: 800 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(base);
+const h2 = () => page.locator("main h2").first().textContent();
+
+await step("start page and environment check", async () => {
+  expect((await h2()) === "Start", "not on start");
+  await page.getByRole("button", { name: "Check build environment" }).click();
+  await page.getByText("fake, work directory /work").waitFor();
+});
+await step("page 1 rejects a bad id, then creates the project", async () => {
+  await page.getByRole("button", { name: "Create a new project" }).click();
+  await page.getByLabel("Stock ISO").fill("/isos/u.iso");
+  await page.getByLabel("Project folder").fill("/projects/studio");
+  await page.getByLabel("OS name").fill("Studio Desk");
+  await page.getByLabel("OS id").fill("Bad ID");
+  await page.getByRole("button", { name: "Verify ISO and create project" }).click();
+  await page.getByRole("alert").getByText("os.id").waitFor();
+  await page.getByLabel("OS id").fill("studio-desk");
+  await page.getByRole("button", { name: "Verify ISO and create project" }).click();
+  await page.getByRole("heading", { name: "2. Sources" }).waitFor();
+});
+await step("page 2 shows the three locked official lines", async () => {
+  await page.getByText("noble-security main restricted universe multiverse").waitFor();
+  expect(await page.getByText("stable official").count() === 3, "locked badges");
+});
+await step("page 3 search adds to Selected apps", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Search Ubuntu packages").fill("jack");
+  await page.getByLabel("Search Ubuntu packages").press("Enter");
+  await page.getByRole("button", { name: /qjackctl 1.0/ }).click();
+  await page.getByLabel("Selected apps").getByText("qjackctl").waitFor();
+});
+await step("page 4 GitHub pick is pinned and shares the box", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Search GitHub").fill("drums");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: /example\/drums/ }).click();
+  await page.getByLabel("Selected apps").getByText("example/drums @ c0ffee000000").waitFor();
+  await page.getByLabel("Selected apps").getByText("qjackctl").waitFor();
+});
+await step("page 5 locked items are checked and disabled", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  const theme = page.getByLabel(/Theme stack/);
+  expect(await theme.isChecked() && await theme.isDisabled(), "theme not locked");
+  expect(!(await page.getByLabel(/Penguins' Eggs/).isChecked()), "eggs on by default");
+});
+await step("page 6 turns on mitigations=off with a warning", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByText("Audio", { exact: true }).click();
+  await page.getByLabel(/mitigations=off/).check();
+  await page.getByText(/turns off CPU vulnerability mitigations/).waitFor();
+});
+await step("page 7 blocks Next on an error and the one-click fix clears it", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByText("CMP-MITIGATIONS").waitFor();
+  expect(await page.getByRole("button", { name: "Fix the errors first" }).isDisabled(), "next not blocked");
+  await page.getByRole("button", { name: "Apply fix" }).click();
+  await page.getByText("CMP-ESTIMATE").waitFor();
+});
+await step("resume after closing the app restores page 7", async () => {
+  await page.reload();
+  await page.getByRole("heading", { name: "7. Review and compatibility check" }).waitFor();
+});
+await step("page 8 gate: write needs the tick, then writes", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Recipe").getByText("schema: isobuilder/recipe/v1").waitFor();
+  await page.getByText("/etc/security/limits.d/95-x-audio.conf").waitFor();
+  expect(await page.getByRole("button", { name: "Write build-recipe.yml" }).isDisabled(), "write enabled without tick");
+  await page.getByLabel("I have checked this recipe").check();
+  await page.getByRole("button", { name: "Write build-recipe.yml" }).click();
+  await page.getByText(/Wrote \/projects\/studio\/studio-desk\/build-recipe.yml/).waitFor();
+});
+await step("page 9 build streams stages; cancel works", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("alert").getByText("build cancelled").waitFor();
+  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await page.getByText("[passed] verify: ok").waitFor();
+  await page.getByRole("button", { name: "See result" }).waitFor({ state: "visible" });
+});
+await step("page 10 shows checks, not-run with its reason", async () => {
+  await page.getByRole("button", { name: "See result" }).click();
+  await page.getByRole("cell", { name: "manual checklist (U14)" }).waitFor();
+  expect(await page.getByText("cd".repeat(32)).count() === 1, "sha");
+});
+await step("keyboard: steps are reachable with Tab", async () => {
+  await page.keyboard.press("Tab");
+  const tag = await page.evaluate(() => document.activeElement?.tagName);
+  expect(tag === "BUTTON" || tag === "INPUT", "focus " + tag);
+});
+await step("diagnostics bundle button", async () => {
+  await page.getByRole("button", { name: "Copy diagnostics bundle" }).click();
+  await page.getByText(/diagnostics-test.zip/).waitFor();
+});
+if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
+await step("no page errors", async () => expect(errors.length === 0, errors.join("; ")));
+await browser.close();
+server.close();
+console.log(failures ? `${failures} step(s) failed` : "all steps passed");
+process.exit(failures ? 1 : 0);

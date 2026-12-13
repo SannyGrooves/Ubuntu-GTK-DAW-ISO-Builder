@@ -50,6 +50,9 @@ func (a *Adapter) Name() string { return "windows-wsl2" }
 // CommandArgs builds the wsl.exe argument list for a command. Exported for tests.
 func (a *Adapter) CommandArgs(cmd host.Command) []string {
 	args := []string{"-d", a.Distro}
+	if cmd.Root {
+		args = append(args, "-u", "root")
+	}
 	if cmd.Dir != "" {
 		args = append(args, "--cd", cmd.Dir)
 	}

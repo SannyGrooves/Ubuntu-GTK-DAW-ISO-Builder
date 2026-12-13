@@ -1,0 +1,384 @@
+// Package theme holds the theme-stack pins, the options the wizard may offer for the pinned
+// WhiteSur release, the version matching against the image's GNOME Shell (SC3, SC4, S19), and
+// the generated GSettings vendor override (S20). Brief section 7.
+package theme
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+//go:embed pins.json
+var pinsJSON []byte
+
+// Component is one pinned input.
+type Component struct {
+	ID                string   `json:"id"`
+	Name              string   `json:"name"`
+	SourceID          string   `json:"source_id"`
+	Kind              string   `json:"kind"` // "git" or "zip"
+	URL               string   `json:"url"`
+	Tag               string   `json:"tag,omitempty"`
+	Commit            string   `json:"commit,omitempty"`
+	SHA256            string   `json:"sha256,omitempty"`
+	Licence           string   `json:"licence"`
+	LicenceFiles      []string `json:"licence_files,omitempty"`
+	UUID              string   `json:"uuid,omitempty"`
+	ShellVersions     []string `json:"shell_versions,omitempty"`
+	NativeShellMajors []string `json:"native_shell_majors,omitempty"`
+}
+
+// Pins is the versioned pins file.
+type Pins struct {
+	Schema     int         `json:"schema"`
+	Read       string      `json:"read"`
+	Components []Component `json:"components"`
+}
+
+var hex40 = regexp.MustCompile(`^[0-9a-f]{40}$`)
+var hex64 = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// LoadPins parses the embedded pins file and checks every pin (rule 4).
+func LoadPins() (Pins, error) { return ParsePins(pinsJSON) }
+
+// ParsePins parses and validates a pins file.
+func ParsePins(b []byte) (Pins, error) {
+	var p Pins
+	if err := json.Unmarshal(b, &p); err != nil {
+		return p, err
+	}
+	if p.Schema != 1 {
+		return p, fmt.Errorf("pins schema %d is not supported", p.Schema)
+	}
+	for _, c := range p.Components {
+		switch c.Kind {
+		case "git":
+			if !hex40.MatchString(c.Commit) {
+				return p, fmt.Errorf("%s: a git pin needs the full 40-hex commit SHA (D-004)", c.ID)
+			}
+		case "zip":
+			if !hex64.MatchString(c.SHA256) || c.Tag == "" {
+				return p, fmt.Errorf("%s: a zip pin needs a release tag and a sha256", c.ID)
+			}
+		default:
+			return p, fmt.Errorf("%s: unknown kind %q", c.ID, c.Kind)
+		}
+		if !strings.HasPrefix(c.URL, "https://") {
+			return p, fmt.Errorf("%s: URL must be https", c.ID)
+		}
+	}
+	return p, nil
+}
+
+// Get returns the component with id.
+func (p Pins) Get(id string) (Component, bool) {
+	for _, c := range p.Components {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return Component{}, false
+}
+
+// FetchCommands returns the shell commands that fetch a git pin into dir (S21): init, fetch the
+// exact commit, check out FETCH_HEAD. Never a bare clone of a branch (section 7).
+func (c Component) FetchCommands(dir string) []string {
+	if c.Kind != "git" {
+		return nil
+	}
+	return []string{
+		"git init -q " + dir,
+		"git -C " + dir + " fetch -q --depth=1 " + c.URL + " " + c.Commit,
+		"git -C " + dir + " checkout -q FETCH_HEAD",
+	}
+}
+
+// Option values offered for the pinned WhiteSur release. Read from install.sh and
+// libs/lib-core.sh at the pinned commit (S16, 2026-12-13). Values named after another vendor's
+// OS releases or logos are not offered (rule 10): the "monterey" style, the "mojave" Nautilus
+// style and the vendor-logo Activities icon.
+var (
+	Colors          = []string{"dark", "light"}
+	Accents         = []string{"default", "blue", "purple", "pink", "red", "orange", "yellow", "green", "grey"}
+	Opacities       = []string{"normal", "solid"}
+	Schemes         = []string{"standard", "nord"}
+	NautilusStyles  = []string{"stable", "normal", "glassy", "right"}
+	ActivitiesIcons = []string{"simple", "gnome", "ubuntu", "tux"}
+	DockPositions   = []string{"BOTTOM", "LEFT", "RIGHT"}
+)
+
+// Options are the user's theme choices (page 6).
+type Options struct {
+	Color          string `yaml:"color" json:"color"`
+	Accent         string `yaml:"accent" json:"accent"`
+	Opacity        string `yaml:"opacity" json:"opacity"`
+	Scheme         string `yaml:"scheme" json:"scheme"`
+	NautilusStyle  string `yaml:"nautilus_style" json:"nautilusStyle"`
+	ActivitiesIcon string `yaml:"activities_icon" json:"activitiesIcon"`
+	Libadwaita     bool   `yaml:"libadwaita" json:"libadwaita"`
+	Blur           bool   `yaml:"blur" json:"blur"`
+	// OmitBlur is the user's explicit choice when no Blur my Shell release supports the
+	// image's Shell (section 7, Failure). It is never set automatically.
+	OmitBlur        bool   `yaml:"omit_blur,omitempty" json:"omitBlur"`
+	LoginScreen     bool   `yaml:"login_screen" json:"loginScreen"`
+	DockPosition    string `yaml:"dock_position" json:"dockPosition"`
+	DockIconSize    int    `yaml:"dock_icon_size" json:"dockIconSize"`
+	DockIntellihide bool   `yaml:"dock_intellihide" json:"dockIntellihide"`
+}
+
+// DefaultOptions are the section 2 defaults: Dark, default accent, normal opacity.
+func DefaultOptions() Options {
+	return Options{Color: "dark", Accent: "default", Opacity: "normal", Scheme: "standard",
+		NautilusStyle: "stable", ActivitiesIcon: "simple", Libadwaita: true, Blur: true,
+		DockPosition: "BOTTOM", DockIconSize: 48, DockIntellihide: true}
+}
+
+func oneOf(field, v string, allowed []string) error {
+	for _, a := range allowed {
+		if v == a {
+			return nil
+		}
+	}
+	return fmt.Errorf("theme.%s: %q is not one of %s", field, v, strings.Join(allowed, ", "))
+}
+
+// Validate checks every option against the confirmed values.
+func (o Options) Validate() error {
+	for _, c := range []struct {
+		f, v string
+		a    []string
+	}{
+		{"color", o.Color, Colors}, {"accent", o.Accent, Accents}, {"opacity", o.Opacity, Opacities},
+		{"scheme", o.Scheme, Schemes}, {"nautilus_style", o.NautilusStyle, NautilusStyles},
+		{"activities_icon", o.ActivitiesIcon, ActivitiesIcons}, {"dock_position", o.DockPosition, DockPositions},
+	} {
+		if err := oneOf(c.f, c.v, c.a); err != nil {
+			return err
+		}
+	}
+	// dash-max-icon-size range from the installed schema (org.gnome.shell.extensions.dash-to-dock,
+	// description "Allowed range: 16..64", read in the 24.04 root 2026-12-13).
+	if o.DockIconSize < 16 || o.DockIconSize > 64 {
+		return fmt.Errorf("theme.dock_icon_size: %d is outside 16–64", o.DockIconSize)
+	}
+	return nil
+}
+
+// Names are the installed theme directory names for the options (WhiteSur's naming:
+// name + destify(color, opacity, alt, theme, scheme), libs/lib-install.sh; icons:
+// name + theme + color, icon install.sh).
+type Names struct {
+	GTK    string `json:"gtk"`
+	Icons  string `json:"icons"`
+	Cursor string `json:"cursor"`
+}
+
+func destify(v string) string {
+	switch v {
+	case "normal", "default", "standard", "":
+		return ""
+	}
+	return "-" + v
+}
+
+// ThemeNames returns the names the installers create for o.
+func ThemeNames(o Options) Names {
+	color := "Dark"
+	if o.Color == "light" {
+		color = "Light"
+	}
+	gtk := "WhiteSur-" + color + destify(o.Opacity) + destify(o.Accent) + destify(o.Scheme)
+	iconAccent := o.Accent
+	if iconAccent == "blue" { // the icon theme's default is blue and it has no "-blue" variant
+		iconAccent = "default"
+	}
+	if o.Scheme == "nord" {
+		iconAccent = "nord"
+	}
+	return Names{GTK: gtk, Icons: "WhiteSur" + destify(iconAccent) + "-" + strings.ToLower(color), Cursor: "WhiteSur-cursors"}
+}
+
+// Severity of a finding.
+type Severity string
+
+const (
+	Error   Severity = "error"
+	Warning Severity = "warning"
+	Info    Severity = "info"
+)
+
+// Finding is a version-matching result for the compatibility page.
+type Finding struct {
+	ID       string   `json:"id"`
+	Severity Severity `json:"severity"`
+	Message  string   `json:"message"`
+	Fixes    []string `json:"fixes,omitempty"`
+}
+
+// Plan is the resolved theme stack for one image.
+type Plan struct {
+	ShellMajor      string    `json:"shellMajor"`
+	Names           Names     `json:"names"`
+	ShellTheme      bool      `json:"shellTheme"` // WhiteSur Shell theme installed and enabled (SC3)
+	BlurInstalled   bool      `json:"blurInstalled"`
+	BlurEnabled     bool      `json:"blurEnabled"`
+	BlurReason      string    `json:"blurReason,omitempty"`
+	ExtraExtensions []string  `json:"extraExtensions"` // added to Ubuntu's own enabled list
+	UserThemesPkg   string    `json:"userThemesPackage"`
+	Findings        []Finding `json:"findings,omitempty"`
+}
+
+// UserThemesUUID is the User Themes extension UUID (S18, decision H6).
+const UserThemesUUID = "user-theme@gnome-shell-extensions.gcampax.github.com"
+
+// Resolve matches the pins to the image (release "24.04"/"26.04", Shell major) and the options.
+func Resolve(p Pins, release, shellMajor string, o Options) Plan {
+	pl := Plan{ShellMajor: shellMajor, Names: ThemeNames(o)}
+	switch release {
+	case "26.04":
+		pl.UserThemesPkg = "gnome-shell-extension-user-theme" // SC4
+	default:
+		pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
+	}
+	pl.ExtraExtensions = []string{UserThemesUUID}
+
+	ws, _ := p.Get("whitesur-theme")
+	pl.ShellTheme = contains(ws.NativeShellMajors, shellMajor)
+	if !pl.ShellTheme {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-SHELL-NATIVE", Severity: Info,
+			Message: fmt.Sprintf("WhiteSur has no Shell theme of its own for GNOME Shell %s (SC3). Ubuntu's Shell theme stays; the GTK, icon and cursor themes are still WhiteSur.", shellMajor)})
+	}
+
+	blur, _ := p.Get("blur-my-shell")
+	switch {
+	case !contains(blur.ShellVersions, shellMajor) && !o.OmitBlur:
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-BLUR-SHELL", Severity: Error,
+			Message: fmt.Sprintf("No pinned Blur my Shell release supports GNOME Shell %s (pinned %s lists %s).", shellMajor, blur.Tag, strings.Join(blur.ShellVersions, ", ")),
+			Fixes:   []string{"Pick another source ISO.", "Build without Blur my Shell for this project (theme.omit_blur: true)."}})
+	case !contains(blur.ShellVersions, shellMajor):
+		pl.BlurReason = "left out by the user: no release supports this Shell"
+	default:
+		pl.BlurInstalled = true
+		switch {
+		case release != "24.04":
+			pl.BlurReason = "installed but disabled on this release until a booted-ISO check passes (SC4)"
+		case !o.Blur:
+			pl.BlurReason = "installed, disabled by the user's choice"
+		default:
+			pl.BlurEnabled = true
+			pl.ExtraExtensions = append(pl.ExtraExtensions, blur.UUID)
+		}
+	}
+	if o.LoginScreen {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
+			Message: "Login-screen theming is not verified on a booted ISO of this release yet (section 7), so it cannot be built.",
+			Fixes:   []string{"Switch login-screen theming off."}})
+	}
+	return pl
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// EnabledPlaceholder is replaced by the engine with Ubuntu's own enabled-extensions list (read
+// from /usr/share/gnome-shell/modes/ubuntu.json in the extracted root) plus Plan.ExtraExtensions.
+const EnabledPlaceholder = "@ISOBUILDER_ENABLED_EXTENSIONS@"
+
+// Override renders /usr/share/glib-2.0/schemas/99_<os-id>.gschema.override. Ubuntu's own
+// overrides use [schema:ubuntu] sections, which win over plain sections in the ubuntu session
+// (S20, U10), so every key is written in both. Keys are from the installed schemas (24.04 root,
+// read 2026-12-13): org.gnome.desktop.interface gtk-theme/icon-theme/cursor-theme/color-scheme,
+// org.gnome.desktop.wm.preferences button-layout, org.gnome.shell enabled-extensions,
+// org.gnome.shell.extensions.user-theme name (S18), org.gnome.shell.extensions.dash-to-dock
+// dock-position/extend-height/dock-fixed/intellihide/dash-max-icon-size/transparency-mode (S45).
+func Override(osID string, pl Plan, o Options) string {
+	var b strings.Builder
+	b.WriteString("# Generated by ISO Builder for " + osID + ". Do not edit: rebuild the image instead.\n")
+	b.WriteString("# Ubuntu's own overrides use ':ubuntu' sections, so every key is set in both forms.\n")
+	scheme := "prefer-dark"
+	if o.Color == "light" {
+		scheme = "default"
+	}
+	for _, sec := range []string{"", ":ubuntu"} {
+		fmt.Fprintf(&b, "\n[org.gnome.desktop.interface%s]\n", sec)
+		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, pl.Names.Icons, pl.Names.Cursor, scheme)
+		fmt.Fprintf(&b, "\n[org.gnome.desktop.wm.preferences%s]\nbutton-layout='close,minimize,maximize:'\n", sec)
+		fmt.Fprintf(&b, "\n[org.gnome.shell%s]\nenabled-extensions=%s\n", sec, EnabledPlaceholder)
+		if pl.ShellTheme {
+			fmt.Fprintf(&b, "\n[org.gnome.shell.extensions.user-theme%s]\nname='%s'\n", sec, pl.Names.GTK)
+		}
+		fmt.Fprintf(&b, "\n[org.gnome.shell.extensions.dash-to-dock%s]\n", sec)
+		fmt.Fprintf(&b, "dock-position='%s'\nextend-height=false\ndock-fixed=false\nintellihide=%t\ndash-max-icon-size=%d\ntransparency-mode='DYNAMIC'\n",
+			o.DockPosition, o.DockIntellihide, o.DockIconSize)
+	}
+	return b.String()
+}
+
+// MergeEnabled returns Ubuntu's list followed by the extras, without duplicates, in GVariant
+// string-array syntax. The engine does the same in Python; this is the reference the tests use.
+func MergeEnabled(ubuntu, extra []string) string {
+	seen := map[string]bool{}
+	var out []string
+	for _, l := range [][]string{ubuntu, extra} {
+		for _, u := range l {
+			if u != "" && !seen[u] {
+				seen[u] = true
+				out = append(out, "'"+u+"'")
+			}
+		}
+	}
+	return "[" + strings.Join(out, ", ") + "]"
+}
+
+// InstallArgs returns WhiteSur install.sh arguments for the options (S16, pinned commit).
+// Both colours are installed so users can switch; '--shell' consumes what follows, so it is last.
+// '--silent-mode' is not used: it demands root, and the engine runs the installer as an
+// unprivileged user with stdin closed, so no prompt can wait for input.
+// The Shell background is set to 'blank': WhiteSur's default is a wallpaper modelled on another
+// vendor's OS (rule 10).
+func InstallArgs(o Options, pl Plan, dest string) []string {
+	args := []string{"-d", dest, "-c", "light", "-c", "dark", "-o", o.Opacity, "-t", o.Accent, "-s", o.Scheme,
+		"-N", o.NautilusStyle}
+	if pl.ShellTheme {
+		args = append(args, "--shell", "-i", o.ActivitiesIcon, "-b", "blank")
+	}
+	return args
+}
+
+// LibadwaitaArgs returns the install.sh arguments for the per-user GTK4 files (-l), which go
+// to $HOME/.config/gtk-4.0; the engine points HOME at the staged /etc/skel.
+func LibadwaitaArgs(o Options) []string {
+	return []string{"-l", "-c", o.Color, "-o", o.Opacity, "-t", o.Accent, "-s", o.Scheme}
+}
+
+// IconArgs returns WhiteSur-icon-theme install.sh arguments.
+func IconArgs(o Options, dest string) []string {
+	acc := o.Accent
+	if acc == "blue" {
+		acc = "default"
+	}
+	if o.Scheme == "nord" {
+		acc = "nord"
+	}
+	return []string{"-d", dest, "-t", acc}
+}
+
+// SortedIDs lists component ids (for manifests).
+func (p Pins) SortedIDs() []string {
+	var ids []string
+	for _, c := range p.Components {
+		ids = append(ids, c.ID)
+	}
+	sort.Strings(ids)
+	return ids
+}

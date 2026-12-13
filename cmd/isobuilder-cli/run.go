@@ -34,6 +34,13 @@ func commands() map[string]command {
 		"version":    {"print the version", cmdVersion},
 		"exit-codes": {"list the exit codes", cmdExitCodes},
 		"preflight":  {"check the build environment", cmdPreflight},
+		"new":        {"create a project from a stock ISO (verify and analyze)", cmdNew},
+		"generate":   {"show the recipe and generated files; --confirm writes build-recipe.yml", cmdGenerate},
+		"check":      {"run the compatibility checks", cmdCheck},
+		"dry-run":    {"list the steps, pins and files of a build without writing anything", cmdDryRun},
+		"build":      {"build and verify the ISO from a confirmed recipe", cmdBuild},
+		"verify":     {"re-evaluate the verification of the last build", cmdVerify},
+		"diag":       {"write the diagnostics bundle (secrets redacted) to a zip", cmdDiag},
 	}
 }
 
