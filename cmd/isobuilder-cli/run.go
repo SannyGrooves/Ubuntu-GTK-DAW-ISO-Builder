@@ -1,0 +1,137 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"sort"
+	"strings"
+
+	"isobuilder/internal/exitcode"
+	"isobuilder/internal/host"
+	"isobuilder/internal/hostselect"
+	"isobuilder/internal/preflight"
+	"isobuilder/internal/version"
+)
+
+// command is one subcommand.
+type command struct {
+	summary string
+	run     func(ctx context.Context, env *env, args []string) int
+}
+
+type env struct {
+	stdout, stderr io.Writer
+	// selectHost is replaced in tests.
+	selectHost func(ctx context.Context, distro string) (host.Adapter, error)
+}
+
+func commands() map[string]command {
+	return map[string]command{
+		"version":    {"print the version", cmdVersion},
+		"exit-codes": {"list the exit codes", cmdExitCodes},
+		"preflight":  {"check the build environment", cmdPreflight},
+	}
+}
+
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	e := &env{stdout: stdout, stderr: stderr, selectHost: func(ctx context.Context, distro string) (host.Adapter, error) {
+		return hostselect.Select(ctx, hostselect.Options{Distro: distro})
+	}}
+	return runWith(ctx, e, args)
+}
+
+func runWith(ctx context.Context, e *env, args []string) int {
+	cmds := commands()
+	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
+		usage(e.stderr, cmds)
+		if len(args) == 0 {
+			return exitcode.Usage
+		}
+		return exitcode.OK
+	}
+	c, ok := cmds[args[0]]
+	if !ok {
+		fmt.Fprintf(e.stderr, "unknown command %q\n\n", args[0])
+		usage(e.stderr, cmds)
+		return exitcode.Usage
+	}
+	code := c.run(ctx, e, args[1:])
+	if ctx.Err() != nil && code != exitcode.OK {
+		return exitcode.Cancelled
+	}
+	return code
+}
+
+func usage(w io.Writer, cmds map[string]command) {
+	fmt.Fprintf(w, "%s %s (command line)\n\nUsage: isobuilder-cli <command> [flags]\n\nCommands:\n", version.AppName, version.Version)
+	names := make([]string, 0, len(cmds))
+	for n := range cmds {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		fmt.Fprintf(w, "  %-12s %s\n", n, cmds[n].summary)
+	}
+	fmt.Fprintln(w, "\nRun isobuilder-cli <command> -h for the flags of a command.")
+}
+
+func newFlags(name string, e *env) *flag.FlagSet {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(e.stderr)
+	return fs
+}
+
+func cmdVersion(ctx context.Context, e *env, args []string) int {
+	fmt.Fprintf(e.stdout, "%s %s (%s)\n", version.AppName, version.Version, version.Commit)
+	return exitcode.OK
+}
+
+func cmdExitCodes(ctx context.Context, e *env, args []string) int {
+	for _, c := range exitcode.All() {
+		fmt.Fprintf(e.stdout, "%3d  %s\n", c, exitcode.Describe(c))
+	}
+	return exitcode.OK
+}
+
+func cmdPreflight(ctx context.Context, e *env, args []string) int {
+	fs := newFlags("preflight", e)
+	distro := fs.String("distro", "", "WSL2 distro to use on Windows (default: the default WSL2 distro)")
+	asJSON := fs.Bool("json", false, "print the report as JSON")
+	if err := fs.Parse(args); err != nil {
+		return exitcode.Usage
+	}
+	a, err := e.selectHost(ctx, *distro)
+	if err != nil {
+		var g *hostselect.GuidanceError
+		if errors.As(err, &g) {
+			fmt.Fprintln(e.stderr, g.Error())
+			return exitcode.PreflightFailed
+		}
+		fmt.Fprintln(e.stderr, err)
+		return exitcode.PreflightFailed
+	}
+	rep := preflight.Run(ctx, a, preflight.Defaults())
+	if *asJSON {
+		enc := json.NewEncoder(e.stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(rep); err != nil {
+			return exitcode.Internal
+		}
+	} else {
+		fmt.Fprintf(e.stdout, "Build environment: %s, work directory %s\n\n", rep.Host, rep.WorkDir)
+		for _, r := range rep.Results {
+			fmt.Fprintf(e.stdout, "[%-7s] %-12s %s: %s\n", strings.ToUpper(string(r.Status)), r.ID, r.Title, r.Detail)
+			if r.Fix != "" && r.Status != preflight.Pass {
+				fmt.Fprintf(e.stdout, "            fix: %s\n", r.Fix)
+			}
+		}
+	}
+	if rep.Failed() {
+		return exitcode.PreflightFailed
+	}
+	return exitcode.OK
+}

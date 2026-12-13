@@ -1,0 +1,11 @@
+# Allowed host-scope matches: "<path glob><TAB><substring the line must contain>".
+# Only theme-stack references may be listed here (brief rule 1). Keep it short.
+# (No entries yet: the WhiteSur options that carry platform names are excluded, not mentioned.)
+# The brief itself names the theme's inspiration and forbids vendor artwork (rule 10).
+optimized-prompt.md	look like a macOS dock
+optimized-prompt.md	No Apple logos, wallpapers or icons
+optimized-prompt.md	WhiteSur is macOS-inspired
+optimized-prompt.md	macOS-style dock through settings only
+optimized-prompt.md	A non-Apple, licensed asset
+optimized-prompt.md	"Add Apple GTK Theme" checkbox
+optimized-prompt.md	| Apple branding |
