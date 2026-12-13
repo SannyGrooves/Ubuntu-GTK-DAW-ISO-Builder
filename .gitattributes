@@ -1,0 +1,12 @@
+# Every text file is stored and checked out with LF, also on Windows (section 4).
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=lf
+*.go text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.iso binary
+*.zip binary
+*.png binary
