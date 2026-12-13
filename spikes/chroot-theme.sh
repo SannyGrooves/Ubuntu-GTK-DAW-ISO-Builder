@@ -61,6 +61,10 @@ ext=/usr/share/gnome-shell/extensions/blur-my-shell@aunetx
 rm -rf "${ext}"; mkdir -p "${ext}"
 python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "${SRC}/blur-my-shell@aunetx.shell-extension.zip" "${ext}"
 cp "${ext}"/schemas/*.gschema.xml /usr/share/glib-2.0/schemas/
+# The extension loads its settings from its own schemas/ directory first; the release zip ships
+# only the XML, so compile it there too (found by the booted check: "Failed to open
+# .../blur-my-shell@aunetx/schemas/gschemas.compiled", 2026-12-13).
+glib-compile-schemas --strict "${ext}/schemas"
 chmod -R a+rX "${ext}"
 
 # Which WhiteSur Shell theme directory the installer chose (SC3).

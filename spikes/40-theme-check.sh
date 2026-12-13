@@ -43,6 +43,14 @@ for fw in bios uefi; do
       check "live ${fw}: ${want}" failed "not in the effective defaults"
     fi
   done
+  # Session health from the journal lines the marker unit copied (extension errors, shell crashes).
+  ext_err=$(grep -a "ISOBUILDER-SPIKE journal" "${s}" | grep -aE "Extension [^ ]+: |JS ERROR" | head -3 || true)
+  if [ -z "${ext_err}" ]; then check "live ${fw}: no extension errors" passed ""; else check "live ${fw}: no extension errors" failed "$(echo "${ext_err}" | head -1 | cut -c1-160)"; fi
+  if grep -aq "GNOME Shell crashed" "${s}"; then
+    check "live ${fw}: GNOME Shell session" failed "crashed (see the journal lines; compare the stock-ISO control in docs/test-report.md)"
+  else
+    check "live ${fw}: GNOME Shell session" passed "no crash in the journal"
+  fi
   if grep -q "ISOBUILDER-SPIKE gdm=active" "${s}"; then check "live ${fw}: gdm active" passed ""; else check "live ${fw}: gdm active" failed "$(grep -o 'gdm=[a-z-]*' "${s}" | head -1)"; fi
 done
 check "installed system (after the installer)" "not run" "U14: installer automation is not part of the spike"

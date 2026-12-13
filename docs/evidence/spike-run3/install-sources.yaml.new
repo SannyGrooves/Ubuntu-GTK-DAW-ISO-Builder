@@ -1,0 +1,11 @@
+- default: true
+  description:
+    en: Ubuntu Desktop with the ISO Builder customizations.
+  id: ubuntu-desktop
+  locale_support: langpack
+  name:
+    en: Ubuntu Desktop
+  path: minimal.standard.squashfs
+  size: 6603067392
+  type: fsimage-layered
+  variant: desktop

@@ -1,0 +1,134 @@
+{
+  "apt_sources": [
+    "ubuntu.sources"
+  ],
+  "casper_files": [
+    "SHA256SUMS",
+    "SHA256SUMS.gpg",
+    "filesystem.manifest",
+    "filesystem.size",
+    "initrd",
+    "install-sources.yaml",
+    "minimal.de.manifest",
+    "minimal.de.size",
+    "minimal.en.manifest",
+    "minimal.en.size",
+    "minimal.es.manifest",
+    "minimal.es.size",
+    "minimal.fr.manifest",
+    "minimal.fr.size",
+    "minimal.it.manifest",
+    "minimal.it.size",
+    "minimal.manifest",
+    "minimal.no-languages.manifest",
+    "minimal.no-languages.size",
+    "minimal.pt.manifest",
+    "minimal.pt.size",
+    "minimal.ru.manifest",
+    "minimal.ru.size",
+    "minimal.size",
+    "minimal.standard.de.manifest",
+    "minimal.standard.de.size",
+    "minimal.standard.en.manifest",
+    "minimal.standard.en.size",
+    "minimal.standard.es.manifest",
+    "minimal.standard.es.size",
+    "minimal.standard.fr.manifest",
+    "minimal.standard.fr.size",
+    "minimal.standard.it.manifest",
+    "minimal.standard.it.size",
+    "minimal.standard.live.manifest",
+    "minimal.standard.live.size",
+    "minimal.standard.manifest",
+    "minimal.standard.no-languages.manifest",
+    "minimal.standard.no-languages.size",
+    "minimal.standard.pt.manifest",
+    "minimal.standard.pt.size",
+    "minimal.standard.ru.manifest",
+    "minimal.standard.ru.size",
+    "minimal.standard.size",
+    "minimal.standard.zh.manifest",
+    "minimal.standard.zh.size",
+    "minimal.zh.manifest",
+    "minimal.zh.size",
+    "vmlinuz"
+  ],
+  "disk_info": "Ubuntu 24.04.5 LTS \"Noble Numbat\" - Release amd64 (20260914)",
+  "dock_schemas": [
+    "org.gnome.shell.extensions.dash-to-dock.gschema.xml"
+  ],
+  "gnome_shell": "46.0-0ubuntu6~24.04.14",
+  "gnome_shell_major": "46",
+  "grub_d_present_in_root": true,
+  "install_sources_form": "list",
+  "kernel_preempt_config": {},
+  "kernels": [],
+  "live_layer_has": {
+    "etc/apt/sources.list.d": false,
+    "etc/casper.conf": true,
+    "etc/dconf": false,
+    "etc/default/grub": true,
+    "etc/group": false,
+    "etc/passwd": false,
+    "etc/skel": false,
+    "usr/share/glib-2.0/schemas/gschemas.compiled": true,
+    "usr/share/gnome-shell/extensions": false,
+    "var/lib/dpkg/status": true
+  },
+  "packages": {
+    "apt": "2.8.3",
+    "gdm3": "46.2-1ubuntu1~24.04.9",
+    "gnome-shell": "46.0-0ubuntu6~24.04.14",
+    "gnome-shell-extension-appindicator": "58-1ubuntu24.04.1",
+    "gnome-shell-extension-desktop-icons-ng": "46+really47.0.9-1ubuntu5",
+    "gnome-shell-extension-ubuntu-dock": "90ubuntu3",
+    "gnome-shell-extension-ubuntu-tiling-assistant": "46-1ubuntu1.1",
+    "libglib2.0-0t64": "2.80.0-6ubuntu3.8",
+    "pipewire": "1.0.5-1ubuntu3.3",
+    "power-profiles-daemon": "0.21-1ubuntu3",
+    "rtkit": "0.13-5build1",
+    "snapd": "2.76.3+ubuntu24.04",
+    "systemd": "255.4-1ubuntu8.17",
+    "ubuntu-desktop": "1.539.2",
+    "ubuntu-desktop-minimal": "1.539.2",
+    "wireplumber": "0.4.17-1ubuntu4.1",
+    "xserver-xorg-core": "2:21.1.12-1ubuntu1.6"
+  },
+  "release": "24.04",
+  "schema_overrides_touching_extensions": {
+    "10_ubuntu-dock.gschema.override": "[org.gnome.shell.extensions.dash-to-dock:ubuntu]\ndisable-overview-on-startup=true\nshow-mounts-only-mounted=false\nshow-mounts-network=true\ndock-position='LEFT'\ndock-fixed=true\nintellihide-mode='ALL_WINDOWS'\nintellihide=true\nicon-size-fixed=true\ncustom-theme-shrink=true\nrunning-indicator-style='DOTS'\nextend-height=true\nscroll-action='switch-workspace'\nclick-action='focus-or-appspread'\nshift-click-action='launch'\nmiddle-click-action='launch'\nshift-middle-click-action='minimize'\n"
+  },
+  "sources_list_present": true,
+  "suite": "noble",
+  "system_extensions": {
+    "ding@rastersoft.com": {
+      "settings-schema": null,
+      "shell-version": [
+        "45",
+        "46"
+      ]
+    },
+    "tiling-assistant@ubuntu.com": {
+      "settings-schema": "org.gnome.shell.extensions.tiling-assistant",
+      "shell-version": [
+        "45",
+        "46"
+      ]
+    },
+    "ubuntu-appindicators@ubuntu.com": {
+      "settings-schema": "org.gnome.shell.extensions.appindicator",
+      "shell-version": [
+        "45",
+        "46"
+      ]
+    },
+    "ubuntu-dock@ubuntu.com": {
+      "settings-schema": null,
+      "shell-version": [
+        "45",
+        "46"
+      ]
+    }
+  },
+  "volume_id": "Ubuntu 24.04.5 LTS amd64"
+}

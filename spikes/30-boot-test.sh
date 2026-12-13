@@ -10,6 +10,9 @@ STAGE="boot-${fw}"
 : "${SPIKE_OUT_ISO:=${OUT}/spike-24.04-whitesur.iso}"
 : "${SPIKE_BOOT_RAM:=4096}"
 : "${SPIKE_BOOT_CPUS:=4}"
+# CPU model: an x86-64-v2 feature set. With '-cpu max' under software emulation, Mesa's llvmpipe
+# segfaulted and GNOME Shell crashed, on the stock ISO too (control boot, 2026-12-13).
+: "${SPIKE_BOOT_CPU:=qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16}"
 MARKER="ISOBUILDER-SPIKE end"
 
 accel=tcg
@@ -30,8 +33,8 @@ fi
 
 serial="${REPORT}/serial-${fw}.log"; : > "${serial}"
 mon="${SPIKE_WORK}/qemu-${fw}.mon"; rm -f "${mon}"
-progress "${STAGE}" running "accel=${accel} ram=${SPIKE_BOOT_RAM}M cpus=${SPIKE_BOOT_CPUS} timeout=${SPIKE_BOOT_TIMEOUT}s"
-qemu-system-x86_64 -machine "q35,accel=${accel}" -cpu max -m "${SPIKE_BOOT_RAM}" -smp "${SPIKE_BOOT_CPUS}" \
+progress "${STAGE}" running "accel=${accel} cpu=${SPIKE_BOOT_CPU} ram=${SPIKE_BOOT_RAM}M cpus=${SPIKE_BOOT_CPUS} timeout=${SPIKE_BOOT_TIMEOUT}s"
+qemu-system-x86_64 -machine "q35,accel=${accel}" -cpu "${SPIKE_BOOT_CPU}" -m "${SPIKE_BOOT_RAM}" -smp "${SPIKE_BOOT_CPUS}" \
   "${fwargs[@]}" -cdrom "${SPIKE_OUT_ISO}" -boot d -vga std -display none \
   -serial "file:${serial}" -monitor "unix:${mon},server,nowait" -no-reboot &
 qpid=$!
@@ -56,7 +59,7 @@ fi
 kill "${qpid}" 2>/dev/null || true
 {
   echo "== ${STAGE} =="
-  echo "accelerator: ${accel}"
+  echo "accelerator: ${accel}, cpu: ${SPIKE_BOOT_CPU}"
   echo "result: ${result}"
   grep "ISOBUILDER-SPIKE" "${serial}" || echo "(no marker lines)"
 } | tee -a "${REPORT}/boot.txt"

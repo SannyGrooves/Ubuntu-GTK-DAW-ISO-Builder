@@ -68,14 +68,14 @@ Spike output: `docs/test-report.md`. 26.04 facts come from the earlier `isoprobe
 - Live layer seed: `core22`, `ubuntu-desktop-bootstrap` (the installer). Root seed: `bare`, `core24`, `firefox`, `firmware-updater`, `gnome-46-2404`, `gtk-common-themes`, `mesa-2404`, `snap-store`, `snapd-desktop-integration`, `snapd`, `thunderbird`. The installer snap must stay; the rest are removal candidates (removal only, never adding snaps). Removal safety is checked in Phase 9.
 
 ### U9. Legacy baselines — partly measured
-- Boot measured in QEMU **software emulation** (no KVM in this cloud session), 4 vCPUs, 4 GiB RAM, `-cpu max`: results in P0-12. RAM floor, CPU baseline and constrained runs are **not run** yet (Phase 5).
+- Boot measured in QEMU **software emulation** (no KVM in this cloud session), 4 vCPUs, 4 GiB RAM, an x86-64-v2 CPU model: about 8.5 minutes to the marker under both firmwares (P0-12). The live session runs on that CPU level, which is a first data point for the CPU baseline. RAM floor, CPU baseline and constrained runs are **not run** yet (Phase 5).
 - Rebuilt ISO is 6.15 GB (6,147,835,904 bytes): no single-layer DVD.
 
 ### U10. Theme install — confirmed, two corrections
 - Non-interactive system-wide install in a chroot works at tag `2026-09-10`: `install.sh -d /usr/share/themes -c light -c dark -o normal --silent-mode --shell -i simple` (`--shell` consumes the arguments after it, so it goes last). With Shell 46 the installer picks its native `46-0` Shell theme (SC3).
 - **Correction:** the installer needs `USER`/`LOGNAME` set: it derives `MY_HOME` from `getent passwd "$USER"`, which exits 2 in a clean `env -i` chroot and aborts the install.
 - **Correction:** `-l` (libadwaita) **refuses to run as root** ("Do not run '--libadwaita' option with sudo!"). The spike runs it as `nobody` with a throwaway `HOME` and copies `~/.config/gtk-4.0` to `/etc/skel/.config/gtk-4.0`.
-- **New finding (rule 10):** the installer's default Activities icon is the `apple` variant (`ICON_VARIANTS[0]`); the generator must always pass a neutral `--shell -i` value (`simple` in the spike). Every other value names an OS or distro; only `simple` and `gnome` are neutral.
+- **New finding (rule 10):** the installer's default Activities icon (`ICON_VARIANTS[0]`) is another vendor's logo; the generator must always pass a neutral `--shell -i` value (`simple` in the spike). Every other value names an OS or distro; only `simple` and `gnome` are neutral.
 - **New finding:** the installer also installs a `gnome-theme-switcher` app to `/usr/bin` and a `.desktop` file. Keep or remove: owner's call (recorded as open).
 - Installing the build dependencies **upgraded** five packages already in the image (`libglib2.0-0t64`, `libglib2.0-bin`, `libglib2.0-data`, `gir1.2-glib-2.0`, `libxml2`) because the ISO is older than `noble-updates`. That conflicts with SC11's "no upgrade" spirit; see P0-08.
 - GSettings precedence: Ubuntu sets `gtk-theme`, `icon-theme`, `cursor-theme` and the dock in `[schema:ubuntu]` sections. A desktop-specific section wins over a plain one in the Ubuntu session (S20), so the override sets every key in both a plain and a `:ubuntu` section, in `99_<os-id>.gschema.override` (sorts after `10_*`). Effective values are read in the booted image (P0-12).
@@ -160,13 +160,22 @@ Installing WhiteSur's build dependencies pulled newer `libglib2.0*`, `gir1.2-gli
 One source `ubuntu-desktop`, `default: true`, `path: minimal.standard.squashfs`, `size` = bytes of the merged root, no `preinstalled_langs`, list form kept. Whether the installer accepts it is **not run** (U14).
 
 ### P0-10 Effective defaults (spike override) — see P0-12
-Override `99_isobuilder.gschema.override`: GTK `WhiteSur-Dark`, icons `WhiteSur-dark`, cursors `WhiteSur-cursors`, `color-scheme='prefer-dark'`, User Themes `WhiteSur-Dark`, buttons `close,minimize,maximize:`, `enabled-extensions` = Ubuntu's four + User Themes + Blur my Shell, dock `BOTTOM`, `extend-height=false`, `dock-fixed=false`, `intellihide=true`, `dash-max-icon-size=48`, `transparency-mode='DYNAMIC'` (all keys confirmed in the installed `org.gnome.shell.extensions.dash-to-dock` schema; `glib-compile-schemas --strict` passed). Wallpaper: not set (no licensed non-Apple asset chosen yet).
+Override `99_isobuilder.gschema.override`: GTK `WhiteSur-Dark`, icons `WhiteSur-dark`, cursors `WhiteSur-cursors`, `color-scheme='prefer-dark'`, User Themes `WhiteSur-Dark`, buttons `close,minimize,maximize:`, `enabled-extensions` = Ubuntu's four + User Themes + Blur my Shell, dock `BOTTOM`, `extend-height=false`, `dock-fixed=false`, `intellihide=true`, `dash-max-icon-size=48`, `transparency-mode='DYNAMIC'` (all keys confirmed in the installed `org.gnome.shell.extensions.dash-to-dock` schema; `glib-compile-schemas --strict` passed). Wallpaper: not set (no licensed asset free of other vendors' marks chosen yet, rule 10).
 
 ### P0-11 Go toolchain and earlier code — reused
 The `old-build/` Go module builds and tests with Go 1.27.5 on Linux (`GOTOOLCHAIN=go1.27.5` from proxy.golang.org). Retired: `internal/runner` (Podman/Docker runner) and the preflight checks `PF-ENGINE` and `PF-VIB`; `PF-ISO-TOOLS` now checks `xorriso`, `unsquashfs`, `mksquashfs`, `gpgv`; `PF-NET` resolves `archive.ubuntu.com`. The host-scope check skips `old-build/`, `upstream/`, `isos/` and `work/`, and allows the brief's own rule-10 sentences.
 
-### P0-12 Spike measurements — see `docs/test-report.md`
-Machine: cloud Linux container, Ubuntu 24.04, 4 vCPUs, 15 GiB RAM, no `/dev/kvm`. Extract 77 s; chroot customization 35 s (network-bound); live-layer + squash + ISO 4 min 3 s (`mksquashfs` zstd of the 6.6 GB root 165 s, live layer 32 s, `xorriso` 15 s); peak work tree 20 GB plus the 6.25 GB source ISO. Boot results in the test report.
+### P0-12 Spike measurements (run 3) — recorded
+Machine: cloud Linux container, Ubuntu 24.04, 4 vCPUs, 15 GiB RAM, no `/dev/kvm`. Verify 13 s; extract and merge 95 s;
+chroot customization 32 s (network-bound); `mksquashfs` zstd of the 6.6 GB root 141 s (→ 2.86 GB), live layer 34 s;
+`xorriso` 18 s; about 6.5 minutes in all. Peak work tree 20 GB plus the 6.25 GB source ISO. Boot to the marker
+under software emulation: SeaBIOS 511 s, OVMF 501 s. Details: `docs/test-report.md`.
+
+### P0-13 What the booted checks found — fixed in the spike
+- WhiteSur's libadwaita files are absolute symlinks into the build user's home; copied to `/etc/skel` they dangle. Relink to the sibling file (THM-10).
+- Blur my Shell's release zip has no compiled schema in its own `schemas/` directory, and the extension reads that directory first: it failed to enable. Compile there too (THM-07).
+- A boot-to-marker check alone is not enough: run 1 "passed" while the session had crashed. The marker unit now copies the Shell journal, and the theme check fails on crashes and extension errors; screenshots are kept.
+- QEMU `-cpu max` under software emulation makes Mesa's llvmpipe segfault and GNOME Shell crash — the stock ISO too (control boot). Boot tests use an x86-64-v2 CPU model (`qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16`); with it the session starts cleanly under both firmwares.
 
 ---
 

@@ -79,7 +79,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-14 | Login-screen theming (opt-in, off until verified) | P2 | 4 | planned |
 | THM-15 | Flatpak theme access (opt-in) | P2 | 4 | planned |
 | THM-16 | Theme preview assets for page 6 | P1 | 4 | planned |
-| THM-17 | Licensed non-Apple wallpaper and Activities icon | P0 | 4 | planned |
+| THM-17 | Licensed wallpaper and Activities icon without other vendors' marks | P0 | 4 | planned |
 
 ## Audio workstation (AUD)
 | ID | Feature | Pri | Phase | Status |

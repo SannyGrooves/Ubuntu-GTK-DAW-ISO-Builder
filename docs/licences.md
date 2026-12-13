@@ -45,7 +45,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | yabridge 5.1.1 (S54) | GPL-3.0 | Release tarball, sha256 `d11f0307…` (U11) | Ship the licence; source at the pinned tag. 24.04 only (SC6). |
 | iLok License Manager (S55) | Proprietary (PACE) | Not bundled; fetched or supplied at first login with consent (section 10) | Do not redistribute the installer unless its licence allows it. **Open** (Phase 6). |
 | Penguins' Eggs (S31) | MIT or GPL-2.0, recipient's choice (`LICENSE`, read 2026-12-13) | Opt-in, pinned release (SC8) | Ship the licence. No longer a blocker. |
-| Wallpaper and Activities icon | Must be a licensed, non-Apple asset (rule 10) | Not chosen yet | Record the asset's licence here before Phase 4 ships it. |
+| Wallpaper and Activities icon | Must be a licensed asset free of other vendors' marks (rule 10) | Not chosen yet | Record the asset's licence here before Phase 4 ships it. |
 | Vanilla OS base image | GPL-3.0 | **Retired** | — |
 
 ## Reference only (no code copied)
