@@ -111,8 +111,8 @@ func TestLatencyBudget(t *testing.T) {
 		sort.Slice(d, func(i, j int) bool { return d[i] < d[j] })
 		p95 := d[len(d)*95/100]
 		t.Logf("trigram=%v p95=%v max=%v", tri, p95, d[len(d)-1])
-		if p95 > 50*time.Millisecond {
-			t.Fatalf("trigram=%v: p95 %v over the 50 ms budget", tri, p95)
+		if budget := 50 * time.Millisecond * raceFactor; p95 > budget {
+			t.Fatalf("trigram=%v: p95 %v over the %v budget (raceFactor %d)", tri, p95, budget, raceFactor)
 		}
 	}
 }

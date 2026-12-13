@@ -222,7 +222,7 @@ With zram active the swap device is RAM, so the zram unit sets `vm.swappiness=10
 `--silent-mode` requires root in the pinned WhiteSur release; as root the installer would also place `gnome-theme-switcher` in the host's `/usr/bin`. The installer runs as `nobody` through `setpriv`, with `TERM=xterm`, stdin `/dev/null` and a 20-minute timeout, into a staging directory that is copied into the image. The Shell background is `-b blank` (no vendor wallpaper).
 
 ### D-012 Package search latency budget
-Search answers within 50 ms at the 95th percentile on a 100 000-package index, without the trigram index (measured 15 ms, 9 ms with it, on the 4-vCPU cloud container while a build ran). Test: `internal/search TestLatencyBudget`.
+Search answers within 50 ms at the 95th percentile on a 100 000-package index, without the trigram index (measured 15 ms, 9 ms with it, on the 4-vCPU cloud container while a build ran). Test: `internal/search TestLatencyBudget` (50 ms without the race detector; under `-race` a 5x allowance, since the instrumented code is not what ships).
 
 ### D-013 PipeWire quantum check in a VM
 PipeWire 1.0.5's `pipewire.conf` has `vm.overrides = { default.clock.min-quantum = 1024 }`, so in QEMU the graph runs at 1024 whatever the drop-in says. The boot check reports the quantum as **not run** with that reason when it sees min-quantum 1024 in a VM; the drop-in itself (`default.clock.quantum = 128`) is in the image.
