@@ -179,6 +179,69 @@ under software emulation: SeaBIOS 511 s, OVMF 501 s. Details: `docs/test-report.
 
 ---
 
+## Checkpoint 1 outcome (2026-12-13)
+
+The owner replied "Continue with phases left to build" without answering the seven Checkpoint 1 questions. Each question gets the default below. Every default is a recipe option or a single file, so the owner can change it later without a rebuild of the app.
+
+### C1-1 Language packs — default: drop
+The per-language layers are removed and `install-sources.yaml` lists one merged source without `preinstalled_langs` (U1, SC10). Offline installs in other languages get no language packs; the installer fetches them when online. Recipe key: `iso.language_layers: drop` (the only value implemented).
+
+### C1-2 Theme build dependencies — default: build outside the image (P0-08 option b)
+WhiteSur GTK, icons and cursors are built in the **build environment** into a staging tree and copied into the root. `sassc`, `libglib2.0-dev-bin` and `libxml2-utils` are build-environment requirements (preflight PF-THEME-TOOLS), so the image keeps its stock `libglib2.0*` and `libxml2` and no purge step is needed. The libadwaita (`-l`) output is written with `HOME` pointing at the staged `/etc/skel`.
+
+### C1-3 Lowlatency kernel on 24.04 — default: not offered
+SC9 stays as written: the ISO's own kernel plus `threadirqs preempt=full` (its config has `CONFIG_PREEMPT_DYNAMIC=y` and `CONFIG_IRQ_FORCED_THREADING=y`, read from `/boot/config-7.0.0-31-generic` in the live layer). `linux-lowlatency-hwe-24.04` 7.0.0-44 exists (SC9 correction) but has had no booted-ISO check, so the option is shown disabled with that reason.
+
+### C1-4 `gnome-theme-switcher` — default: removed
+WhiteSur's installer is run outside the image (C1-2), so nothing it adds besides the theme files reaches the image. Recipe key `theme.keep_theme_switcher` is not offered.
+
+### C1-5 `noble-backports` — default: kept as Ubuntu ships it
+The engine does not edit the stock `ubuntu.sources`; the three locked lines are what the build itself installs from. The wizard shows `<suite>-backports` as "stock, kept". Changing this is one line in `engine/20-chroot-up.sh`.
+
+### C1-6 Audio group — default: system unit adds admin users to `audio`
+`isobuilder-audio-group.service` (oneshot, every boot, before the display manager) adds each member of `sudo` with UID ≥ 1000 to `audio`. This covers the live user (casper puts it in `sudo`) and the first installed user (subiquity's `users-and-groups` includes `sudo`). Limits stay on `@audio` only. Live session of product build 3 (2026-12-13, serial check): the live user is in `audio`, rtprio 95, memlock unlimited — passed. This does not separate the unit's effect from casper's own group list. Installed-system check: not run (U14).
+
+### C1-7 E-001 — no action
+No elevated command is run on the owner's machine. The WSL2 checks stay **not run**.
+
+### C1-8 Checkpoint 2 (Phase 6 Wine check)
+The owner's instruction was to continue with every remaining phase and stop only for real blockers. The Wine check is re-done and written to `docs/phases/phase-06-wine.md`; the SC5 proposal (Staging 9.21 on 24.04, Stable 11.0 on 26.04, held) is used as the default `wine.version` and listed in the PR so the owner can change it. Wine 5.8 is not available in either suite; it is accepted only as an explicit source-build option (rule 7: never swapped silently).
+
+## Phases 1–13 decisions (2026-12-13)
+
+### D-008 rtcqs: command line only
+rtcqs 0.6.7's GUI needs FreeSimpleGUI, which Ubuntu does not package (S49, PyPI page read 2026-12-13). The image ships `/usr/local/bin/rtcqs` (CLI) and a launcher that runs it in a terminal. The GUI is not shipped.
+
+### D-009 inotify sysctl not applied
+The linuxaudio.org system-configuration page (S46) gives no inotify value, and S47 (Arch wiki) could not be read (bot wall, E-002). No value is invented, so no inotify sysctl is written.
+
+### D-010 Swappiness with zram
+With zram active the swap device is RAM, so the zram unit sets `vm.swappiness=100`; without zram, the audio profile's `vm.swappiness=10` (S46) applies. Checked in build 3: no zram in a 6 GiB VM (limit 4096 MiB), swappiness 10.
+
+### D-011 WhiteSur installer runs as `nobody`, without `--silent-mode`
+`--silent-mode` requires root in the pinned WhiteSur release; as root the installer would also place `gnome-theme-switcher` in the host's `/usr/bin`. The installer runs as `nobody` through `setpriv`, with `TERM=xterm`, stdin `/dev/null` and a 20-minute timeout, into a staging directory that is copied into the image. The Shell background is `-b blank` (no vendor wallpaper).
+
+### D-012 Package search latency budget
+Search answers within 50 ms at the 95th percentile on a 100 000-package index, without the trigram index (measured 15 ms, 9 ms with it, on the 4-vCPU cloud container while a build ran). Test: `internal/search TestLatencyBudget`.
+
+### D-013 PipeWire quantum check in a VM
+PipeWire 1.0.5's `pipewire.conf` has `vm.overrides = { default.clock.min-quantum = 1024 }`, so in QEMU the graph runs at 1024 whatever the drop-in says. The boot check reports the quantum as **not run** with that reason when it sees min-quantum 1024 in a VM; the drop-in itself (`default.clock.quantum = 128`) is in the image.
+
+### D-014 Wine not booted in this session
+`dl.winehq.org` is not reachable from the cloud container (proxy allow list), so no ISO with Wine was built here. Wine, yabridge and iLok checks are **not run**; the Wine stage is covered by unit tests and the exact-version check against the WineHQ index.
+
+### D-015 GitHub error text is redacted
+A test showed a server can echo request headers into an error body, which put the token into an error message. Every GitHub error body now passes through `github.Redact` (the token itself plus token-shaped strings).
+
+### D-016 One workflow for the app and the CLI
+`internal/workflow` holds create, gate, confirm, build, verify and simulate. The wizard (`app.go`) and the CLI call the same functions, so a project folder works in both.
+
+### D-017 apt simulation in a separate work directory
+`check --simulate` (section 11 check 2) extracts a fresh stock root into `<work>-simulate`, so the build's own root is never touched. Wine packages are not simulated there; the Wine stage checks their exact versions.
+
+### D-018 Release tools pinned by repository variables
+The AppImage step needs `APPIMAGETOOL_URL` (a tagged release asset) and `APPIMAGETOOL_SHA256` as repository variables. Without them the step fails instead of using a moving "continuous" build. The values were not looked up here (GitHub API access to that repository was not available in this session).
+
 ## Environment notes (this session)
 
 ### E-003 Cloud Linux session (2026-12-13)

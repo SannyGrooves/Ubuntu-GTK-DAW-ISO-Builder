@@ -107,3 +107,26 @@ Phase 11. Spike: `30-boot-test.sh` (test ISOs only add a serial console and a ma
 
 ### ERR-01 … ERR-05, PKG-01 … PKG-05
 Phases 12 and 13.
+
+## Implementation map (phases 1–13)
+
+| Feature IDs | Code | Tests |
+|---|---|---|
+| FND, HOST | `internal/host*`, `internal/preflight`, `internal/logging`, `cmd/isobuilder-cli` | unit tests per package |
+| PLN | `internal/project`, `internal/recipe`, `internal/overlay`, `internal/workflow` (Open/Confirm) | goldens in `testdata/golden` (`go test ./internal/recipe -update`) |
+| ISO, BLD | `engine/*.sh`, `engine/lib/*.py`, `internal/build` (input, stage graph, runner, resume, cancel) | `internal/build`, `internal/workflow` with `hosttest.Engine`; real build in `docs/test-report.md` |
+| THM | `internal/theme` (pins, options, override), `engine/15-fetch.sh`, `engine/30-theme.sh` | `internal/theme`, boot check |
+| AUD, LEG | `internal/audio`, `internal/legacy`, `engine/40-audio.sh`, `engine/45-legacy.sh` | unit tests, boot check |
+| WIN | `internal/wine`, `engine/50-wine.sh`, `engine/55-yabridge-ilok.sh` | `internal/wine` |
+| APT | `internal/archive` (InRelease, Packages, cache), `internal/search` | real index excerpts, tampering, latency budget |
+| GH | `internal/github`, `internal/bundle`, `internal/netretry` | httptest, token scan |
+| CMP | `internal/compat`, `engine/sim-apt.sh`, `workflow.Simulate` | scenarios, apt parsing |
+| UI | `frontend/app/main.js`, `app.go` | `frontend/test/wizard-e2e.mjs` |
+| VER | `internal/verify`, `engine/95-verify.sh`, `engine/97-boot-test.sh`, `engine/lib/boot-check.sh` | `internal/verify` |
+| ERR | `internal/errcat` (generates `docs/errors.md`), `internal/diag` | fault scenarios, redaction |
+| PKG | `.github/workflows/release.yml`, `scripts/package/`, `Build-Iso.ps1` | `.deb` smoke build |
+
+Data flow: the wizard or CLI saves `project.json` → `recipe.Generate` makes the recipe and every overlay file → the gate
+shows them and writes `build-recipe.yml` only with the token → `build.MakeInput` writes `<work>/input/build.json` and
+the overlay files → the runner starts each engine script as root and reads `STAGE|STATUS|message` lines → reports in
+`<work>/report/` → `workflow.Verify` writes `<project>/<os-id>/verify.json`.

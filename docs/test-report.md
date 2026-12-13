@@ -101,3 +101,70 @@ Peak work tree: 20 GB (`root` 6.6 GB, `live` 1.9 GB, ISO tree incl. new squashfs
 | Secure Boot (OVMF `secboot`) | Not tried; the shim/GRUB files were not modified, so it is expected to behave like the stock ISO. |
 
 Note: the serial logs and boot.txt in `docs/evidence/spike-run3/` had their carriage returns converted to line feeds so the repo hygiene check passes. The content is otherwise unchanged.
+
+## Product build, Ubuntu 24.04.5.1 — 2026-12-13 (phases 1–13)
+
+**Environment:** same cloud Linux container as the spike (4 vCPUs, no KVM), CLI `isobuilder-cli build` from branch
+`phases-01-13`, root through the Linux adapter. Not WSL2 (E-001).
+
+**Project:** `Studio Desk` / `studio-desk`, version 2026.12.13, defaults (theme, audio, legacy) plus `qjackctl` and one
+shell step; **Wine and yabridge off** because `dl.winehq.org` is not reachable from this container (D-014).
+Created with `isobuilder-cli new`, recipe written with `generate --confirm`.
+
+### Runs
+
+| Build | Result | Cause | Fix |
+|---|---|---|---|
+| 1 | failed at `theme` | WhiteSur `--silent-mode` needs root | run as `nobody` without it (D-011) |
+| 2 | failed at `manifest` | `null` lists from Go read as `None` in Python | `(x or [])` |
+| 3 | **ISO built**; BIOS and UEFI boots reached the live desktop | — | — |
+
+### Build 3 timings (TCG, no KVM)
+
+| Stage | Time |
+|---|---|
+| verify-source + analyze | 5 s |
+| extract (ISO tree + unsquashfs) | 89 s |
+| fetch-pinned (cached) + chroot-up | 9 s |
+| theme (outside build + install) | 14 s |
+| audio, legacy, apps | 21 s |
+| manifest, live layer, boot | 1 s |
+| squash (zstd, 128K) | 203 s |
+| iso (xorriso) + structure verify | 47 s |
+| boot test BIOS / UEFI | 601 s / 670 s (incl. test-copy build) |
+
+**Output:** `studio-desk-2026.12.13-amd64.iso`, 6,212,712,448 bytes, SHA-256
+`7f54922175a84d9cf926244fd04f7993298376ac66b230825abe6c74c88db1d6`.
+
+### Verification (`verify.json`, `docs/evidence/build3/`)
+
+**60 passed, 0 failed, 7 not run.**
+
+- ISO: 12 structure checks passed (label, El Torito BIOS and UEFI, `md5sum.txt`, `casper/SHA256SUMS`, one install source, layers).
+- Boot: SeaBIOS and OVMF both reached GDM and the live session (`docs/evidence/build3-bios-live.png`, `build3-uefi-live.png`).
+- Theme: `WhiteSur-Dark` GTK and Shell, `WhiteSur-dark` icons, `WhiteSur-cursors`, `prefer-dark`, dock BOTTOM at 48 px,
+  six extensions in `enabled-extensions`, 0 extension errors, GTK4 files in `/etc/skel`.
+- Audio: kernel command line `threadirqs preempt=full usbcore.autosuspend=-1`; limits file; live user in `audio` with
+  rtprio 95 and memlock unlimited; audio-group unit enabled; swappiness 10; rtcqs 0.6.7 ran (threaded IRQs OK; the
+  mitigations warning is expected).
+- Legacy: adaptive effects reduced ("no GPU render node"), animations off; zram not started (6 GiB VM above the
+  4096 MiB limit, as designed).
+
+**Not run, with the reason:**
+- `pipewire-quantum` (BIOS, UEFI): PipeWire's own `vm.overrides` raise min-quantum to 1024 inside a VM, so quantum 128
+  cannot be observed (D-013). The build's first evaluation reported this as **failed**; after reading `pipewire.conf`
+  the check was changed to report not run in a VM and `verify` was run again on the same reports.
+- `governor` (BIOS, UEFI): no cpufreq in the VM.
+- `latency` (BIOS, UEFI): needs audio hardware.
+- `install`: installer and installed-system boot not automated (U14; `docs/manual-install-test.md`).
+- Wine, yabridge, iLok: not built in this session (D-014).
+
+Also observed: `gnome-extensions list --enabled` for the live user shows four extensions; Blur my Shell is switched off
+by the adaptive-effects script (no GPU), and the desktop-icons extension (`ding`) is not loaded in the live session.
+
+### Other test runs
+
+- `go test ./...`: 30 packages pass on Linux (Go 1.27.5). `GOOS=windows go vet` of `internal/` and `cmd/` and a
+  Windows build of the desktop app succeed (cross-compiled; not run on Windows).
+- `node frontend/test/wizard-e2e.mjs`: 15 of 15 steps pass (Chromium, fake engine). Screenshot `docs/evidence/wizard-result-page.png`.
+- `shellcheck -x` clean on `engine/`; hygiene and host-scope checks pass.
