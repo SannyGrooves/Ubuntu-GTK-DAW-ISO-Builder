@@ -1,0 +1,90 @@
+name: release
+
+# Builds the release artifacts (Phase 13): Windows portable exe in a zip, a Windows installer
+# (NSIS through Wails), a Linux AppImage, a .deb, and SHA-256 checksums for every artifact.
+# Runs on a version tag; nothing is published without a tag.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Wails CLI and NSIS
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+          choco install nsis -y --no-progress
+      - name: Build app, installer and CLI
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          ld="-X isobuilder/internal/version.Version=${v} -X isobuilder/internal/version.Commit=${GITHUB_SHA::12}"
+          wails build -clean -platform windows/amd64 -nsis -trimpath -ldflags "$ld"
+          go build -trimpath -ldflags "$ld" -o build/bin/isobuilder-cli.exe ./cmd/isobuilder-cli
+          mkdir -p dist
+          cp Build-Iso.ps1 build/bin/
+          (cd build/bin && 7z a "../../dist/isobuilder-${v}-windows-x64-portable.zip" isobuilder.exe isobuilder-cli.exe Build-Iso.ps1)
+          cp build/bin/*installer*.exe "dist/isobuilder-${v}-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config dpkg-dev libfuse2
+      - name: Build app and CLI
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          ld="-X isobuilder/internal/version.Version=${v} -X isobuilder/internal/version.Commit=${GITHUB_SHA::12}"
+          go build -trimpath -tags desktop,production,webkit2_41 -ldflags "$ld" -o build/bin/isobuilder .
+          go build -trimpath -ldflags "$ld" -o build/bin/isobuilder-cli ./cmd/isobuilder-cli
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: .deb
+        run: scripts/package/deb.sh "$VERSION" build/bin dist
+      - name: AppImage
+        env:
+          APPIMAGETOOL_URL: ${{ vars.APPIMAGETOOL_URL }}
+          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 }}
+        run: scripts/package/appimage.sh "$VERSION" build/bin dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  checksums:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" dist/*
