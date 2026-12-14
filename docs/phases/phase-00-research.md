@@ -66,12 +66,13 @@ Sources S16–S20, S27–S29, S31, S37–S45, S49, S50, S54 as reachable from th
 - **Software rendering in QEMU with `-cpu max` crashes GNOME Shell** → x86-64-v2 CPU model for boot tests.
 
 ## Open items
-1. Checkpoint 1 questions (below).
-2. 26.04.1 spike, including the dict-form `install-sources.yaml` and the `enhanced-secureboot` variations.
-3. WSL2 run once E-001 is fixed; KVM timings.
-4. Installer run and installed-system checks (U14).
-5. `docs/cubic-analysis.md` copy.
-6. U3 alternatives (`unshare`, rootless Podman), U9 constrained boots, U13 notice text.
+Status on 2026-12-14 (after v1 phases 1 to 13; the v2 plan is in `docs/v2-plan.md`):
+1. Checkpoint 1 questions (below): **closed**, defaults applied (`docs/decisions.md`, "Checkpoint 1 outcome").
+2. 26.04.1: **closed** by the product build (build 5): dict-form `install-sources.yaml` kept and booted. The `enhanced-secureboot` layers were carried through unchanged; their own behaviour is not tested (v2 U3 records them in the release profile).
+3. WSL2 run once E-001 is fixed; KVM timings: **open** (v2 U8).
+4. Installer run and installed-system checks (U14): **open** (v2 U6).
+5. `docs/cubic-analysis.md` copy: **closed** (the file is in `docs/`).
+6. U3 alternatives: `unshare` is taken up as the v2 sandbox runner (U1); rootless Podman not pursued. U9 constrained boots: **closed** (build 4, 4096 MiB, both firmwares). U13 notice text: **open** (`ubuntu.com` blocked from the build container).
 
 ## Test evidence
 `docs/test-report.md`; screenshots and `isoprobe` summaries in `docs/evidence/`.

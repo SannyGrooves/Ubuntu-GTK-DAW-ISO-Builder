@@ -1,0 +1,33 @@
+# v2 plan and status
+
+This file tracks the v2 work: one row per fix from `iso-builder-updatev2.md`. Problems P1 to P14 come from `mainreport.md` section 6. P15 was added in U0.
+
+**Starting point:** `main` at `475a35d` (PR #4 merged, 2026-12-14). This is the `v1-baseline` point.
+
+The git tag could not be pushed from the build session: a tag push reported "Everything up-to-date", and no tag reached GitHub. The owner can create the tag on that commit; until then this SHA is the reference.
+
+**Statuses:** `planned`, `in progress`, `done`, `replaced` (with the decision that replaced it).
+
+| Fix | Problem | Phase | Status | PR |
+|---|---|---|---|---|
+| O2 sandbox runner (PID and mount namespace per chroot group) | P2 root in the host mount namespace | U1 | planned | — |
+| O8 project lock | P8 no build lock | U1 | planned | — |
+| O2 stop the whole namespace on cancel | **P15** (new): on Windows a cancel kills `wsl.exe`, but the engine process inside WSL2 may keep running while chroot-down starts; unverified (`phase-01` open item 4) | U1, checked on Windows in U8 | planned | — |
+| O1 per-stage hash with declared dependencies | P1 every engine change reruns all stages | U2 | planned | — |
+| O4 release profile | P4 release quirks spread over scripts | U3 | planned | — |
+| O3 apt snapshot pin | P3 apt packages float | U4 | planned | — |
+| O10 offline artifact cache, Wine booted check | P10 Wine needs the network at build time | U4 (checkpoint) | planned | — |
+| O5 readiness gates | P5 checks wait by retries | U5 | planned | — |
+| O6 parallel boot matrix, KVM when present | P6 slow boots | U5 | planned | — |
+| O14 verification policy | P14 exit 22 on every VM build | U5 | planned | — |
+| O9 installer and installed-system test | P9 installer not tested | U6 | planned | — |
+| O7 disk plan and cleanup | P7 disk use | U7 | planned | — |
+| O11 Windows end to end | P11 WSL2 never run | U8 (checkpoint before) | planned | — |
+| O12 generated status docs | P12 hand-kept status drifts | U0 (manual fixes, done), U9 | in progress | U0 PR (manual part) |
+| O13 SHA-pinned actions, draft release | P13 | U9 | planned | — |
+
+## Corrections found in U0
+
+- **`mainreport.md` O6 said "KVM (Linux) or WHPX (Windows)".** QEMU runs inside WSL2, where WHPX cannot be used; the option there is nested KVM (V6). Corrected in `mainreport.md`.
+- **`phase-01` open item 4 described a build container that no longer exists.** The real open question is P15 above.
+- **`phase-00` open items** were updated to the 2026-12-14 state.
