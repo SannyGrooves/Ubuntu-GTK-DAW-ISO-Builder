@@ -1,0 +1,10 @@
+stage chroot-up: killed=yes; last lines: 16:20:53 [passed ] fetch-pinned   5 pinned inputs checked 16:20:53 [running] chroot-up      stage 5 of 18 
+after kill in chroot-up: host mounts under work=0, engine processes=0, lock=free
+stage theme: killed=yes; last lines: 16:21:06 [passed ] chroot-up      binds up 16:21:06 [running] theme          stage 6 of 18 
+after kill in theme: host mounts under work=0, engine processes=0, lock=free
+stage audio: killed=yes; last lines: 16:21:21 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx'] 16:21:21 [running] audio          stage 7 of 18 
+after kill in audio: host mounts under work=0, engine processes=0, lock=free
+stage legacy: killed=yes; last lines: 16:21:28 [passed ] audio          audio packages installed 16:21:28 [running] legacy         stage 8 of 18 
+after kill in legacy: host mounts under work=0, engine processes=0, lock=free
+stage apps: killed=yes; last lines: 16:21:36 [running] apps           stage 11 of 18 16:21:36 [running] apps           Ubuntu apps: qjackctl 
+after kill in apps: host mounts under work=0, engine processes=0, lock=free

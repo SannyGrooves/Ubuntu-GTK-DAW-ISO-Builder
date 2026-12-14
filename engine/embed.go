@@ -8,3 +8,9 @@ import "embed"
 //
 //go:embed *.sh .shellcheckrc lib/*.py lib/*.sh
 var Files embed.FS
+
+// Sandbox is run-sandboxed.sh, the build sandbox keeper (D-023). internal/build starts it with
+// "bash -c" before the engine is copied into the work dir, so it also guards that copy.
+//
+//go:embed run-sandboxed.sh
+var Sandbox string

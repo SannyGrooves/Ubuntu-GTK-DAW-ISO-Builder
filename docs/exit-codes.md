@@ -13,6 +13,7 @@ These codes are stable. Scripts may rely on them. `internal/exitcode` is the sou
 | 13 | recipe not written: confirmation missing |
 | 14 | signature or hash check failed |
 | 15 | network failed and no usable cache |
+| 16 | another build is using this project |
 | 20 | a build stage failed |
 | 21 | ISO built, a verification check failed |
 | 22 | ISO built, a verification check could not run |

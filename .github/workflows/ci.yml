@@ -58,6 +58,11 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends shellcheck
           cd engine && shellcheck -x -P . *.sh lib/*.sh
+          cd .. && shellcheck -x scripts/ci/sandbox-test.sh
+
+      - name: Build sandbox and project lock (D-023)
+        if: runner.os == 'Linux'
+        run: sudo bash scripts/ci/sandbox-test.sh
 
       - uses: actions/setup-node@v4
         with:

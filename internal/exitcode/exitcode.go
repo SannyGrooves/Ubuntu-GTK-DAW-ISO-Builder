@@ -12,6 +12,7 @@ const (
 	NotConfirmed     = 13 // recipe write refused: the confirmation gate was not passed
 	SourceIntegrity  = 14 // signature or hash check failed on fetched data
 	NetworkFailed    = 15 // network error after all retries, and no usable cache
+	Busy             = 16 // another build holds the project's work dir (D-023)
 	BuildFailed      = 20 // a build stage failed
 	VerifyFailed     = 21 // the ISO was built but a verification check failed
 	VerifyIncomplete = 22 // the ISO was built, a check could not run, none failed
@@ -40,6 +41,8 @@ func Describe(code int) string {
 		return "signature or hash check failed"
 	case NetworkFailed:
 		return "network failed and no usable cache"
+	case Busy:
+		return "another build is using this project"
 	case BuildFailed:
 		return "a build stage failed"
 	case VerifyFailed:
@@ -57,5 +60,5 @@ func Describe(code int) string {
 // All lists every defined code in ascending order.
 func All() []int {
 	return []int{OK, Failure, Usage, PreflightFailed, ValidationFailed, CompatErrors, NotConfirmed,
-		SourceIntegrity, NetworkFailed, BuildFailed, VerifyFailed, VerifyIncomplete, Cancelled, Internal}
+		SourceIntegrity, NetworkFailed, Busy, BuildFailed, VerifyFailed, VerifyIncomplete, Cancelled, Internal}
 }

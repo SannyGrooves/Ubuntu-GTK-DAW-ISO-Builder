@@ -254,6 +254,36 @@ On 26.04.1 the kernel and its config are in the `minimal` layer (24.04: live lay
 ### D-022 Installer cdrom apt source parked during the build (2026-12-14)
 The 26.04.1 root ships `/etc/apt/sources.list.d/cdrom.sources` (`file:///cdrom`, signed by the ISO's one-time key) for the installer. The ISO is not mounted inside the build chroot, so `apt-get update` failed on it. `20-chroot-up.sh` renames any source naming `file:/cdrom` or `cdrom:` to `*.isobuilder-parked`, and `59-chroot-down.sh` puts it back unchanged, so the shipped image keeps Ubuntu's own file. 24.04.5.1 has no such file and is unaffected.
 
+### D-023 Build sandbox and project lock (v2 U1, 2026-12-14)
+Every build, `new` analysis and `check --simulate` now starts `engine/run-sandboxed.sh` before anything is written into the work dir (`build.Runner.Lock`).
+
+**The project lock (P8):**
+- The keeper takes `flock` on `<work>/.lock`.
+- A second build of the same project gets exit code **16** ("another build is using this project") with the holder's PID, host and start time.
+- A lock is never left stale: the kernel releases a flock when its holder dies, so no `--force-unlock` is needed. This replaces the stale-lock idea in `iso-builder-updatev2.md` U1.
+
+**The sandbox (P2):**
+- The keeper creates one private mount and PID namespace (`unshare --mount --propagation private --pid --fork --mount-proc`) per build.
+- Its PID 1 waits for EOF on the keeper's stdin, which `internal/build` holds open.
+- `lib.sh` makes every engine script re-enter that namespace with `nsenter`. Chroot binds, `/proc` and every other mount therefore never appear in the host's mount table.
+- One namespace for the whole build, rather than one per script, is what lets the binds from `20-chroot-up.sh` survive between stages.
+- When the build ends, or the builder crashes or is killed, stdin closes. The namespace's init then exits, and the kernel kills what is left and drops every mount.
+
+**Cancel and failure (P15):**
+- Before chroot-down, `internal/build` kills every process in the namespace except its init. A stage whose starter (sudo, `wsl.exe`) is already gone is stopped too.
+
+**Manual runs:**
+- A script run by hand outside a sandbox stops with "no build sandbox".
+- `ISOBUILDER_SANDBOX=0` skips the sandbox for a manual debugging run only.
+
+**Checked:**
+- `scripts/ci/sandbox-test.sh`, run as root in CI.
+- A real 24.04 build killed with SIGKILL during chroot-up, theme, audio, legacy and apps.
+- Ctrl+C during theme.
+- Two builds at once.
+
+All of these are recorded in `docs/phases/v2-u1-safe-runs.md`. WSL2 behaviour (V1, V2) is **not run** until U8.
+
 ## Environment notes (this session)
 
 ### E-003 Cloud Linux session (2026-12-13)

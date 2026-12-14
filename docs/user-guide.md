@@ -20,7 +20,7 @@ ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS**
 10. **Result.** ISO path, SHA-256, and every check as passed, failed or not run with the reason.
 
 ## Command line
-`isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.
+`isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. Only one build of a project runs at a time; a second one stops with exit code 16 and says which process holds it. Builds run in a private namespace, so a crash or a killed builder leaves no mounts behind (D-023). Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.
 
 ## Troubleshooting
 - **WSL distro will not start:** `wsl --shutdown`, open it again; then `wsl --update` and restart Windows.

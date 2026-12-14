@@ -1,0 +1,4 @@
+16:30:19 [passed ] sandbox        project locked, build namespace 12254
+16:32:15 [passed ] chroot-down    binds released
+build cancelled; the chroot binds were released
+EXIT 30
