@@ -4,14 +4,14 @@
 # Kill the CLI with SIGKILL while each chroot stage runs, then check the host and resume.
 W=/work/cache/isobuilder/work/studio-desk
 LOG=${LOG:-/work/proj/u1-crash.log}
-: > $LOG
+: > "$LOG"
 check() {
   sleep 2
   local m p l
   m=$(grep -c "$W" /proc/mounts)
   p=$(pgrep -f "$W/engine" | wc -l)
   if flock -n "$W/.lock" true; then l=free; else l=held; fi
-  echo "after kill in $1: host mounts under work=$m, engine processes=$p, lock=$l" | tee -a $LOG
+  echo "after kill in $1: host mounts under work=$m, engine processes=$p, lock=$l" | tee -a "$LOG"
 }
 for st in chroot-up theme audio legacy apps; do
   out=/work/proj/u1-run-$st.out
@@ -26,6 +26,6 @@ for st in chroot-up theme audio legacy apps; do
     sleep 0.2
   done
   wait $pid 2>/dev/null
-  echo "stage $st: killed=$hit; last lines: $(tail -2 $out | tr '\n' ' ')" >> $LOG
+  echo "stage $st: killed=$hit; last lines: $(tail -2 $out | tr '\n' ' ')" >> "$LOG"
   check $st
 done

@@ -33,6 +33,7 @@ sleep 300
 EOS
 
 # Same text as build.killStageScript in internal/build/sandbox.go.
+# shellcheck disable=SC2016 # expanded by the inner bash, not here
 killall_inner='for p in /proc/[0-9]*; do n=${p#/proc/}; [ "$n" = 1 ] || [ "$n" = $$ ] || kill -9 "$n" 2>/dev/null; done; true'
 mkfifo "${t}/stdin"
 bash "${eng}/run-sandboxed.sh" "${work}" < "${t}/stdin" > "${t}/keeper.out" 2>&1 &
