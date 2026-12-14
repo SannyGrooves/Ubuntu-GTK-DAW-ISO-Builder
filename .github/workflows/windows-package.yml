@@ -52,7 +52,7 @@ jobs:
           $zip = Get-ChildItem *.zip | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath pkg
           $dir = Get-ChildItem pkg -Directory | Select-Object -First 1
-          foreach ($f in "isobuilder.exe", "isobuilder-cli.exe", "Build-Iso.ps1", "README.md", "SHA256SUMS.txt") {
+          foreach ($f in "isobuilder.exe", "isobuilder-cli.exe", "Build-Iso.ps1", "README.md", "FEATURES.md", "SHA256SUMS.txt") {
             if (-not (Test-Path (Join-Path $dir.FullName $f))) { throw "missing $f" }
           }
           if ((Get-ChildItem (Join-Path $dir.FullName "screenshots") -Filter *.png).Count -lt 11) { throw "screenshots missing" }

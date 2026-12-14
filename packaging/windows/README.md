@@ -13,6 +13,7 @@ optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows;
 | `isobuilder.exe` | The desktop wizard (10 steps, from stock ISO to verified ISO) |
 | `isobuilder-cli.exe` | The same engine without a window: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
 | `Build-Iso.ps1` | PowerShell wrapper over the CLI: preflight, generate, check, build in one go |
+| `FEATURES.md` | Everything the app, the CLI and the script do |
 | `screenshots/` | One picture per wizard step, light and dark (`NN-step-light.png`, `NN-step-dark.png`) |
 | `LICENCES.md` | Licences of the components that end up in your ISO |
 | `SHA256SUMS.txt` | Checksums of the programs above |
