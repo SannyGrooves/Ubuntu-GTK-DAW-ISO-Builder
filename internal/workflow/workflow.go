@@ -82,6 +82,10 @@ func Create(ctx context.Context, a host.Adapter, o NewOptions, onEvent func(buil
 		in.Source.Sums, _ = a.ToLinuxPath(s)
 	}
 	r := &build.Runner{Host: a, OnEvent: onEvent}
+	if err := r.Lock(ctx, p.WorkDir); err != nil {
+		return p, an, fail(lockExit(err), err)
+	}
+	defer r.Unlock()
 	prep, err := r.Prepare(ctx, p.WorkDir, in, nil, "")
 	if err != nil {
 		return p, an, fail(exitcode.BuildFailed, err)
@@ -278,6 +282,10 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	pdir := filepath.Join(dir, p.ID)
 	r := &build.Runner{Host: a, StateFile: filepath.Join(pdir, "build-state.json"), LogFile: filepath.Join(pdir, "build.log"),
 		OnEvent: o.OnEvent, Resume: o.Resume, BootTest: o.BootTest}
+	if err := r.Lock(ctx, paths.Work); err != nil {
+		return rep, fail(lockExit(err), err)
+	}
+	defer r.Unlock()
 	prep, err := r.Prepare(ctx, paths.Work, in, res.Overlay, bundleDir)
 	if err != nil {
 		return rep, fail(exitcode.BuildFailed, err)
@@ -295,6 +303,18 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 		return rep, fail(c, errors.New(ReportSummary(rep)))
 	}
 	return rep, nil
+}
+
+// lockExit maps a Lock error to an exit code.
+func lockExit(err error) int {
+	var le *build.LockedError
+	switch {
+	case errors.As(err, &le):
+		return exitcode.Busy
+	case errors.Is(err, context.Canceled):
+		return exitcode.Cancelled
+	}
+	return exitcode.BuildFailed
 }
 
 func buildExit(err error) int {
@@ -402,6 +422,10 @@ func Simulate(ctx context.Context, a host.Adapter, dir string, onEvent func(buil
 	}
 	pdir := filepath.Join(dir, p.ID)
 	r := &build.Runner{Host: a, StateFile: filepath.Join(pdir, "simulate-state.json"), LogFile: filepath.Join(pdir, "simulate.log"), OnEvent: onEvent}
+	if err := r.Lock(ctx, paths.Work); err != nil {
+		return nil, fail(lockExit(err), err)
+	}
+	defer r.Unlock()
 	prep, err := r.Prepare(ctx, paths.Work, in, res.Overlay, "")
 	if err != nil {
 		return nil, fail(exitcode.BuildFailed, err)

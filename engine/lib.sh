@@ -16,6 +16,16 @@ case "${WORK}" in
   /mnt/[a-z]/*) die "the work directory ${WORK} is on a Windows drive; use the Linux file system (section 4)" ;;
   /|/root|/home|/usr|/etc|/var) die "refusing work directory ${WORK}" ;;
 esac
+# Enter the build sandbox (D-023): the private mount and PID namespace that run-sandboxed.sh
+# keeps for this work dir. Every mount the engine makes then lives only there. A script started
+# outside a sandbox stops here; ISOBUILDER_SANDBOX=0 skips this for a manual debugging run only.
+if [ "${ISOBUILDER_SANDBOX:-1}" != 0 ] && [ -z "${ISOBUILDER_IN_SANDBOX:-}" ]; then
+  sbpid=$(cat "${WORK}/.sandbox/pid" 2>/dev/null || true)
+  if [ -z "${sbpid}" ] || [ ! -e "/proc/${sbpid}/ns/mnt" ]; then
+    die "no build sandbox for ${WORK}; start builds with isobuilder-cli or the app (D-023)"
+  fi
+  exec nsenter --target "${sbpid}" --mount --pid -- env ISOBUILDER_IN_SANDBOX="${sbpid}" bash "$0" "$@"
+fi
 ISO=$(jget source.iso --required)
 OS_ID=$(jget os.id --required)
 INPUT_DIR=$(dirname "${INPUT}")

@@ -2,6 +2,7 @@ package hosttest
 
 import (
 	"fmt"
+	"io"
 	"path"
 	"strings"
 	"sync"
@@ -20,6 +21,8 @@ type Engine struct {
 	Fail, FailMessage string
 	// Ran lists the scripts that ran, in order.
 	Ran []string
+	// Sandboxes counts the build sandboxes started.
+	Sandboxes int
 	// Hook, when set, is called before each script (for cancel tests).
 	Hook func(script string)
 }
@@ -34,6 +37,20 @@ func NewEngine() *Engine {
 func (e *Engine) run(cmd host.Command) (int, error) {
 	a := cmd.Args
 	switch {
+	case len(a) >= 5 && a[0] == "bash" && a[1] == "-c" && a[3] == "isobuilder-sandbox":
+		// The build sandbox keeper (internal/build Lock): ready at once, then wait for EOF.
+		if !cmd.Root {
+			return 1, fmt.Errorf("sandbox started without root")
+		}
+		e.mu.Lock()
+		e.Sandboxes++
+		e.mu.Unlock()
+		fmt.Fprintf(cmd.Stdout, "sandbox|ready|4242\n")
+		if cmd.Stdin != nil {
+			_, _ = io.Copy(io.Discard, cmd.Stdin)
+		}
+		fmt.Fprintf(cmd.Stdout, "sandbox|passed|namespace closed\n")
+		return 0, nil
 	case len(a) >= 2 && a[0] == "bash" && strings.HasSuffix(a[1], ".sh"):
 		script := path.Base(a[1])
 		if !cmd.Root {

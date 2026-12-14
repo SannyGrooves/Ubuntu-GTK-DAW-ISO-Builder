@@ -177,6 +177,7 @@ type Runner struct {
 
 	mu  sync.Mutex
 	log io.Writer
+	sb  *sandbox
 }
 
 // Prepared is an engine and input copied to the build environment.
@@ -434,6 +435,8 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 		// did not end.
 		down, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
+		// P15: the stage may still run even though the process that started it is gone.
+		r.killStage(down)
 		if _, tail, err := r.runScript(down, p, Stage{ID: "chroot-down", Script: "59-chroot-down.sh"}); err != nil {
 			return fmt.Errorf("%w; chroot-down also failed: %v\n%s", runErr, err, strings.Join(tail, "\n"))
 		}

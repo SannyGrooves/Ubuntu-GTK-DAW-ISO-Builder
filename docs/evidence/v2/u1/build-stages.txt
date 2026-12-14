@@ -1,0 +1,6 @@
+16:32:19 [passed ] sandbox        project locked, build namespace 15751
+16:32:19 [skipped] verify-source  finished earlier with the same inputs
+16:36:10 [passed ] iso            6212745216 bytes, sha256 7af80b623a11247d465dedde36195c25d3a06814945fc2c782d97dff5cc0a28a
+16:36:23 [passed ] verify         12 structure checks passed
+16:45:49 [passed ] boot-bios      booted in 521s (tcg)
+16:54:24 [passed ] boot-uefi      booted in 511s (tcg)

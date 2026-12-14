@@ -10,9 +10,9 @@ The git tag could not be pushed from the build session: a tag push reported "Eve
 
 | Fix | Problem | Phase | Status | PR |
 |---|---|---|---|---|
-| O2 sandbox runner (PID and mount namespace per chroot group) | P2 root in the host mount namespace | U1 | planned | — |
-| O8 project lock | P8 no build lock | U1 | planned | — |
-| O2 stop the whole namespace on cancel | **P15** (new): on Windows a cancel kills `wsl.exe`, but the engine process inside WSL2 may keep running while chroot-down starts; unverified (`phase-01` open item 4) | U1, checked on Windows in U8 | planned | — |
+| O2 sandbox runner (one PID and mount namespace per build, D-023) | P2 root in the host mount namespace | U1 | done on Linux; WSL2 in U8 | U1 PR |
+| O8 project lock (`flock`, exit 16; no stale locks possible, D-023) | P8 no build lock | U1 | done on Linux; WSL2 in U8 | U1 PR |
+| O2 stop the whole namespace on cancel | **P15** (new): on Windows a cancel kills `wsl.exe`, but the engine process inside WSL2 may keep running while chroot-down starts; unverified (`phase-01` open item 4) | U1, checked on Windows in U8 | done on Linux (stage kill before chroot-down); Windows in U8 | U1 PR |
 | O1 per-stage hash with declared dependencies | P1 every engine change reruns all stages | U2 | planned | — |
 | O4 release profile | P4 release quirks spread over scripts | U3 | planned | — |
 | O3 apt snapshot pin | P3 apt packages float | U4 | planned | — |
