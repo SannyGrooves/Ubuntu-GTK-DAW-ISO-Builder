@@ -37,7 +37,7 @@ Go module, Wails v2 shell, `internal/{host,hostselect,runner,preflight,logging,v
 - The frontend is plain HTML/CSS/ES modules in `frontend/app` (no npm build), so the app builds with Go alone. `frontend/dist` was avoided because `dist` is a skipped folder in the repo checks.
 
 ## Open items
-1. CI has not run: the repo has no remote yet. Pin the GitHub Actions to commit SHAs once it does (tags `@v4`/`@v5` are used for now; the SHAs were not looked up, so none were invented).
+1. CI runs on GitHub and is green on both hosts (PRs #1 to #3). The Actions are still pinned by tag, not commit SHA (see `mainreport.md`, O13).
 2. WSL2 and Linux runs of the adapters: unverified until E-001 is fixed (needs an elevated `Restart-Service WslService` or a reboot).
 3. The GUI was compiled but not opened on screen.
 4. Cancellation through `wsl.exe` kills the Windows-side process; Phase 8 must also stop the build container by name.
@@ -55,5 +55,5 @@ Go module, Wails v2 shell, `internal/{host,hostselect,runner,preflight,logging,v
 | Both adapters pass the shared contract tests | Met for the fake and wsl2 (with scripted wsl.exe); linux-native has unit tests only |
 | CLI exit codes documented and tested | Met |
 | No token can reach logs | Met (tests for messages, attributes, groups, errors, streamed lines) |
-| CI green on both hosts | **Not met: not run** (no remote) |
+| CI green on both hosts | Met (GitHub Actions, `windows-latest` and `ubuntu-latest`) |
 | Host-scope and line-ending checks pass | Met locally |
