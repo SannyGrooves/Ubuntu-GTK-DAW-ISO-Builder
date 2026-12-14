@@ -40,7 +40,7 @@ Go module, Wails v2 shell, `internal/{host,hostselect,runner,preflight,logging,v
 1. CI runs on GitHub and is green on both hosts (PRs #1 to #3). The Actions are still pinned by tag, not commit SHA (see `mainreport.md`, O13).
 2. WSL2 and Linux runs of the adapters: unverified until E-001 is fixed (needs an elevated `Restart-Service WslService` or a reboot).
 3. The GUI was compiled but not opened on screen.
-4. Cancellation through `wsl.exe` kills the Windows-side process; Phase 8 must also stop the build container by name.
+4. Cancellation through `wsl.exe` kills the Windows-side process. Whether the engine process inside WSL2 stops with it is **unverified**; `internal/build` then runs chroot-down while a stage might still run. Tracked as P15 in `docs/v2-plan.md` (v2 phase U1: the sandbox runner stops the whole PID namespace on cancel; checked on Windows in U8). The earlier note about stopping a build container is retired with the container-based pipeline.
 
 ## Test evidence
 - `go vet -tags desktop,production ./...` clean; `gofmt -l .` empty.

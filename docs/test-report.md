@@ -214,6 +214,22 @@ Extract to ISO about 7 min (squash 3.6 min); boots BIOS 670 s, UEFI 690 s (6144 
 not run"). The same checks as build 3 are not run, for the same reasons. Screenshots: `docs/evidence/build5-26.04-bios-live.png`,
 `build5-26.04-uefi-live.png` (the "Welcome to Ubuntu" installer over the desktop; the dock is not visible behind it).
 
+## v2 U0 baseline: Ubuntu 24.04.5.1 — 2026-12-14
+
+`main` at `475a35d`, with the build 3 settings and boot tests for both firmwares. **62 passed, 0 failed, 7 not run.** The two new checks are the zram checks, added with the floor boots (D-020).
+
+ISO: 6,212,745,216 bytes, SHA-256 `02748b3a48806847666302b57b2533d1fcc0eca68c21503b92afb0f1b0a8bf26`. It is not byte-identical to build 3, because the apt packages float (P3).
+
+| Stage | Time |
+|---|---|
+| Extract | 59 s |
+| Squash | 165 s |
+| ISO and structure verify | 40 s |
+| Boot BIOS | 511 s |
+| Boot UEFI | 511 s |
+
+Peak disk was about 28.4 GiB above the starting point. Details are in `docs/phases/v2-u0-baseline.md`, and the evidence is in `docs/evidence/v2/u0/`.
+
 ### Other test runs
 
 - `go test ./...`: 30 packages pass on Linux (Go 1.27.5). `GOOS=windows go vet` of `internal/` and `cmd/` and a

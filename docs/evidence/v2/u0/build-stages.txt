@@ -1,0 +1,21 @@
+15:44:59 [passed ] verify-source  sha256 ok, signature passed
+15:45:01 [passed ] analyze        Ubuntu 24.04, GNOME Shell 46
+15:46:00 [passed ] extract        root 6.3G, live 1.8G
+15:46:05 [passed ] fetch-pinned   5 pinned inputs checked
+15:46:16 [passed ] chroot-up      binds up
+15:46:28 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']
+15:46:33 [passed ] audio          audio packages installed
+15:46:38 [passed ] legacy         legacy profile packages installed
+15:46:38 [passed ] wine           Wine off
+15:46:38 [passed ] yabridge-ilok  done
+15:46:51 [passed ] apps           apps, overlay files and 1 shell steps done
+15:46:52 [passed ] chroot-down    binds released
+15:46:52 [passed ] live-layer     dpkg status: 1751 root + 113 live-only stanzas
+15:46:52 [passed ] manifest       root 6815834112 bytes, live 1860587520 bytes
+15:46:52 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+15:46:53 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+15:49:38 [passed ] squash         layers written; one source, list form kept, size 6815834112
+15:50:05 [passed ] iso            6212745216 bytes, sha256 02748b3a48806847666302b57b2533d1fcc0eca68c21503b92afb0f1b0a8bf26
+15:50:18 [passed ] verify         12 structure checks passed
+15:59:33 [passed ] boot-bios      booted in 511s (tcg)
+16:08:08 [passed ] boot-uefi      booted in 511s (tcg)
