@@ -77,6 +77,9 @@
           <li><h3>File preview</h3><p>Select a file in Files and press Space to see or hear it. GNOME Sushi from the Ubuntu archive.</p></li>
           <li><h3>Magic lamp</h3><p>Minimised windows pour into their dock icon. Turned off at first login on machines without a GPU.</p></li>
           <li><h3>Inter and smooth text</h3><p>Inter as the interface font with greyscale antialiasing and slight hinting. App accents follow your WhiteSur accent on 26.04.</p></li>
+          <li><h3>Rounded corners</h3><p>Every window gets rounded corners, older GTK, Qt and Wine plug-in windows included. On by default, off at first login without a GPU.</p></li>
+          <li><h3>Login, wallpaper and boot menu</h3><p>Opt-ins on the Theme addon step: the WhiteSur login screen, the builder's own light and dark wallpaper, and a themed boot menu.</p></li>
+          <li><h3>Dock, menu bar, Firefox, Flatpak</h3><p>Also on the Theme addon step: a magnifying dock, a global menu bar (GNOME 48 and newer), the WhiteSur Firefox theme and themed Flatpak apps.</p></li>
           <li><h3>Same look on 26.04</h3><p>The WhiteSur top bar, overview and Blur my Shell now also build for GNOME 50, so 24.04 and 26.04 images look alike.</p></li>
         </ul>
         <div class="updates-note">
@@ -94,7 +97,7 @@
     <section id="wizard" aria-labelledby="wizard-h">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="wizard-h">Ten steps from stock ISO to your ISO</h2>
+          <h2 id="wizard-h">Eleven steps from stock ISO to your ISO</h2>
           <p>Every step saves the project, so you can close the app and pick up where you left off. Nothing is written into the image until you have read and confirmed the recipe.</p>
         </div>
         <div class="window">
@@ -299,11 +302,12 @@
       ["03-ubuntu-apps", "Official Ubuntu apps", "Search the Ubuntu archive offline and add apps to the Selected apps box."],
       ["04-github-apps", "GitHub apps", "Search GitHub. Each pick is pinned to a commit and lands on each new user's desktop."],
       ["05-included-and-options", "Included and options", "Theme and legacy support are always on; audio, Wine and Disable automatic Ubuntu updates are on by default; opt-ins show why they are off."],
-      ["06-customize", "Customize", "WhiteSur colour, accent and dock, and the add-ons: Inter, file preview, magic lamp, system menu and search launcher. PipeWire quantum and sample rate; zram; Wine branch; removals."],
-      ["07-review", "Review", "Compatibility checks. Errors block the next step, and most come with an Apply fix button."],
-      ["08-confirm-recipe", "Confirm recipe", "Read the recipe and every file that will be written into the image, tick I have checked this recipe, then write it."],
-      ["09-build", "Build", "Live stages and log. Cancel at any time; building again resumes where it stopped."],
-      ["10-result", "Result", "The ISO, its SHA-256, and every check as passed, failed or not run, with the reason."],
+      ["06-customize", "Customize", "WhiteSur colour, accent and dock. PipeWire quantum and sample rate; zram; Wine branch; removals."],
+      ["07-theme-addon", "Theme addon", "Tick the WhiteSur add-ons to install: blur, Inter, file preview, magic lamp, rounded corners, menus, search, dock, login screen, wallpaper, Firefox, boot menu and Flatpak. Ones this ISO cannot take are greyed out with the reason."],
+      ["08-review", "Review", "Compatibility checks. Errors block the next step, and most come with an Apply fix button."],
+      ["09-confirm-recipe", "Confirm recipe", "Read the recipe and every file that will be written into the image, tick I have checked this recipe, then write it."],
+      ["10-build", "Build", "Live stages and log. Cancel at any time; building again resumes where it stopped."],
+      ["11-result", "Result", "The ISO, its SHA-256, and every check as passed, failed or not run, with the reason."],
     ];
     const list = document.getElementById("tour-steps");
     const img = document.getElementById("tour-img"), dark = document.getElementById("tour-dark");

@@ -76,8 +76,8 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-11 | Build deps out of the image (purge, or build outside, P0-08) | P0 | 4 | done (built outside the image, C1-2) |
 | THM-12 | Licences and manifest entries in the image | P0 | 4 | done |
 | THM-13 | Version matching (Shell major vs `metadata.json` and WhiteSur Shell dirs, SC3) | P0 | 4 | done |
-| THM-14 | Login-screen theming (opt-in, off until verified) | P2 | 4 | planned (off) |
-| THM-15 | Flatpak theme access (opt-in) | P2 | 4 | planned |
+| THM-14 | Login-screen theming (opt-in on page 7): WhiteSur gresource registered as the `gdm-theme.gresource` alternative at priority 100 | P2 | theme addon | done, unverified (D-025) |
+| THM-15 | Flatpak theme access (opt-in on page 7): installs Flatpak, first-login `flatpak override` with the WhiteSur theme | P2 | theme addon | done, unverified (D-025) |
 | THM-16 | Theme preview assets for page 6 | P1 | 4 | done (CSS preview on page 6) |
 | THM-17 | Licensed wallpaper and Activities icon without other vendors' marks | P0 | 4 | done (no vendor wallpaper; neutral Activities icon) |
 | THM-18 | WhiteSur Shell theme on Shell 49/50 (26.04) | P1 | add-ons | done, unverified (pinned install.sh builds Shell 50; not booted, D-024) |
@@ -87,7 +87,13 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-22 | Magic lamp minimise effect (pinned extension; off at first login on weak machines) | P2 | add-ons | done, unverified |
 | THM-23 | Logo Menu system menu in the top bar (pinned extension, neutral icon) | P2 | add-ons | done, unverified |
 | THM-24 | Search Light launcher on Ctrl+Space (pinned extension, per-Shell commit) | P2 | add-ons | done, unverified |
-| THM-25 | Rounded window corners | P2 | — | planned (needs a TypeScript build; D-024) |
+| THM-25 | Rounded window corners (vendored build of pinned commits, on by default, off at first login on weak machines) | P2 | theme addon | done, unverified (D-025) |
+| THM-26 | "Theme addon" wizard page 7: one checkbox per add-on, unavailable ones greyed with the reason, "Not offered" group | P1 | theme addon | done (wizard test) |
+| THM-27 | Dock magnification (Dash2Dock Lite, opt-in; Ubuntu Dock listed in `disabled-extensions`) | P2 | theme addon | done, unverified (D-025) |
+| THM-28 | Global menu bar (Orbit Global Menu, opt-in, Shell 48+) | P2 | theme addon | done, unverified (D-025) |
+| THM-29 | The builder's own wallpaper, light and dark (original artwork, on by default) | P2 | theme addon | done, unverified (D-025) |
+| THM-30 | WhiteSur Firefox theme, copied into each profile at login (opt-in) | P2 | theme addon | done, unverified (D-025) |
+| THM-31 | Boot menu theme on the installed system (grub2-themes layout, own background, opt-in) | P2 | theme addon | done, unverified (D-025) |
 
 ## System updates (UPD)
 | ID | Feature | Pri | Phase | Status |

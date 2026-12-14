@@ -96,12 +96,14 @@ fi
 addon_n=0
 while IFS= read -r ext; do
   [ -n "${ext}" ] || continue
-  read -r eid euuid etag < <(printf '%s' "${ext}" | python3 -I -c 'import json,sys; e=json.load(sys.stdin); print(e["id"], e["uuid"], e.get("tag") or "-")')
-  [ -d "${CACHE}/${eid}/.git" ] || die "${eid} is not fetched; run 15-fetch.sh"
+  read -r eid euuid etag ecommit esub < <(printf '%s' "${ext}" | python3 -I -c 'import json,sys; e=json.load(sys.stdin); print(e["id"], e["uuid"], e.get("tag") or "-", e.get("commit") or "-", e.get("subdir") or ".")')
+  [ -e "${CACHE}/${eid}" ] || die "${eid} is not fetched; run 15-fetch.sh"
+  esrc="${CACHE}/${eid}/${esub}"
+  [ -f "${esrc}/metadata.json" ] || die "${eid}: no metadata.json in ${esub}"
   progress running "theme-addon-extensions: ${euuid}"
   edir="${ROOT}/usr/share/gnome-shell/extensions/${euuid}"
   rm -rf "${edir}"; mkdir -p "${edir}"
-  ( cd "${CACHE}/${eid}/" && tar --exclude=./.git --exclude=./screenshots --exclude=./assets --exclude=./tests --exclude=./lint --exclude='*.zip' -cf - . ) \
+  ( cd "${esrc}/" && tar --exclude=./.git --exclude=./.vendored-sha256 --exclude=./screenshots --exclude=./assets --exclude=./tests --exclude=./lint --exclude='*.zip' -cf - . ) \
     | tar -xf - -C "${edir}"
   python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if m["uuid"] == sys.argv[2] and sys.argv[3] in m["shell-version"] else 1)' \
     "${edir}/metadata.json" "${euuid}" "${shell_major}" || die "${euuid} does not list GNOME Shell ${shell_major}"
@@ -112,12 +114,73 @@ while IFS= read -r ext; do
   fi
   chown -R root:root "${edir}"; chmod -R a+rX,go-w "${edir}"
   mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-${eid}"
-  if [ -f "${CACHE}/${eid}/LICENSE" ]; then cp "${CACHE}/${eid}/LICENSE" "${ROOT}/usr/share/doc/${OS_ID}-${eid}/"; fi
-  printf '%s, pinned commit %s (tag %s), see the component manifest for its source.\n' "${euuid}" \
-    "$(git -C "${CACHE}/${eid}" rev-parse HEAD)" "${etag}" > "${ROOT}/usr/share/doc/${OS_ID}-${eid}/README"
+  for f in LICENSE LICENSE.txt COPYING; do
+    if [ -f "${CACHE}/${eid}/${f}" ]; then cp "${CACHE}/${eid}/${f}" "${ROOT}/usr/share/doc/${OS_ID}-${eid}/"; fi
+  done
+  printf '%s, pinned commit %s (tag %s), see the component manifest for its source.\n' "${euuid}" "${ecommit}" "${etag}" \
+    > "${ROOT}/usr/share/doc/${OS_ID}-${eid}/README"
   addon_n=$((addon_n + 1))
 done < <(t addon_extensions)
 [ "${addon_n}" -eq 0 ] || progress running "${addon_n} add-on extensions installed"
+
+# "Theme addon" page (docs/whitesur-addons-report.md section 1b).
+if [ "$(t login_screen)" = true ]; then
+  # GDM reads /usr/share/gnome-shell/gdm-theme.gresource, an alternative Yaru registers at
+  # priority 15. A WhiteSur resource at 100 wins and survives Yaru updates; removing it falls back.
+  progress running "theme-login-screen"
+  shelldir="${stage}/out/usr/share/themes/${gtk_name}/gnome-shell"
+  [ -f "${shelldir}/gnome-shell.css" ] || die "login screen: WhiteSur Shell theme was not built"
+  gres="${stage}/gdm"
+  rm -rf "${gres}"; cp -a "${shelldir}" "${gres}"
+  sed -i 's|url("assets/|url("resource:///org/gnome/shell/theme/assets/|g' "${gres}"/*.css
+  gdst="/usr/share/gnome-shell/theme/${OS_ID}-whitesur/gnome-shell-theme.gresource"
+  mkdir -p "$(dirname "${ROOT}${gdst}")"
+  glib-compile-resources --sourcedir="${gres}" --target="${ROOT}${gdst}" \
+    "${stage}/whitesur-theme/src/main/gnome-shell/gnome-shell-theme.gresource.xml" || die "login screen: glib-compile-resources failed"
+  chmod 0644 "${ROOT}${gdst}"
+  in_chroot update-alternatives --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource "${gdst}" 100 \
+    || die "login screen: update-alternatives failed"
+fi
+if [ "$(t wallpaper)" = true ]; then
+  progress running "theme-wallpaper"
+  install -D -m 0644 "${ENGINE_DIR}/vendor/wallpaper-light.jpg" "${ROOT}$(t wallpaper_light)"
+  install -D -m 0644 "${ENGINE_DIR}/vendor/wallpaper-dark.jpg" "${ROOT}$(t wallpaper_dark)"
+fi
+if [ "$(t firefox_theme)" = true ]; then
+  # Staged here; the first-login script copies it into each Firefox profile's chrome/ folder.
+  progress running "theme-firefox"
+  ff="${CACHE}/whitesur-theme/other/firefox"
+  fv=$(t firefox_variant)
+  fdst="${ROOT}$(t firefox_dir)"
+  rm -rf "${fdst}"; mkdir -p "${fdst}/WhiteSur/parts"
+  cp -r "${ff}/WhiteSur/." "${fdst}/WhiteSur/"
+  cp "${ff}/customChrome.css" "${fdst}/"
+  cp -r "${ff}/common/icons" "${ff}/common/pages" "${ff}/common/titlebuttons" "${fdst}/WhiteSur/"
+  cp "${ff}"/common/*.css "${fdst}/WhiteSur/"
+  cp "${ff}"/common/parts/*.css "${fdst}/WhiteSur/parts/"
+  cp "${ff}/userChrome-${fv}.css" "${fdst}/userChrome.css"
+  cp "${ff}/userContent-${fv}.css" "${fdst}/userContent.css"
+  chown -R root:root "${fdst}"; chmod -R a+rX,go-w "${fdst}"
+fi
+if [ "$(t grub_theme)" = true ]; then
+  # grub2-themes' layout (its install.sh, 1080p, white icons) with the builder's own background.
+  # Icons of other vendors' systems are left out (rule 10).
+  progress running "theme-grub"
+  [ -d "${CACHE}/grub2-themes/.git" ] || die "grub2-themes is not fetched; run 15-fetch.sh"
+  g2="${CACHE}/grub2-themes"
+  gdir="${ROOT}$(t grub_dir)"
+  rm -rf "${gdir}"; mkdir -p "${gdir}"
+  cp "${g2}"/common/*.pf2 "${gdir}/"
+  cp "${g2}/config/theme-1080p.txt" "${gdir}/theme.txt"
+  cp "${ENGINE_DIR}/vendor/grub-background.jpg" "${gdir}/background.jpg"
+  cp -r "${g2}/assets/assets-white/icons-1080p" "${gdir}/icons"
+  rm -f "${gdir}/icons/macosx.png" "${gdir}/icons/windows.png"
+  cp "${g2}"/assets/assets-select/select-1080p/*.png "${gdir}/"
+  cp "${g2}/assets/info-1080p.png" "${gdir}/info.png"
+  chown -R root:root "${gdir}"; chmod -R a+rX,go-w "${gdir}"
+  mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes"
+  cp "${g2}/LICENSE" "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes/" 2> /dev/null || :
+fi
 
 progress running "theme-defaults"
 ov="/usr/share/glib-2.0/schemas/99_${OS_ID}.gschema.override"

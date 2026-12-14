@@ -103,3 +103,12 @@ td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: lef
 .accent-blue { --pv: #2a7ff0; } .accent-purple { --pv: #a660d2; } .accent-pink { --pv: #f0508c; } .accent-red { --pv: #e5403a; }
 .accent-orange { --pv: #f08a24; } .accent-yellow { --pv: #e0b000; } .accent-green { --pv: #52b343; } .accent-grey { --pv: #888; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Page 7, Theme addon: one row per add-on, description under its box. */
+.addon-group { margin: 4px 0 16px; }
+.addon { display: block; margin: 2px 0 10px; }
+.addon .check { margin-bottom: 4px; }
+.addon .hint-under { margin: -4px 0 0 26px; max-width: 70ch; }
+.addon.unavailable label { color: var(--muted, #6b7280); }
+.addon .reason { color: var(--warn, #9a5b00); }
+.addon .hint-under + .reason { margin-top: 2px; }

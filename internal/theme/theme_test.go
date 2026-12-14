@@ -48,7 +48,7 @@ func TestResolveTable(t *testing.T) {
 		{"shell 51: no native shell theme yet", "26.04", "51", nil, false, true, true, ""},
 		{"unsupported shell for blur", "24.04", "45", nil, false, false, false, "THM-BLUR-SHELL"},
 		{"user omits blur", "24.04", "45", func(o *Options) { o.OmitBlur = true }, false, false, false, ""},
-		{"login screen not verified", "24.04", "46", func(o *Options) { o.LoginScreen = true }, true, true, true, "THM-LOGIN"},
+		{"login screen without a Shell theme", "24.04", "52", func(o *Options) { o.LoginScreen = true; o.OmitBlur = true }, false, false, false, "THM-LOGIN"},
 	}
 	for _, c := range cases {
 		o := DefaultOptions()
@@ -147,8 +147,8 @@ func TestAddons(t *testing.T) {
 		ids    []string
 		accent string
 	}{
-		{"46", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light-47"}, ""},
-		{"50", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light"}, "blue"},
+		{"46", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light-47", "ext-rounded-corners-46"}, ""},
+		{"50", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light", "ext-rounded-corners"}, "blue"},
 	} {
 		pl := Resolve(p, map[string]string{"46": "24.04", "50": "26.04"}[c.shell], c.shell, o)
 		var got []string
@@ -177,7 +177,7 @@ func TestAddons(t *testing.T) {
 			t.Errorf("shell %s: accent-color key must appear only on Shell 47+", c.shell)
 		}
 	}
-	o.MagicLamp, o.LogoMenu, o.SearchLauncher, o.InterFont, o.FilePreview = false, false, false, false, false
+	o.MagicLamp, o.LogoMenu, o.SearchLauncher, o.InterFont, o.FilePreview, o.RoundedCorners = false, false, false, false, false, false
 	pl := Resolve(p, "24.04", "46", o)
 	if len(pl.Extensions) != 0 || len(pl.Packages) != 0 || strings.Contains(Override("x", pl, o), "Inter") {
 		t.Errorf("add-ons off still added: %+v", pl)
@@ -197,6 +197,69 @@ func TestAccentColor(t *testing.T) {
 	for in, want := range map[string]string{"default": "blue", "blue": "blue", "grey": "slate", "purple": "purple", "green": "green"} {
 		if got := AccentColor(Options{Accent: in}); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestAddonPageExtras(t *testing.T) {
+	p, _ := LoadPins()
+	o := DefaultOptions()
+	o.LoginScreen, o.DockMagnify, o.GlobalMenu, o.GrubTheme, o.FlatpakTheme = true, true, true, true, true
+	pl := Resolve(p, "26.04", "50", o)
+	if !pl.LoginScreen || !pl.GrubTheme {
+		t.Errorf("login %v grub %v", pl.LoginScreen, pl.GrubTheme)
+	}
+	for _, f := range pl.Findings {
+		if f.Severity == Error {
+			t.Errorf("unexpected error finding %s", f.ID)
+		}
+	}
+	if !hasUUID(pl.Extensions, DockMagnifyUUID) || !hasUUID(pl.Extensions, "global-menu@unmade.space") {
+		t.Errorf("extensions %+v", pl.Extensions)
+	}
+	if len(pl.DisabledExtensions) != 1 || pl.DisabledExtensions[0] != UbuntuDockUUID {
+		t.Errorf("Ubuntu Dock must be disabled when the magnifying dock is chosen: %v", pl.DisabledExtensions)
+	}
+	if !contains(pl.Packages, "flatpak") {
+		t.Errorf("packages %v", pl.Packages)
+	}
+	s := Override("my-os", pl, o)
+	for _, want := range []string{"disabled-extensions=['ubuntu-dock@ubuntu.com']", "picture-uri='file:///usr/share/backgrounds/my-os/my-os-light.jpg'",
+		"picture-uri-dark='file:///usr/share/backgrounds/my-os/my-os-dark.jpg'", "[org.gnome.desktop.screensaver:ubuntu]"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("override lacks %q", want)
+		}
+	}
+	// The global menu has no release for Shell 46: left out with a warning.
+	pl = Resolve(p, "24.04", "46", o)
+	if hasUUID(pl.Extensions, "global-menu@unmade.space") {
+		t.Error("global menu added on Shell 46")
+	}
+}
+
+func TestAddonsCatalog(t *testing.T) {
+	p, _ := LoadPins()
+	keys := map[string]bool{}
+	for _, a := range Addons(p, "24.04", "46") {
+		keys[a.Key] = a.Available
+		if !a.Available && a.Reason == "" {
+			t.Errorf("%s is unavailable without a reason", a.Key)
+		}
+	}
+	for _, k := range []string{"blur", "interFont", "filePreview", "magicLamp", "roundedCorners", "logoMenu", "searchLauncher",
+		"dockMagnify", "loginScreen", "wallpaper", "firefoxTheme", "grubTheme", "flatpakTheme"} {
+		if !keys[k] {
+			t.Errorf("%s should be available on 24.04", k)
+		}
+	}
+	for _, k := range []string{"globalMenu", "vendorWallpapers", "bootSplash", "soundTheme", "newerTheme"} {
+		if v, ok := keys[k]; !ok || v {
+			t.Errorf("%s should be listed and unavailable on 24.04", k)
+		}
+	}
+	for _, a := range Addons(p, "26.04", "50") {
+		if a.Key == "globalMenu" && !a.Available {
+			t.Error("global menu should be available on Shell 50")
 		}
 	}
 }

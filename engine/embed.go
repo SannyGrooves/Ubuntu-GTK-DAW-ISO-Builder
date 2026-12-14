@@ -4,9 +4,9 @@ package engine
 
 import "embed"
 
-// Files holds the scripts and their helpers.
+// Files holds the scripts, their helpers and the vendored builds and artwork (vendor/README.md).
 //
-//go:embed *.sh .shellcheckrc lib/*.py lib/*.sh
+//go:embed *.sh .shellcheckrc lib/*.py lib/*.sh vendor/*.zip vendor/*.jpg vendor/*.md
 var Files embed.FS
 
 // Sandbox is run-sandboxed.sh, the build sandbox keeper (D-023). internal/build starts it with

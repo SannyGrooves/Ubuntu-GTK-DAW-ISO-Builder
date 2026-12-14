@@ -1,6 +1,6 @@
 # Audio tuning (section 8)
 
-What the audio workstation profile changes, why, and how to turn each part off. Every file is shown on page 8 before anything is written. Sources: S46 (wiki.linuxaudio.org system configuration, the page rtcqs links to), S48 (PipeWire 1.0.5 `pipewire.conf`), S49 (rtcqs 0.6.7).
+What the audio workstation profile changes, why, and how to turn each part off. Every file is shown on page 9 before anything is written. Sources: S46 (wiki.linuxaudio.org system configuration, the page rtcqs links to), S48 (PipeWire 1.0.5 `pipewire.conf`), S49 (rtcqs 0.6.7).
 
 | Item | Default | File or setting | Notes |
 |---|---|---|---|

@@ -93,24 +93,31 @@ async function run(scheme) {
   await shot("06-customize");
 
   await next();
+  await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();
+  await page.getByLabel("Boot menu theme").check();
+  await page.getByLabel("Firefox theme").check();
+  await page.evaluate(() => { for (const e of document.querySelectorAll("*")) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); });
+  await shot("07-theme-addon");
+
+  await next();
   await page.getByText("CMP-ESTIMATE").waitFor();
-  await shot("07-review");
+  await shot("08-review");
 
   await next();
   await page.getByLabel("Recipe").getByText("schema: isobuilder/recipe/v1").waitFor();
   await page.getByLabel("I have checked this recipe").check();
   await page.getByRole("button", { name: "Write build-recipe.yml" }).click();
   await page.getByText(/Wrote \/projects\/studio\/studio-desk\/build-recipe.yml/).waitFor();
-  await shot("08-confirm-recipe");
+  await shot("09-confirm-recipe");
 
   await next();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await page.getByText("[passed] verify: ok").waitFor();
-  await shot("09-build");
+  await shot("10-build");
 
   await page.getByRole("button", { name: "See result" }).click();
   await page.getByRole("cell", { name: "manual checklist (U14)" }).waitFor();
-  await shot("10-result");
+  await shot("11-result");
 
   await ctx.close();
 }

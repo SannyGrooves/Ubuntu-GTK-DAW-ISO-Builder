@@ -152,6 +152,101 @@
         "50"
       ],
       "option": "searchLauncher"
+    },
+    {
+      "id": "ext-rounded-corners-46",
+      "name": "Rounded Window Corners Reborn (built from the 46-49 commit)",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "vendored",
+      "url": "https://github.com/flexagoon/rounded-window-corners",
+      "commit": "f484422fc4d263d46a3e78bd8ed495b3d933528f",
+      "sha256": "3d185f80edd7bedb218b013f7ec6c716fdeb4e9bebef55c9f6752f41d52304e5",
+      "licence": "GPL-3.0",
+      "licence_files": [
+        "LICENSE"
+      ],
+      "uuid": "rounded-window-corners@fxgn",
+      "shell_versions": [
+        "46",
+        "47",
+        "48",
+        "49"
+      ],
+      "option": "roundedCorners"
+    },
+    {
+      "id": "ext-rounded-corners",
+      "name": "Rounded Window Corners Reborn (built from the 49-50 commit)",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "vendored",
+      "url": "https://github.com/flexagoon/rounded-window-corners",
+      "commit": "0543f167cda02f2a013ae7d614a990d241e2352c",
+      "sha256": "aefce6a6f2ecb129acb17ccdb62b6fc7b0135efab14cd9a2fd27a3e36e51d9e2",
+      "licence": "GPL-3.0",
+      "licence_files": [
+        "LICENSE"
+      ],
+      "uuid": "rounded-window-corners@fxgn",
+      "shell_versions": [
+        "49",
+        "50"
+      ],
+      "option": "roundedCorners"
+    },
+    {
+      "id": "ext-dash2dock-lite",
+      "name": "Dash2Dock Lite",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "git",
+      "url": "https://github.com/icedman/dash2dock-lite",
+      "commit": "98ef2ae08dfc0210f71767e4a1b6a10cdb06d6d8",
+      "licence": "GPL-3.0",
+      "licence_files": [
+        "LICENSE"
+      ],
+      "uuid": "dash2dock-lite@icedman.github.com",
+      "shell_versions": [
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50"
+      ],
+      "option": "dockMagnify"
+    },
+    {
+      "id": "ext-global-menu",
+      "name": "Orbit Global Menu",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "git",
+      "url": "https://github.com/Unmade760/orbit-global-menu",
+      "commit": "317fb41604d0295b2dda0a9d0f94e5b7e3c9d7af",
+      "licence": "GPL-3.0",
+      "licence_files": [
+        "LICENSE.txt"
+      ],
+      "uuid": "global-menu@unmade.space",
+      "subdir": "global-menu@unmade.space",
+      "shell_versions": [
+        "48",
+        "49",
+        "50",
+        "51"
+      ],
+      "option": "globalMenu"
+    },
+    {
+      "id": "grub2-themes",
+      "name": "GRUB2 themes (WhiteSur layout; vendor icons removed, own background)",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "git",
+      "url": "https://github.com/vinceliuice/grub2-themes",
+      "commit": "4c5a77125b93f833edc9bf7b14a899faa8ac79c6",
+      "licence": "GPL-3.0",
+      "licence_files": [
+        "LICENSE"
+      ]
     }
   ]
 }

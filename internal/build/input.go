@@ -72,6 +72,16 @@ type InputTheme struct {
 	// Add-ons (docs/whitesur-addons-report.md): archive packages and pinned extensions.
 	AddonPackages   []string          `json:"addon_packages"`
 	AddonExtensions []theme.Extension `json:"addon_extensions"`
+	// "Theme addon" page: login screen, wallpaper, Firefox, boot menu.
+	LoginScreen    bool   `json:"login_screen"`
+	Wallpaper      bool   `json:"wallpaper"`
+	FirefoxTheme   bool   `json:"firefox_theme"`
+	FirefoxVariant string `json:"firefox_variant"` // "WhiteSur" or "WhiteSur-nord" (blue-grey accent)
+	FirefoxDir     string `json:"firefox_dir"`
+	GrubTheme      bool   `json:"grub_theme"`
+	GrubDir        string `json:"grub_dir"`
+	WallpaperLight string `json:"wallpaper_light"`
+	WallpaperDark  string `json:"wallpaper_dark"`
 }
 
 // InputAudio for 40-audio.sh.
@@ -134,7 +144,10 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			InstallArgs: theme.InstallArgs(p.Theme, pl, "STAGE_OUT/usr/share/themes"), Libadwaita: p.Theme.Libadwaita,
 			LibadwaitaArgs: theme.LibadwaitaArgs(p.Theme), IconArgs: theme.IconArgs(p.Theme, "STAGE_OUT/usr/share/icons"),
 			UserThemesPkg: pl.UserThemesPkg, BlurInstalled: pl.BlurInstalled, ExtraExtensions: pl.ExtraExtensions,
-			AddonPackages: pl.Packages, AddonExtensions: pl.Extensions},
+			AddonPackages: pl.Packages, AddonExtensions: pl.Extensions,
+			LoginScreen: pl.LoginScreen, Wallpaper: p.Theme.Wallpaper, FirefoxTheme: p.Theme.FirefoxTheme, FirefoxVariant: "WhiteSur",
+			FirefoxDir: theme.FirefoxChromeDir(p.ID), GrubTheme: pl.GrubTheme, GrubDir: theme.GrubThemeDir(p.ID),
+			WallpaperLight: theme.WallpaperPath(p.ID, "light"), WallpaperDark: theme.WallpaperPath(p.ID, "dark")},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, I386: r.Wine.I386, Options: toMap(p.Wine)},
@@ -151,6 +164,8 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 	for _, pin := range r.Pins {
 		ip := InputPin{ID: pin.ID, URL: pin.URL, Tag: pin.Tag, Commit: pin.Commit, SHA256: pin.SHA256, Licence: pin.Licence}
 		switch {
+		case pin.Kind == "vendored":
+			ip.Kind = "vendored"
 		case pin.ID == "winehq-key":
 			ip.Kind, ip.Fingerprint = "key", wine.KeyFingerprint
 		case pin.Commit != "":

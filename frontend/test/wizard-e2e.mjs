@@ -97,18 +97,53 @@ await step("page 6 turns on mitigations=off with a warning", async () => {
   await page.getByLabel(/mitigations=off/).check();
   await page.getByText(/turns off CPU vulnerability mitigations/).waitFor();
 });
-await step("page 7 blocks Next on an error and the one-click fix clears it", async () => {
+await step("page 7 Theme addon lists every add-on; unavailable ones are greyed with a reason", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();
+  for (const g of ["On the desktop", "Around the desktop", "Not offered"]) await page.getByRole("heading", { name: g }).waitFor();
+  const lamp = page.getByLabel("Magic lamp minimise");
+  expect(await lamp.isChecked() && !(await lamp.isDisabled()), "magic lamp not on and changeable");
+  const gm = page.getByLabel("Global menu bar");
+  expect(await gm.isDisabled() && !(await gm.isChecked()), "global menu should be unavailable on Shell 46");
+  await page.getByTestId("addon-globalMenu").getByText(/Not available for this ISO: needs GNOME Shell 48/).waitFor();
+  expect(await page.getByLabel("WhiteSur wallpapers").isDisabled(), "vendor wallpapers must not be offered");
+  await page.getByTestId("addon-vendorWallpapers").getByText(/Not offered: copies of another vendor's wallpapers/).waitFor();
+  const grub = page.getByLabel("Boot menu theme");
+  expect(!(await grub.isChecked()), "boot menu theme on by default");
+  await grub.check();
+  await page.getByTestId("addons-all").click();
+  expect(await page.getByLabel("Firefox theme").isChecked() && await page.getByLabel("Dock magnification").isChecked(), "turn all on");
+  expect(!(await gm.isChecked()), "turn all on must skip unavailable add-ons");
+  await page.getByTestId("addons-none").click();
+  expect(!(await grub.isChecked()) && !(await lamp.isChecked()), "turn all off");
+  await page.getByTestId("addons-all").click();
+  await page.getByLabel("Dock magnification").uncheck();
+  await page.getByLabel("Firefox theme").uncheck();
+  await page.getByLabel("Flatpak apps").uncheck();
+  await page.getByLabel("Login screen theme").uncheck();
+});
+await step("page 7 choices are saved with the project", async () => {
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("heading", { name: "8. Review and compatibility check" }).waitFor();
+  const t = await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).theme);
+  expect(t.grubTheme === true && t.magicLamp === true && t.wallpaper === true, "chosen add-ons not saved");
+  expect(t.dockMagnify === false && t.firefoxTheme === false && t.globalMenu === false, "cleared add-ons saved as on");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();
+  expect(await page.getByLabel("Boot menu theme").isChecked(), "boot menu theme lost after Back");
+});
+await step("page 8 blocks Next on an error and the one-click fix clears it", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("CMP-MITIGATIONS").waitFor();
   expect(await page.getByRole("button", { name: "Fix the errors first" }).isDisabled(), "next not blocked");
   await page.getByRole("button", { name: "Apply fix" }).click();
   await page.getByText("CMP-ESTIMATE").waitFor();
 });
-await step("resume after closing the app restores page 7", async () => {
+await step("resume after closing the app restores page 8", async () => {
   await page.reload();
-  await page.getByRole("heading", { name: "7. Review and compatibility check" }).waitFor();
+  await page.getByRole("heading", { name: "8. Review and compatibility check" }).waitFor();
 });
-await step("page 8 gate: write needs the tick, then writes", async () => {
+await step("page 9 gate: write needs the tick, then writes", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Recipe").getByText("schema: isobuilder/recipe/v1").waitFor();
   await page.getByText("/etc/security/limits.d/95-x-audio.conf").waitFor();
@@ -117,7 +152,7 @@ await step("page 8 gate: write needs the tick, then writes", async () => {
   await page.getByRole("button", { name: "Write build-recipe.yml" }).click();
   await page.getByText(/Wrote \/projects\/studio\/studio-desk\/build-recipe.yml/).waitFor();
 });
-await step("page 9 build streams stages; cancel works", async () => {
+await step("page 10 build streams stages; cancel works", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -126,7 +161,7 @@ await step("page 9 build streams stages; cancel works", async () => {
   await page.getByText("[passed] verify: ok").waitFor();
   await page.getByRole("button", { name: "See result" }).waitFor({ state: "visible" });
 });
-await step("page 10 shows checks, not-run with its reason", async () => {
+await step("page 11 shows checks, not-run with its reason", async () => {
   await page.getByRole("button", { name: "See result" }).click();
   await page.getByRole("cell", { name: "manual checklist (U14)" }).waitFor();
   expect(await page.getByText("cd".repeat(32)).count() === 1, "sha");

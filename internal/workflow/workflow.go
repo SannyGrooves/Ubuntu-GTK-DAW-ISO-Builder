@@ -157,7 +157,7 @@ func ValidateBasics(p project.Project) error {
 	return nil
 }
 
-// Gate is everything page 8 shows before the recipe is written (rule 3).
+// Gate is everything page 9 shows before the recipe is written (rule 3).
 type Gate struct {
 	Project  project.Project  `json:"project"`
 	Recipe   string           `json:"recipe"`
