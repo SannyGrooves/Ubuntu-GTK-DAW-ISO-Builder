@@ -26,6 +26,7 @@
   <header class="topbar">
     <a class="logo" href="#top"><img src="assets/isobuilder.svg" alt="">ISO Builder</a>
     <nav aria-label="Sections">
+      <a href="#desktop">Desktop</a>
       <a href="#wizard">Wizard</a>
       <a href="#inside">What you get</a>
       <a href="#install">Install</a>
@@ -57,6 +58,39 @@
   </div>
 
   <main>
+    <section id="desktop" aria-labelledby="desktop-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="desktop-h">The desktop you start with</h2>
+          <p>The WhiteSur look goes further than the theme: a system menu and a search launcher in the top bar, space-bar previews in Files, the magic lamp animation into the dock, and the Inter font throughout. Every piece is on by default and can be switched off in step 6.</p>
+        </div>
+        <div class="spaces">
+          <div class="spaces-tabs" role="tablist" aria-label="Desktop views" id="space-tabs"></div>
+          <figure class="spaces-shot" role="tabpanel" id="space-panel" aria-live="polite">
+            <img id="space-img" src="screenshots/desktop-workspace.jpg" width="1440" height="900" alt="">
+            <figcaption id="space-cap"></figcaption>
+          </figure>
+        </div>
+        <ul class="addons">
+          <li><h3>Search launcher</h3><p>Ctrl+Space opens a search bar in the middle of the screen for apps, files and settings. Search Light, pinned per GNOME release.</p></li>
+          <li><h3>System menu</h3><p>About this computer, settings, force quit, restart and shut down, at the left of the top bar. Logo Menu, with a neutral icon.</p></li>
+          <li><h3>File preview</h3><p>Select a file in Files and press Space to see or hear it. GNOME Sushi from the Ubuntu archive.</p></li>
+          <li><h3>Magic lamp</h3><p>Minimised windows pour into their dock icon. Turned off at first login on machines without a GPU.</p></li>
+          <li><h3>Inter and smooth text</h3><p>Inter as the interface font with greyscale antialiasing and slight hinting. App accents follow your WhiteSur accent on 26.04.</p></li>
+          <li><h3>Same look on 26.04</h3><p>The WhiteSur top bar, overview and Blur my Shell now also build for GNOME 50, so 24.04 and 26.04 images look alike.</p></li>
+        </ul>
+        <div class="updates-note">
+          <span class="check-on" aria-hidden="true"></span>
+          <div>
+            <h3>Disable automatic Ubuntu updates</h3>
+            <p class="hint">recommended for WhiteSur &amp; Audio Workstations</p>
+            <p>On by default in step 5. The built system installs nothing by itself, so a GNOME update cannot change the theme or break an extension, and no update starts in the middle of a recording. You update when it suits you, with Software Updater or apt. Untick it to keep Ubuntu's automatic updates.</p>
+          </div>
+        </div>
+        <p class="fineprint">These views are drawings of the default desktop made for this page, with placeholder apps and files. They are not screenshots of a booted image.</p>
+      </div>
+    </section>
+
     <section id="wizard" aria-labelledby="wizard-h">
       <div class="wrap">
         <div class="section-head">
@@ -99,7 +133,7 @@
           <p>All of it is applied to the official Ubuntu image, from pinned sources, and checked again after the build.</p>
         </div>
         <ul class="boxed">
-          <li><span class="ico t-blue"><svg width="24" height="24"><use href="#i-theme"/></svg></span><h3>WhiteSur look</h3><p>WhiteSur GTK, icons and cursors, Blur my Shell and a bottom dock, matched to the GNOME Shell version of your ISO. Pick colour, accent, opacity and dock size.</p></li>
+          <li><span class="ico t-blue"><svg width="24" height="24"><use href="#i-theme"/></svg></span><h3>WhiteSur look</h3><p>WhiteSur GTK, Shell, icons and cursors, Blur my Shell and a bottom dock, matched to the GNOME Shell version of your ISO, plus the add-ons above. Pick colour, accent, opacity and dock size.</p></li>
           <li><span class="ico t-purple"><svg width="24" height="24"><use href="#i-wave"/></svg></span><h3>Low-latency audio</h3><p>threadirqs and preempt=full, realtime limits for the audio group, rtirq, the performance governor, and a PipeWire quantum and sample rate you choose.</p></li>
           <li><span class="ico t-orange"><svg width="24" height="24"><use href="#i-chip"/></svg></span><h3>Older hardware</h3><p>zram, lighter effects and an optional lean build. Every build boots at the legacy RAM floor under BIOS and UEFI.</p></li>
           <li><span class="ico t-red"><svg width="24" height="24"><use href="#i-glass"/></svg></span><h3>Windows plug-ins</h3><p>WineHQ staging or stable with the version held, plus yabridge for Windows VST plug-ins. iLok support is opt-in.</p></li>
@@ -264,8 +298,8 @@
       ["02-sources", "Sources", "The three official Ubuntu lines, locked, so every package comes from the archive."],
       ["03-ubuntu-apps", "Official Ubuntu apps", "Search the Ubuntu archive offline and add apps to the Selected apps box."],
       ["04-github-apps", "GitHub apps", "Search GitHub. Each pick is pinned to a commit and lands on each new user's desktop."],
-      ["05-included-and-options", "Included and options", "Theme and legacy support are always on, audio and Wine are on by default, and opt-ins show why they are off."],
-      ["06-customize", "Customize", "WhiteSur colour, accent and dock; PipeWire quantum and sample rate; zram; Wine branch; removals."],
+      ["05-included-and-options", "Included and options", "Theme and legacy support are always on; audio, Wine and Disable automatic Ubuntu updates are on by default; opt-ins show why they are off."],
+      ["06-customize", "Customize", "WhiteSur colour, accent and dock, and the add-ons: Inter, file preview, magic lamp, system menu and search launcher. PipeWire quantum and sample rate; zram; Wine branch; removals."],
       ["07-review", "Review", "Compatibility checks. Errors block the next step, and most come with an Apply fix button."],
       ["08-confirm-recipe", "Confirm recipe", "Read the recipe and every file that will be written into the image, tick I have checked this recipe, then write it."],
       ["09-build", "Build", "Live stages and log. Cancel at any time; building again resumes where it stopped."],
@@ -305,6 +339,34 @@
     show(0);
     // Preload the other steps once the page is idle, so switching is instant.
     (window.requestIdleCallback || setTimeout)(() => steps.forEach(([f]) => { new Image().src = `screenshots/${f}-${matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}.png`; }));
+
+    // Desktop views: three drawings of the default desktop.
+    const spaces = [
+      ["workspace", "Files and the space-bar preview", "Files in the WhiteSur style with a recording previewed by pressing Space, a session behind it, and the dock with dynamic transparency."],
+      ["search", "Search launcher, dark", "Ctrl+Space opens Search Light over whatever you are doing. Shown with the dark WhiteSur variant."],
+      ["menu", "System menu and magic lamp", "The system menu at the left of the top bar, and a window minimising into the mixer icon in the dock."],
+    ];
+    const spaceTabs = document.getElementById("space-tabs"), spaceImg = document.getElementById("space-img"), spaceCap = document.getElementById("space-cap");
+    const spaceButtons = spaces.map(([file, title], i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "space-panel"); b.textContent = title;
+      b.addEventListener("click", () => showSpace(i));
+      b.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); showSpace((i + 1) % spaces.length, true); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); showSpace((i + spaces.length - 1) % spaces.length, true); }
+      });
+      spaceTabs.append(b); return b;
+    });
+    function showSpace(i, focus) {
+      const [file, title, text] = spaces[i];
+      spaceImg.src = `screenshots/desktop-${file}.jpg`;
+      spaceImg.alt = `Drawing of the default desktop: ${title}. ${text}`;
+      spaceCap.textContent = text;
+      spaceButtons.forEach((b, j) => { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+      if (focus) spaceButtons[i].focus();
+    }
+    showSpace(0);
+    (window.requestIdleCallback || setTimeout)(() => spaces.forEach(([f]) => { new Image().src = `screenshots/desktop-${f}.jpg`; }));
 
     // Schematic: zoom buttons and drag to pan.
     const canvas = document.getElementById("canvas"), tree = document.getElementById("tree"), level = document.getElementById("zoom-level");

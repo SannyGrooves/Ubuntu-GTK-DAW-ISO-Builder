@@ -84,6 +84,12 @@ await step("page 5 locked items are checked and disabled", async () => {
   const theme = page.getByLabel(/Theme stack/);
   expect(await theme.isChecked() && await theme.isDisabled(), "theme not locked");
   expect(!(await page.getByLabel(/Penguins' Eggs/).isChecked()), "eggs on by default");
+  const upd = page.getByLabel("Disable automatic Ubuntu updates");
+  expect(await upd.isChecked() && !(await upd.isDisabled()), "updates toggle not on and changeable");
+  await page.getByText("recommended for WhiteSur & Audio Workstations").waitFor();
+  await upd.uncheck();
+  expect(!(await upd.isChecked()), "updates toggle did not switch off");
+  await upd.check();
 });
 await step("page 6 turns on mitigations=off with a warning", async () => {
   await page.getByRole("button", { name: "Next" }).click();

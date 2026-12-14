@@ -44,7 +44,8 @@ func TestResolveTable(t *testing.T) {
 	}{
 		{"24.04 defaults", "24.04", "46", nil, true, true, true, ""},
 		{"24.04 blur off", "24.04", "46", func(o *Options) { o.Blur = false }, true, false, true, ""},
-		{"26.04 no native shell theme, blur disabled", "26.04", "50", nil, false, false, true, ""},
+		{"26.04 shell theme and blur on (pinned WhiteSur builds Shell 50)", "26.04", "50", nil, true, true, true, ""},
+		{"shell 51: no native shell theme yet", "26.04", "51", nil, false, true, true, ""},
 		{"unsupported shell for blur", "24.04", "45", nil, false, false, false, "THM-BLUR-SHELL"},
 		{"user omits blur", "24.04", "45", func(o *Options) { o.OmitBlur = true }, false, false, false, ""},
 		{"login screen not verified", "24.04", "46", func(o *Options) { o.LoginScreen = true }, true, true, true, "THM-LOGIN"},
@@ -114,9 +115,9 @@ func TestOverride(t *testing.T) {
 			t.Errorf("override lacks %q", want)
 		}
 	}
-	pl = Resolve(p, "26.04", "50", o)
+	pl = Resolve(p, "26.04", "51", o)
 	if strings.Contains(Override("my-os", pl, o), "user-theme") {
-		t.Error("26.04 override sets the user-theme name (SC3)")
+		t.Error("Shell 51 override sets the user-theme name (SC3)")
 	}
 	if got := MergeEnabled([]string{"ubuntu-dock@ubuntu.com", "ding@rastersoft.com"}, []string{UserThemesUUID, "ubuntu-dock@ubuntu.com"}); got !=
 		"['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com', '"+UserThemesUUID+"']" {
@@ -135,5 +136,67 @@ func TestInstallArgsNoVendorOptions(t *testing.T) {
 	}
 	if !strings.HasSuffix(args, "--shell -i simple -b blank") {
 		t.Errorf("--shell must be last: %s", args)
+	}
+}
+
+func TestAddons(t *testing.T) {
+	p, _ := LoadPins()
+	o := DefaultOptions()
+	for _, c := range []struct {
+		shell  string
+		ids    []string
+		accent string
+	}{
+		{"46", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light-47"}, ""},
+		{"50", []string{"ext-magic-lamp", "ext-logo-menu", "ext-search-light"}, "blue"},
+	} {
+		pl := Resolve(p, map[string]string{"46": "24.04", "50": "26.04"}[c.shell], c.shell, o)
+		var got []string
+		for _, e := range pl.Extensions {
+			got = append(got, e.ID)
+			if !contains(pl.ExtraExtensions, e.UUID) {
+				t.Errorf("shell %s: %s not in enabled-extensions", c.shell, e.UUID)
+			}
+		}
+		if strings.Join(got, ",") != strings.Join(c.ids, ",") {
+			t.Errorf("shell %s: extensions %v, want %v", c.shell, got, c.ids)
+		}
+		if pl.AccentColor != c.accent {
+			t.Errorf("shell %s: accent %q, want %q", c.shell, pl.AccentColor, c.accent)
+		}
+		if strings.Join(pl.Packages, ",") != "fonts-inter,gnome-sushi" {
+			t.Errorf("shell %s: packages %v", c.shell, pl.Packages)
+		}
+		s := Override("my-os", pl, o)
+		for _, want := range []string{"font-name='Inter 11'", "font-hinting='slight'", "[org.gnome.shell.extensions.search-light:ubuntu]", "shortcut-search=['<Control>space']"} {
+			if !strings.Contains(s, want) {
+				t.Errorf("shell %s: override lacks %q", c.shell, want)
+			}
+		}
+		if (c.accent != "") != strings.Contains(s, "accent-color=") {
+			t.Errorf("shell %s: accent-color key must appear only on Shell 47+", c.shell)
+		}
+	}
+	o.MagicLamp, o.LogoMenu, o.SearchLauncher, o.InterFont, o.FilePreview = false, false, false, false, false
+	pl := Resolve(p, "24.04", "46", o)
+	if len(pl.Extensions) != 0 || len(pl.Packages) != 0 || strings.Contains(Override("x", pl, o), "Inter") {
+		t.Errorf("add-ons off still added: %+v", pl)
+	}
+	o = DefaultOptions()
+	pl = Resolve(p, "24.04", "44", o)
+	warned := false
+	for _, f := range pl.Findings {
+		warned = warned || f.ID == "THM-ADDON-SHELL"
+	}
+	if !warned {
+		t.Error("an add-on with no release for the Shell must give a warning")
+	}
+}
+
+func TestAccentColor(t *testing.T) {
+	for in, want := range map[string]string{"default": "blue", "blue": "blue", "grey": "slate", "purple": "purple", "green": "green"} {
+		if got := AccentColor(Options{Accent: in}); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
 	}
 }

@@ -69,6 +69,9 @@ type InputTheme struct {
 	BlurUUID        string   `json:"blur_uuid"`
 	BlurTag         string   `json:"blur_tag"`
 	ExtraExtensions []string `json:"extra_extensions"`
+	// Add-ons (docs/whitesur-addons-report.md): archive packages and pinned extensions.
+	AddonPackages   []string          `json:"addon_packages"`
+	AddonExtensions []theme.Extension `json:"addon_extensions"`
 }
 
 // InputAudio for 40-audio.sh.
@@ -130,7 +133,8 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 		Theme: InputTheme{ShellMajor: p.Source.ShellMajor, ShellTheme: pl.ShellTheme, GTKName: pl.Names.GTK, IconName: pl.Names.Icons,
 			InstallArgs: theme.InstallArgs(p.Theme, pl, "STAGE_OUT/usr/share/themes"), Libadwaita: p.Theme.Libadwaita,
 			LibadwaitaArgs: theme.LibadwaitaArgs(p.Theme), IconArgs: theme.IconArgs(p.Theme, "STAGE_OUT/usr/share/icons"),
-			UserThemesPkg: pl.UserThemesPkg, BlurInstalled: pl.BlurInstalled, ExtraExtensions: pl.ExtraExtensions},
+			UserThemesPkg: pl.UserThemesPkg, BlurInstalled: pl.BlurInstalled, ExtraExtensions: pl.ExtraExtensions,
+			AddonPackages: pl.Packages, AddonExtensions: pl.Extensions},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, I386: r.Wine.I386, Options: toMap(p.Wine)},

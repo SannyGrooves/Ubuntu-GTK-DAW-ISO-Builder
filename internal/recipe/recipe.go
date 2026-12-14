@@ -22,6 +22,7 @@ import (
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
 	"isobuilder/internal/theme"
+	"isobuilder/internal/updates"
 	"isobuilder/internal/validate"
 	"isobuilder/internal/wine"
 )
@@ -97,6 +98,9 @@ type Theme struct {
 	BlurEnabled       bool          `yaml:"blur_my_shell_enabled"`
 	UserThemesPkg     string        `yaml:"user_themes_package"`
 	EnabledExtensions string        `yaml:"enabled_extensions"`
+	AddonExtensions   []string      `yaml:"addon_extensions"`
+	AddonPackages     []string      `yaml:"addon_packages"`
+	AccentColor       string        `yaml:"accent_color,omitempty"`
 }
 
 // Audio section.
@@ -141,6 +145,7 @@ type Recipe struct {
 	Legacy         Legacy              `yaml:"legacy"`
 	Wine           Wine                `yaml:"wine"`
 	Apps           Apps                `yaml:"apps"`
+	Updates        updates.Options     `yaml:"updates"`
 	PenguinsEggs   bool                `yaml:"penguins_eggs"`
 	RemoveSnaps    []string            `yaml:"remove_snaps"`
 	RemovePackages []string            `yaml:"remove_packages"`
@@ -193,15 +198,21 @@ func Generate(p project.Project) (Result, error) {
 		r.Sources = append(r.Sources, AptSource{Line: "deb " + c.URI + " " + c.Suite + " " + strings.Join(c.Components, " "),
 			Trust: "custom signed", KeyFingerprint: c.KeyFingerprint})
 	}
+	// Theme (always).
+	pl := theme.Resolve(pins, p.Source.Release, p.Source.ShellMajor, p.Theme)
+	chosen := map[string]bool{}
+	for _, e := range pl.Extensions {
+		chosen[e.ID] = true
+	}
 	for _, c := range pins.Components {
 		if c.ID == "blur-my-shell" && p.Theme.OmitBlur {
 			continue
 		}
+		if c.Option != "" && !chosen[c.ID] { // add-on extension not chosen or not for this Shell
+			continue
+		}
 		r.Pins = append(r.Pins, Pin{ID: c.ID, URL: c.URL, Tag: c.Tag, Commit: c.Commit, SHA256: c.SHA256, Licence: c.Licence})
 	}
-
-	// Theme (always).
-	pl := theme.Resolve(pins, p.Source.Release, p.Source.ShellMajor, p.Theme)
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
 			res.Problems = append(res.Problems, f.Message)
@@ -209,7 +220,11 @@ func Generate(p project.Project) (Result, error) {
 	}
 	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: pl.Names.Icons, CursorTheme: pl.Names.Cursor,
 		ShellTheme: pl.ShellTheme, BlurInstalled: pl.BlurInstalled, BlurEnabled: pl.BlurEnabled, UserThemesPkg: pl.UserThemesPkg,
-		EnabledExtensions: "Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + " + strings.Join(pl.ExtraExtensions, ", ")}
+		EnabledExtensions: "Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + " + strings.Join(pl.ExtraExtensions, ", "),
+		AddonPackages:     pl.Packages, AccentColor: pl.AccentColor}
+	for _, e := range pl.Extensions {
+		r.Theme.AddonExtensions = append(r.Theme.AddonExtensions, e.UUID)
+	}
 	res.Overlay.Add(overlay.File{Path: "/usr/share/glib-2.0/schemas/99_" + p.ID + ".gschema.override", Feature: "THM-DEFAULTS",
 		Source: "S18, S19, S20, S45", Content: theme.Override(p.ID, pl, p.Theme)})
 
@@ -221,6 +236,11 @@ func Generate(p project.Project) (Result, error) {
 	res.Overlay = append(res.Overlay, p.Legacy.Files(p.ID, p.Audio.Enabled)...)
 	r.KernelParams = r.Audio.KernelParams
 	r.Units = append(p.Audio.Units(p.ID), p.Legacy.Units(p.ID, p.Audio.Enabled)...)
+
+	// Automatic updates (UPD-01).
+	r.Updates = p.Updates
+	res.Overlay = append(res.Overlay, p.Updates.Files(p.ID)...)
+	r.Units = append(r.Units, p.Updates.Units(p.ID)...)
 
 	// Wine.
 	wr := wine.Resolve(p.Source.Release, p.Wine)
@@ -352,6 +372,16 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	}
 	if pl.BlurInstalled {
 		s = append(s, Step{"blur-my-shell", "30-theme.sh", "install the pinned Blur my Shell release system-wide and compile its schema"})
+	}
+	if len(pl.Packages) > 0 {
+		s = append(s, Step{"theme-addon-packages", "30-theme.sh", "install " + strings.Join(pl.Packages, ", ") + " from the Ubuntu archive"})
+	}
+	if len(pl.Extensions) > 0 {
+		var ids []string
+		for _, e := range pl.Extensions {
+			ids = append(ids, e.ID)
+		}
+		s = append(s, Step{"theme-addon-extensions", "30-theme.sh", "install the pinned add-on extensions system-wide: " + strings.Join(ids, ", ")})
 	}
 	s = append(s,
 		Step{"theme-defaults", "30-theme.sh", "write and compile the GSettings vendor override"},

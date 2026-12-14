@@ -85,6 +85,40 @@ if [ "$(t blur_installed)" = true ]; then
   chown -R root:root "${ext}"; chmod -R a+rX,go-w "${ext}"
 fi
 
+# Add-ons (docs/whitesur-addons-report.md): Inter and GNOME Sushi from the Ubuntu archive, and
+# pinned extensions copied from their fetched commit. Screenshots, assets and test folders are
+# not used at run time and stay out of the image.
+mapfile -t addon_pkgs < <(t addon_packages)
+if [ "${#addon_pkgs[@]}" -gt 0 ]; then
+  progress running "theme-addon-packages: ${addon_pkgs[*]}"
+  apt_safe_install --no-install-recommends -- "${addon_pkgs[@]}"
+fi
+addon_n=0
+while IFS= read -r ext; do
+  [ -n "${ext}" ] || continue
+  read -r eid euuid etag < <(printf '%s' "${ext}" | python3 -I -c 'import json,sys; e=json.load(sys.stdin); print(e["id"], e["uuid"], e.get("tag") or "-")')
+  [ -d "${CACHE}/${eid}/.git" ] || die "${eid} is not fetched; run 15-fetch.sh"
+  progress running "theme-addon-extensions: ${euuid}"
+  edir="${ROOT}/usr/share/gnome-shell/extensions/${euuid}"
+  rm -rf "${edir}"; mkdir -p "${edir}"
+  ( cd "${CACHE}/${eid}/" && tar --exclude=./.git --exclude=./screenshots --exclude=./assets --exclude=./tests --exclude=./lint --exclude='*.zip' -cf - . ) \
+    | tar -xf - -C "${edir}"
+  python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if m["uuid"] == sys.argv[2] and sys.argv[3] in m["shell-version"] else 1)' \
+    "${edir}/metadata.json" "${euuid}" "${shell_major}" || die "${euuid} does not list GNOME Shell ${shell_major}"
+  if ls "${edir}"/schemas/*.gschema.xml > /dev/null 2>&1; then
+    cp "${edir}"/schemas/*.gschema.xml "${ROOT}/usr/share/glib-2.0/schemas/"
+    rm -f "${edir}/schemas/gschemas.compiled"
+    in_chroot glib-compile-schemas --strict "/usr/share/gnome-shell/extensions/${euuid}/schemas"
+  fi
+  chown -R root:root "${edir}"; chmod -R a+rX,go-w "${edir}"
+  mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-${eid}"
+  if [ -f "${CACHE}/${eid}/LICENSE" ]; then cp "${CACHE}/${eid}/LICENSE" "${ROOT}/usr/share/doc/${OS_ID}-${eid}/"; fi
+  printf '%s, pinned commit %s (tag %s), see the component manifest for its source.\n' "${euuid}" \
+    "$(git -C "${CACHE}/${eid}" rev-parse HEAD)" "${etag}" > "${ROOT}/usr/share/doc/${OS_ID}-${eid}/README"
+  addon_n=$((addon_n + 1))
+done < <(t addon_extensions)
+[ "${addon_n}" -eq 0 ] || progress running "${addon_n} add-on extensions installed"
+
 progress running "theme-defaults"
 ov="/usr/share/glib-2.0/schemas/99_${OS_ID}.gschema.override"
 install -D -m 0644 "${INPUT_DIR}/overlay/root${ov}" "${ROOT}${ov}"

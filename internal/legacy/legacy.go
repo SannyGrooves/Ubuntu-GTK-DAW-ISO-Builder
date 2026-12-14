@@ -145,6 +145,7 @@ if [ -n "$reason" ]; then
   gsettings set org.gnome.desktop.interface enable-animations false
   gsettings set org.gnome.shell.extensions.dash-to-dock animation-time 0.0 2>/dev/null || true
   gnome-extensions disable blur-my-shell@aunetx 2>/dev/null || true
+  gnome-extensions disable compiz-alike-magic-lamp-effect@hermes83.github.com 2>/dev/null || true
   echo "reduced: $reason" > "$stamp"
 else
   echo "full effects" > "$stamp"

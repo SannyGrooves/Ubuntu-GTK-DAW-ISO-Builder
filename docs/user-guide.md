@@ -12,8 +12,8 @@ ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS**
 1. **Project and source ISO.** The ISO is checked against the signed checksums before anything else.
 2. **Sources.** The three official Ubuntu lines are locked.
 3. **Official Ubuntu apps** and 4. **GitHub apps** fill one Selected apps box. GitHub picks are pinned to a commit and placed as zips on each new user's desktop.
-5. **Included and options.** The theme and legacy support are always on; audio and Wine are on by default; Penguins' Eggs, iLok and (on 26.04) yabridge are opt-in or unavailable, with the reason shown.
-6. **Customize.** Theme, audio, legacy, Wine, removals.
+5. **Included and options.** The theme and legacy support are always on; audio and Wine are on by default; Penguins' Eggs, iLok and (on 26.04) yabridge are opt-in or unavailable, with the reason shown. "Disable automatic Ubuntu updates" is on by default (recommended for WhiteSur & Audio Workstations): the built system never updates by itself, so the theme and audio tuning stay as built. Run Software Updater or `sudo apt update && sudo apt upgrade` yourself for security fixes, and `snap refresh` for snaps. Untick it to keep Ubuntu's automatic updates.
+6. **Customize.** Theme (including the add-ons: Inter font, space-bar file preview, magic lamp animation, top-bar system menu, Ctrl+Space search launcher; all on by default), audio, legacy, Wine, removals.
 7. **Review.** Errors block the next step; most have an "Apply fix" button. "Simulate with apt" tries the install in a copy of the stock image.
 8. **Confirm recipe.** Read the recipe and every generated file, tick "I have checked this recipe", write it.
 9. **Build.** Stages, log, Cancel. Build again to resume: finished stages are skipped.

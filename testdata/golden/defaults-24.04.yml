@@ -42,6 +42,19 @@ pins:
     tag: v78
     sha256: b8d48cafae520c13ccb5a1648024db1b539aa35573f22074b682676375b050fa
     licence: GPL-3.0
+  - id: ext-magic-lamp
+    url: https://github.com/hermes83/compiz-alike-magic-lamp-effect
+    commit: 69f0a5a17b554c9ce0119dace7044b9d6917c399
+    licence: GPL-3.0
+  - id: ext-logo-menu
+    url: https://github.com/Aryan20/Logomenu
+    tag: v24.6_100326
+    commit: e2a2034522aebfdea5d39a8f73a6003ee23faab6
+    licence: GPL-2.0
+  - id: ext-search-light-47
+    url: https://github.com/icedman/search-light
+    commit: 591cadb98f88635b17a1b9671acc9ff958c9f9f9
+    licence: GPL-3.0
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -69,6 +82,11 @@ theme:
     dock_position: BOTTOM
     dock_icon_size: 48
     dock_intellihide: true
+    inter_font: true
+    file_preview: true
+    magic_lamp: true
+    logo_menu: true
+    search_launcher: true
   gtk_theme: WhiteSur-Dark
   icon_theme: WhiteSur-dark
   cursor_theme: WhiteSur-cursors
@@ -76,7 +94,14 @@ theme:
   blur_my_shell_installed: true
   blur_my_shell_enabled: true
   user_themes_package: gnome-shell-extensions
-  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx
+  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com
+  addon_extensions:
+    - compiz-alike-magic-lamp-effect@hermes83.github.com
+    - logomenu@aryan_k
+    - search-light@icedman.github.com
+  addon_packages:
+    - fonts-inter
+    - gnome-sushi
 audio:
   options:
     enabled: true
@@ -134,6 +159,8 @@ wine:
 apps:
   ubuntu: []
   github: []
+updates:
+  auto_updates_off: true
 penguins_eggs: false
 remove_snaps: []
 remove_packages: []
@@ -146,7 +173,14 @@ enable_units:
   - studio-desk-audio-group.service
   - studio-desk-cpu-performance.service
   - studio-desk-zram-swappiness.service
+  - studio-desk-snap-refresh-hold.service
 overlay_files:
+  - path: /etc/apt/apt.conf.d/99studio-desk-no-auto-updates
+    mode: "0644"
+    layer: root
+    feature: UPD-01
+    source: apt.systemd.daily
+    sha256: 0f9de768aeddd8ae24a15aa234ffd6486f94eacb478e331a6616b5eb63798878
   - path: /etc/default/grub.d/95-studio-desk-audio.cfg
     mode: "0644"
     layer: root
@@ -171,6 +205,12 @@ overlay_files:
     feature: AUD-LIMITS
     source: S46, S49, linuxaudio wiki
     sha256: baf19a54be65b780b8a8be6c1185250dddd1246a2a1bcb377e7de6d6711e946e
+  - path: /etc/skel/.config/autostart/update-notifier.desktop
+    mode: "0644"
+    layer: root
+    feature: UPD-01
+    source: XDG autostart
+    sha256: 79d38f849f6e4311ffa746ba323a91f1ca753226d34073b085a7ae01812051e2
   - path: /etc/sysctl.d/95-studio-desk-audio.conf
     mode: "0644"
     layer: root
@@ -189,6 +229,12 @@ overlay_files:
     feature: AUD-GOVERNOR
     source: S46, S49
     sha256: 855a6e9b1036591b5105d801018cd53f3376c5f65781e1cfc2c0766fc90cbe80
+  - path: /etc/systemd/system/studio-desk-snap-refresh-hold.service
+    mode: "0644"
+    layer: root
+    feature: UPD-01
+    source: snapd
+    sha256: 228abcd58ba0c3a81c21e2485fab58489e78f430b3e6df3a58d271617cabc987
   - path: /etc/systemd/system/studio-desk-zram-swappiness.service
     mode: "0644"
     layer: root
@@ -212,7 +258,7 @@ overlay_files:
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 80ff1f0d25bde0bf01d2f223ca2e1773873c4506d64ba6a0fce445e2c6cba1b3
+    sha256: 233d3172eddd4988ecea74ac20b7095af223e84a168069b0939c91121994d943
   - path: /usr/libexec/studio-desk/audio-group
     mode: "0755"
     layer: root
@@ -230,7 +276,7 @@ overlay_files:
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: e8ff75576fb0cbccbdce423ff0a8ae695de1ace4582e45482d9bb2f3750e5204
+    sha256: 16f5d02df0364cf28398c45ede27c0d2e533dd813490c7c5224e51df5d8df0cd
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -265,6 +311,12 @@ steps:
   - id: blur-my-shell
     stage: 30-theme.sh
     does: install the pinned Blur my Shell release system-wide and compile its schema
+  - id: theme-addon-packages
+    stage: 30-theme.sh
+    does: install fonts-inter, gnome-sushi from the Ubuntu archive
+  - id: theme-addon-extensions
+    stage: 30-theme.sh
+    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47'
   - id: theme-defaults
     stage: 30-theme.sh
     does: write and compile the GSettings vendor override
