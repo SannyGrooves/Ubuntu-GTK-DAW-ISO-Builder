@@ -1,0 +1,112 @@
+digraph optimized {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=22, labelloc=t, nodesep=0.25, ranksep=0.45, newrank=true,
+         label="Ubuntu GTK DAW ISO Builder: program schematic tree (corrected and optimized proposal, 2026-12-14)\nGreen = new or changed part; [O#] fixes problem [P#] (mainreport.md sections 6 and 7)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#5b6b7a", fontname="Helvetica", fontsize=11];
+  edge  [color="#7a8794", arrowsize=0.6];
+
+  subgraph cluster_entry { label="1. Entry points (what the user runs)"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    app   [label=<<b>main.go + app.go</b><br/>Wails v2 desktop app<br/>binds wizard calls to workflow>];
+    fe    [label=<<b>frontend/app/</b> index.html, main.js, style.css<br/>10 wizard pages, Back/Next, resume,<br/>gate page, build log, result, diag button>];
+    cli   [label=<<b>cmd/isobuilder-cli</b><br/>version, preflight, new, generate --confirm,<br/>check [--simulate], dry-run, build, verify, diag>];
+    ps    [label=<<b>Build-Iso.ps1</b><br/>Windows wrapper: preflight, new,<br/>generate -Confirm, check, build>];
+    fe -> app;
+    ps -> cli;
+  }
+
+  subgraph cluster_core { label="2. Shared workflow"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    wf [label=<<b>internal/workflow</b><br/>New, Generate (gate), Check, DryRun,<br/>Build, Verify, Diag: one code path for app and CLI>, fillcolor="#e3edf7"];
+  }
+  app -> wf; cli -> wf;
+
+  subgraph cluster_model { label="3. Project, recipe and gate"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    project [label=<<b>internal/project</b><br/>versioned project.json<br/>(ISO, apps, theme, audio, legacy, wine)>];
+    recipe  [label=<<b>internal/recipe</b><br/>typed model, deterministic generator,<br/>validator, atomic writer needs a confirm token>];
+    overlay [label=<<b>internal/overlay</b><br/>every file written into the image<br/>(preview on the gate page)>];
+    validate[label=<<b>internal/validate</b><br/>Windows-hostile names, label length>];
+  }
+  subgraph cluster_profiles { label="4. Profiles (what goes into the ISO)"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    theme  [label=<<b>internal/theme</b> + pins.json<br/>WhiteSur GTK/icons/cursors, extensions,<br/>Shell-version matching (SC3)>];
+    audio  [label=<<b>internal/audio</b><br/>threadirqs, preempt=full, limits,<br/>PipeWire quantum, rtcqs, audio group>];
+    legacy [label=<<b>internal/legacy</b><br/>zram, adaptive effects, lean build,<br/>compression, hardware floor>];
+    wine   [label=<<b>internal/wine</b><br/>WineHQ repo + key, version hold,<br/>yabridge 5.1.1, iLok flow>];
+  }
+  subgraph cluster_data { label="5. Package and app data"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    archive [label=<<b>internal/archive</b><br/>InRelease + Packages.xz, signature and<br/>hash checks, deb822, dpkg versions>];
+    search  [label=<<b>internal/search</b><br/>offline prefix + fuzzy index>];
+    github  [label=<<b>internal/github</b><br/>repo search, rate limits, token in keyring>];
+    bundle  [label=<<b>internal/bundle</b><br/>zips at pinned SHA to /etc/skel/Desktop>];
+  }
+  subgraph cluster_checks { label="6. Checks before the gate"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    preflight [label=<<b>internal/preflight</b><br/>disk, RAM, CPU, KVM, tools, DNS, ext4>];
+    compat    [label=<<b>internal/compat</b><br/>checks 1-12 with fixes;<br/>simulate.go: apt-get -s in a stock root>];
+  }
+  wf -> {project recipe overlay validate preflight compat};
+  recipe -> {theme audio legacy wine};
+  compat -> {archive theme wine};
+  search -> archive; wf -> search; wf -> github; github -> bundle;
+
+  subgraph cluster_build { label="7. Build harness"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    build [label=<<b>internal/build</b> (build.go, input.go)<br/>stage graph, build.json input, progress lines STAGE|STATUS|msg,<br/>checkpoint hash chain, resume, cancel = chroot-down first<br/><font color="#1e7d32"><b>[O1] per-stage hash: own script, sourced libs, keys it reads<br/>[O8] project lock (flock) with stale-lock check</b></font>>, fillcolor="#e3edf7"];
+    hostsel [label=<<b>internal/hostselect</b><br/>Windows -&gt; WSL2, Linux -&gt; native>];
+    wsl2   [label=<<b>internal/host/wsl2</b><br/>wsl.exe -u root, wslpath, ext4 work dir<br/><font color="#1e7d32"><b>[O11] scripted WSL2 end-to-end run with evidence</b></font>>];
+    linux  [label=<<b>internal/host/linuxnative</b><br/>sudo, same contract<br/><font color="#1e7d32"><b>[O2] engine started through the sandbox runner</b></font>>];
+  }
+  wf -> build; build -> hostsel; hostsel -> {wsl2 linux};
+
+  subgraph cluster_engine { label="8. Engine (engine/*.sh, embedded with engine/embed.go, run as root in Linux)"; style="rounded"; color="#8e5b2f"; fontsize=14;
+    e05 [label=<<b>05-verify</b><br/>size, SHA256SUMS, gpgv>];
+    e00 [label=<<b>00-analyze</b> + lib/analyze.py<br/>release, suite, Shell, kernel config,<br/>layers, install-sources form<br/><font color="#1e7d32"><b>[O4] writes the release profile</b></font>>];
+    e10 [label=<<b>10-extract</b> + lib/merge_layer.py<br/>xorriso osirrox, unsquashfs,<br/>whiteout merge, lean = minimal only>];
+    e15 [label=<<b>15-fetch</b><br/>pinned git SHAs and sha256 files>];
+    e20 [label=<<b>20-chroot-up</b><br/>binds, policy-rc.d, park cdrom source,<br/>apt-get update<br/><font color="#1e7d32"><b>[O3] apt pinned to a snapshot time</b></font>>];
+    e30 [label=<<b>30-theme</b><br/>WhiteSur built outside, installed in>];
+    e40 [label=<<b>40-audio</b>>];
+    e45 [label=<<b>45-legacy</b>>];
+    e50 [label=<<b>50-wine</b> / <b>55-yabridge-ilok</b><br/><font color="#1e7d32"><b>[O10] installs from the offline cache only</b></font>>];
+    e58 [label=<<b>58-apps</b><br/>apt apps, bundles, removals,<br/>overlay files, shell steps>];
+    e59 [label=<<b>59-chroot-down</b><br/>unmount all, restore resolv and cdrom>];
+    e60 [label=<<b>60-manifest</b>>];
+    e65 [label=<<b>65-live-layer</b> + lib/live_layer.py>];
+    e70 [label=<<b>70-boot</b><br/>kernel parameters in grub.cfg>];
+    e80 [label=<<b>80-squash</b> + lib/install_sources.py<br/>zstd 128K, one install source<br/><font color="#1e7d32"><b>[O7] intermediates removed after verify</b></font>>];
+    e90 [label=<<b>90-iso</b><br/>xorriso replays El Torito setup>];
+    e95 [label=<<b>95-verify</b><br/>12 structure checks>];
+    e97 [label=<<b>97-boot-test</b> + lib/boot-check.sh<br/>test copy, QEMU SeaBIOS/OVMF,<br/>normal and floor machines<br/><font color="#1e7d32"><b>[O5] readiness gates (graphical.target, Shell on D-Bus)<br/>[O6] boots in parallel when RAM allows, KVM/WHPX first<br/>[O9] autoinstall to a disk, then boot the installed system</b></font>>];
+    sim [label=<<b>sim-apt</b><br/>apt-get -s for check --simulate>];
+    {rank=same; e05; e00; e10; e15; e20;}
+    {rank=same; e30; e40; e45; e50; e58; e59;}
+    {rank=same; e60; e65; e70; e80; e90; e95;}
+    e05 -> e00 -> e10 -> e15 -> e20; e20 -> e30 [constraint=true]; e30 -> e40 -> e45 -> e50 -> e58 -> e59;
+    e59 -> e60; e60 -> e65 -> e70 -> e80 -> e90 -> e95; e95 -> e97; e20 -> sim [style=invis];
+  }
+  
+  compat -> sim [style=dashed];
+
+  subgraph cluster_out { label="9. Results"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    verify [label=<<b>internal/verify</b><br/>reports -&gt; passed / failed / not run<br/><font color="#1e7d32"><b>[O14] policy: required vs hardware-only checks</b></font>>];
+    iso    [label=<<b>output/</b><br/>&lt;id&gt;-&lt;version&gt;-amd64.iso + .sha256,<br/>verify.json, reports>, fillcolor="#e8f5e9"];
+    diag   [label=<<b>internal/diag</b><br/>diagnostics zip with redaction>];
+    errcat [label=<<b>internal/errcat</b> + exitcode + logging + netretry<br/>error catalogue, exit codes, redacting logs, backoff>];
+  }
+  e97 -> verify -> iso; wf -> diag; build -> errcat [style=dotted];
+
+  subgraph cluster_ci { label="10. Repository tooling"; style="rounded"; color="#3b6ea5"; fontsize=14;
+    ci  [label=<<b>.github/workflows/ci.yml</b><br/>go test, vet, shellcheck, hostscope, hygiene,<br/>wizard UI test, app builds, Windows + Ubuntu<br/><font color="#1e7d32"><b>[O13] actions pinned by commit SHA</b></font>>];
+    rel [label=<<b>release.yml</b> + scripts/package/<br/>zip, NSIS, .deb, AppImage, SHA256SUMS<br/><font color="#1e7d32"><b>[O13] dry run via workflow_dispatch (draft)</b></font>>];
+    docs[label=<<b>docs/</b><br/>decisions, phases, test-report, evidence<br/><font color="#1e7d32"><b>[O12] status tables generated from evidence</b></font>>];
+  }
+  iso -> ci [style=invis]; iso -> rel [style=invis]; iso -> docs [style=invis];
+  theme -> github [style=invis]; wine -> search [style=invis]; github -> build [style=invis]; bundle -> build [style=invis];
+  subgraph cluster_new { label="New support parts (green)"; style="rounded,dashed"; color="#1e7d32"; fontsize=14;
+    node [fillcolor="#e8f5e9", color="#1e7d32"];
+    sandbox [label=<<b>NEW: engine/run-sandboxed.sh</b><br/>unshare --mount --pid --fork, private propagation:<br/>every mount dies with the build, even on SIGKILL <font color="#1e7d32"><b>[O2]</b></font>>];
+    profile [label=<<b>NEW: release profile</b> (analysis.json "layout")<br/>layer names, kernel layer, manifest format,<br/>install-sources form, sources to park;<br/>one fixture test per release <font color="#1e7d32"><b>[O4]</b></font><br/>written by 00-analyze, read by every stage>];
+    cache [label=<<b>NEW: offline artifact cache</b><br/>Wine, yabridge, theme, bundles by sha256;<br/>export and import between machines <font color="#1e7d32"><b>[O10]</b></font><br/>filled by 15-fetch, read by 30, 50, 55, 58>];
+    snap [label=<<b>NEW: apt snapshot pin</b><br/>project stores a snapshot time, manifest records it:<br/>same project gives the same packages <font color="#1e7d32"><b>[O3]</b></font><br/>used by 20-chroot-up>];
+    diskplan [label=<<b>NEW: disk plan in preflight</b><br/>need = extract + squash + ISO + test copy,<br/>sized from analysis.json <font color="#1e7d32"><b>[O7]</b></font>>];
+    report [label=<<b>NEW: isobuilder-cli report</b><br/>features.md and test-report tables<br/>generated from verify.json <font color="#1e7d32"><b>[O12]</b></font>>];
+  }
+  wsl2 -> sandbox [color="#1e7d32"]; linux -> sandbox [color="#1e7d32"]; sandbox -> e05 [color="#1e7d32", style=dashed, label=" runs engine"];
+  sandbox -> {profile snap cache} [style=invis];
+  preflight -> diskplan [color="#1e7d32"]; verify -> report [color="#1e7d32"];
+}

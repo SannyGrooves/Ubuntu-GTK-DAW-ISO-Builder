@@ -40,3 +40,14 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
 - Copy `daw-iso/docs/cubic-analysis.md` into `docs/`.
 - Run the spike on 26.04.1 and inside WSL2 once E-001 is fixed; boot with KVM for real timings.
 - Then Phase 1.
+
+---
+
+## Phases 1–13 and the definition-of-done work — 2026-12-13 to 2026-12-14 (merged to `main`)
+
+- Phases 1 to 13 built (PR #2); definition-of-done work (PR #3): floor boot tests, real lean build, `check --simulate`
+  on a real ISO, Ubuntu 26.04.1 support (D-019 to D-022).
+- Real builds: 24.04.5.1 (builds 3 and 4) and 26.04.1 (build 5), all booted under BIOS and UEFI; 0 failed checks.
+- Still open: WSL2 on a real Windows PC (E-001), Wine booted (D-014), installer test (U14), hardware-only audio checks,
+  release workflow (D-018).
+- Full state, errors, open items and the schematic analysis: `mainreport.md` and `docs/schematics/`.

@@ -54,7 +54,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | ISO-05 | `60-manifest.sh`: manifests, `.size` files, component manifest | P0 | 2 | done, booted (build 3, 24.04) |
 | ISO-06 | `65-live-layer.sh`: rebuild shadowed `gschemas.compiled` and dpkg status in the live layer (U6) | P0 | 2/4 | done, booted (build 3, 24.04) |
 | ISO-07 | `80-squash.sh`: zstd, standard → merged symlink, drop language layers (U1) | P0 | 2 | done, booted (build 3, 24.04) |
-| ISO-08 | `install-sources.yaml` rewrite: list (24.04) and version-2 dict (26.04), one source (SC10) | P0 | 2 | done; list form booted (24.04), dict form unit-tested only |
+| ISO-08 | `install-sources.yaml` rewrite: list (24.04) and version-2 dict (26.04), one source (SC10) | P0 | 2 | done; list form booted (24.04), dict form booted (build 5, 26.04.1) |
 | ISO-09 | `90-iso.sh`: replay the source boot setup, `md5sum.txt`, `casper/SHA256SUMS`, drop `.gpg` | P0 | 2 | done, booted (build 3, 24.04) |
 | ISO-10 | `70-boot.sh`: kernel parameters in `grub.cfg` and `loopback.cfg`, fallback entries | P0 | 2/5 | done, booted (build 3, 24.04) |
 | ISO-11 | `95-verify.sh`: structure checks that need Linux tools | P0 | 2 | done (12 structure checks passed, build 3) |
@@ -104,7 +104,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | LEG-03 | Adaptive effects at first login | P0 | 5 | done, booted (build 3, 24.04) |
 | LEG-04 | zram swap | P1 | 5 | done; not started in a 6 GiB VM by design |
 | LEG-05 | Compression and block-size benchmark | P1 | 5 | done (options); benchmark planned |
-| LEG-06 | Lean build (with reverse-dependency check) | P1 | 5 | done, unit-tested |
+| LEG-06 | Lean build (with reverse-dependency check) | P1 | 5 | done, booted (build 4: minimal layer only, D-019) |
 | LEG-07 | 32-bit UEFI (only if feasible and tested) | P2 | 5 | planned |
 | LEG-08 | Measured hardware floor and warnings | P1 | 5 | done (floor recorded) |
 
@@ -157,7 +157,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | BLD-01 | Stage graph with checkpoints and input hashes | P0 | 11 | done |
 | BLD-02 | Resume, cancel (chroot-down first), live logs | P0 | 11 | done |
 | VER-01 | ISO SHA-256 and structure | P0 | 11 | done, booted (build 3, 24.04) |
-| VER-02 | Headless QEMU boot under SeaBIOS and OVMF, accelerator recorded | P0 | 11 | done, booted (build 3: SeaBIOS 601 s, OVMF 670 s, TCG) |
+| VER-02 | Headless QEMU boot under SeaBIOS and OVMF, accelerator recorded | P0 | 11 | done, booted (builds 3 to 5, incl. floor boots at 4096 MiB in build 4, TCG) |
 | VER-03 | Installer and installed-system boot (U14; manual checklist if not automatable) | P0 | 11 | not run (manual checklist, U14) |
 | VER-04 | Theme, audio, legacy and Wine checks with passed / failed / not run | P0 | 11 | done (theme, audio, legacy booted; Wine not run) |
 
