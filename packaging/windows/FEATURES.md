@@ -1,11 +1,11 @@
-# ISO Builder for Windows: features
+# WhiteSur ISO Builder for Windows: features
 
-What `isobuilder.exe`, `isobuilder-cli.exe` and `Build-Iso.ps1` do. Where a feature has not been proven on a real
+What `WhiteSur-ISO-builder.exe`, `isobuilder-cli.exe` and `Build-Iso.ps1` do. Where a feature has not been proven on a real
 machine yet, the line says so. The full engineering list, with IDs and evidence, is `features.md` in the repository.
 
 ## The app on Windows
 
-- **Ten-step desktop wizard** (`isobuilder.exe`): one window, Back and Next, from a stock ISO to a verified ISO.
+- **Eleven-step desktop wizard** (`WhiteSur-ISO-builder.exe`): one window, Back and Next, from a stock ISO to a verified ISO.
   Light and dark follow Windows.
 - **Build environment check**: WSL2 reachable, Ubuntu distro running, work folder on the WSL ext4 disk (never
   `/mnt/c`), required tools, QEMU and OVMF, free disk, RAM, CPU, KVM and DNS. Anything missing comes with the
@@ -30,15 +30,18 @@ machine yet, the line says so. The full engineering list, with IDs and evidence,
    commit with its SHA-256 and placed on each new user's desktop. Warns about archived repos, missing licences
    and repos over 200 MB. An optional token is kept in Windows Credential Manager only.
 5. **Included and options**: theme and legacy support always on; audio and Wine on by default; opt-ins show why
-   they are off.
+   they are off. **Disable automatic Ubuntu updates** is on by default (recommended for WhiteSur & Audio
+   Workstations).
 6. **Customize**: theme, audio, legacy, Wine and removals (below), with a live theme preview.
-7. **Review**: 13 compatibility checks, each with a message and a fix; errors block Next and most have an
+7. **Theme addon**: one checkbox per WhiteSur add-on (below), with Turn all on and Turn all off; add-ons the ISO
+   cannot take are greyed out with the reason, and a Not offered group says what was left out and why.
+8. **Review**: 13 compatibility checks, each with a message and a fix; errors block Next and most have an
    **Apply fix** button. **Simulate with apt** tries the install in a copy of the stock image.
-8. **Confirm recipe**: shows `build-recipe.yml` and every file that will be written into the image; nothing is
+9. **Confirm recipe**: shows `build-recipe.yml` and every file that will be written into the image; nothing is
    written until you tick **I have checked this recipe**.
-9. **Build**: live stages and log, **Cancel** at any time (mounts are released first), and building again resumes
+10. **Build**: live stages and log, **Cancel** at any time (mounts are released first), and building again resumes
    from the last finished stage.
-10. **Result**: ISO path, SHA-256, and every check as passed, failed or not run, with the reason.
+11. **Result**: ISO path, SHA-256, and every check as passed, failed or not run, with the reason.
 
 **Copy diagnostics bundle** is on every page: a zip of logs and reports with secrets, e-mail addresses and user
 names masked.
@@ -49,8 +52,24 @@ names masked.
 - WhiteSur GTK and Shell theme, icons and cursors, installed system-wide from pinned upstream commits.
 - Colour, accent, opacity, colour scheme, Files style and Activities icon; libadwaita/GTK4 apps themed.
 - Ubuntu Dock tuned: position, icon size, intellihide.
-- Blur my Shell (24.04; off on 26.04 until verified), User Themes, extension versions matched to the ISO's Shell.
-- Login-screen theming is offered but off until verified.
+- User Themes, extension versions matched to the ISO's Shell; the Shell theme also builds for GNOME 49/50 (26.04).
+- libadwaita accent colour matched to the WhiteSur accent (GNOME 47 and newer).
+
+**WhiteSur add-ons** (step 7; built and unit-tested, not yet checked in a booted ISO)
+- On by default: Blur my Shell, Inter font with greyscale antialiasing and slight hinting, space-bar file preview
+  (Sushi), magic lamp minimise, rounded window corners, a system menu in the top bar (neutral icon), Search Light
+  on Ctrl+Space, and the builder's own light and dark wallpaper.
+- Off by default: global menu bar (GNOME 48 and newer, so 26.04 only, experimental), dock magnification
+  (Dash2Dock Lite instead of Ubuntu Dock), WhiteSur login screen (registered as a GDM theme alternative, so Yaru
+  updates do not undo it), WhiteSur Firefox theme (copied into each profile at login), boot menu theme on the
+  installed system (3-second menu), and Flatpak apps themed.
+- Every extension is pinned to a commit; rounded corners ships as a checksummed build of pinned commits.
+- Weak machines turn the magic lamp and rounded corners off at first login, like blur.
+
+**Updates**
+- Automatic updates off by default: apt periodic jobs off, the update notifier hidden for new users, snap
+  refreshes held. Manual updates still work, and no package is held, so security fixes install when you update.
+- Untick the switch on step 5 to keep Ubuntu's automatic updates.
 
 **Low-latency audio**
 - `threadirqs` and `preempt=full` in the boot menu and GRUB defaults.
@@ -108,3 +127,4 @@ names masked.
 - Code signing (SmartScreen asks once), an auto-updater and an installer in this zip (the release workflow also
   builds an NSIS installer).
 - Antivirus and WSL disk-growth warnings, 32-bit UEFI, a lowlatency kernel option on 24.04.
+- WhiteSur wallpapers (copies of another vendor's artwork), a boot splash and a sound theme are not offered.
