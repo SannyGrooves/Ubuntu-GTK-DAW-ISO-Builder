@@ -1,0 +1,65 @@
+:root {
+  --bg: #f6f6f7;
+  --panel: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #d9d9de;
+  --accent: #0a64d6;
+  --ok: #1a7f37;
+  --warn: #9a6700;
+  --fail: #c62828;
+  --skip: #6e6e73;
+  font-family: system-ui, "Segoe UI", Cantarell, "Noto Sans", sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --panel: #2c2c2e;
+    --text: #f2f2f7;
+    --muted: #a1a1a6;
+    --line: #3a3a3c;
+    --accent: #4c9bff;
+    --ok: #4ac26b;
+    --warn: #d4a72c;
+    --fail: #ff6b6b;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.steps { border-right: 1px solid var(--line); padding: 20px 12px; background: var(--panel); }
+.steps ol { list-style: none; margin: 0; padding: 0; }
+.steps li button {
+  width: 100%; text-align: left; border: 0; background: none; color: var(--text);
+  padding: 8px 10px; border-radius: 8px; font: inherit; cursor: pointer;
+}
+.steps li button[aria-current="step"] { background: var(--accent); color: #fff; }
+.steps li button:disabled { color: var(--muted); cursor: default; }
+.steps h1 { font-size: 16px; margin: 0 10px 16px; }
+
+.page { padding: 28px 36px; max-width: 980px; outline: none; }
+.page h2 { margin-top: 0; }
+
+button.primary, button.secondary {
+  font: inherit; padding: 8px 16px; border-radius: 8px; cursor: pointer; border: 1px solid var(--accent);
+}
+button.primary { background: var(--accent); color: #fff; }
+button.secondary { background: transparent; color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+table.checks { border-collapse: collapse; width: 100%; margin-top: 16px; }
+table.checks th, table.checks td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.badge { display: inline-block; min-width: 64px; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }
+.badge.pass { background: var(--ok); }
+.badge.warn { background: var(--warn); }
+.badge.fail { background: var(--fail); }
+.badge.skipped { background: var(--skip); }
+.fix { color: var(--muted); font-size: 13px; margin-top: 4px; }
+pre.guidance { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); padding: 12px; border-radius: 8px; }
+.muted { color: var(--muted); }

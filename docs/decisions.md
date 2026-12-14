@@ -1,0 +1,321 @@
+# Decisions
+
+Every confirmed or corrected hypothesis, default and design choice. Each entry cites the source ID from
+`optimized-prompt.md` section 1, the URL actually read, and the date it was read.
+
+Status values: **confirmed**, **corrected**, **decided**, **open** (needs a later phase or a booted-ISO check),
+**superseded** (kept so old citations resolve; never deleted).
+
+Order: W (wording), U1–U14 (Ubuntu remaster hypotheses, brief section 2), SC notes, P0 (Phase 0 findings),
+E-003, then the earlier H, D and E entries from the Vib-based build.
+
+## W-001 Wording in the brief — decided (owner may correct)
+
+- "Low audio" is read as **low-latency audio** (the audio-workstation profile, brief section 8).
+- "Legacy hardware" is read as **older x86-64 PCs** (BIOS and UEFI, little RAM, no GPU acceleration; section 9).
+- Source: `optimized-prompt.md` "Role and goal", read 2026-12-13. If either reading is wrong, the profile it names changes; nothing else does.
+
+## Status of the earlier entries
+
+Superseded by the Ubuntu remaster pipeline on 2026-12-13 (kept below, never deleted): H1, H2, H3, H4, H5, H7, D-002, D-005, D-006.
+Still valid: H6 (theme facts, re-checked in P0-05), D-001 (Go 1.27.5 + Wails v2.17.2), D-003 (working name), D-004 (a git commit SHA stands in for sha256 on git sources), E-001, E-002.
+
+---
+
+## Hypotheses U1–U14 (brief section 2)
+
+Evidence for every "observed" item comes from the Phase 0 spike run on 2026-12-13 against
+`ubuntu-24.04.5.1-desktop-amd64.iso` (SHA-256 `4da4a0c9…f85a7`, signature checked, see P0-01), unless it names another source.
+Spike output: `docs/test-report.md`. 26.04 facts come from the earlier `isoprobe` run (Appendix B of the brief) and the `resolute` archive indexes read 2026-12-13; **the 26.04 ISO was not rebuilt or booted in this session**.
+
+### U1. ISO layout — confirmed for 24.04, corrected in one point
+- `casper/` holds the layered squashfs: `minimal`, `minimal.standard`, `minimal.standard.live`, plus **per-language layers** `minimal[.standard].{de,en,es,fr,it,pt,ru,zh,no-languages}.squashfs`. `install-sources.yaml` is a **list** with two sources (`ubuntu-desktop-minimal` → `minimal.squashfs`, default; `ubuntu-desktop` → `minimal.standard.squashfs`), both `type: fsimage-layered`, `locale_support: langpack`, with `preinstalled_langs`.
+- **Correction (new):** the language layers are not optional extras. Subiquity installs `<path>.<lang>.squashfs` (or `.no-languages`) on top of the chosen source whenever `preinstalled_langs` is set (S40 `subiquity/models/source.py`, commit `cc0fea2`, read 2026-12-13). Each language layer carries its own `var/lib/dpkg/status` and `usr/share/glib-2.0/schemas/gschemas.compiled` (and whiteouts that remove other languages), so **an installed system would lose every package and GSettings default we add** unless those layers are rebuilt or dropped.
+- Decision (spike, carried to Phase 2): the single merged source (SC10) drops the language layers and `preinstalled_langs`; Subiquity then uses the path as is. `locale_support: langpack` stays, so non-preinstalled languages behave as they already do on the stock ISO (packs fetched at install time). Consequence for the owner: offline installs in a language other than English get no language packs. Alternative for Phase 2: rebuild each language layer's derived files instead (more work, keeps offline languages).
+- 26.04: version-2 dict with `kernel`, `sources`, `variations` (incl. `enhanced-secureboot`) — from Appendix B, not re-run here.
+
+### U2. Boot structure — confirmed (24.04)
+- Replaying `xorriso -report_el_torito as_mkisofs` (which already includes the system-area options) with `-r -iso-level 3` reproduces the boot setup: the report of the rebuilt ISO differs from the source only in the file name and the offsets of the appended EFI partition (S27). BIOS (`boot/grub/i386-pc/eltorito.img`, GRUB2 MBR) and UEFI (appended GPT partition 2, type `28732ac1…`) both kept.
+- Kernel command lines live in `boot/grub/grub.cfg` (two entries: normal, safe graphics with `nomodeset`) and `boot/grub/loopback.cfg` (same two, with `iso-scan/filename`). Memtest is BIOS-only.
+
+### U3. Privilege — partly confirmed
+- The spike ran as root: plain `chroot` with explicit binds and `policy-rc.d`, merge of overlay whiteouts and xattrs, `mksquashfs -xattrs`. Root is needed for the chroot and for writing ownership, device nodes and `trusted.*` xattrs. The ISO was read with `xorriso -osirrox`, never loop-mounted.
+- **Open:** user-namespace chroot (`unshare`) and rootless Podman were not tested; WSL2 not tested (E-001). Default stays `sudo`, asked once with the reason.
+
+### U4. Kernel and installer — confirmed and corrected
+- The merged root (`minimal` + `minimal.standard`) has **no kernel**; the kernel (`7.0.0-31-generic`) is only in the live layer. The installer installs the kernel named in the live layer's `/etc/subiquity/kernel-meta-package` (`linux-generic-hwe-24.04`) from the ISO's own apt pool (`/dists/noble`, `/pool`). Kernel packages installed into our chroot therefore do **not** reach the installed system.
+- **Correction to SC9:** `noble` also has `linux-lowlatency-hwe-24.04` 7.0.0-44.44~24.04.1 (source `linux-meta-hwe-7.0`): "generic Linux kernel and headers with lowlatency boot configuration" — the same model as `resolute`. Its `lowlatency-kernel` 1.3~24.04.1 package only adds `/etc/default/grub.d/99-lowlatency.cfg` with `preempt=full rcu_nocbs=all`. Source: S42 noble-updates index via apt, read 2026-12-13.
+- That also confirms that Ubuntu's generic kernel accepts `preempt=full` (Canonical ships it as the lowlatency configuration) and that Ubuntu reads `/etc/default/grub.d/*.cfg`. `CONFIG_PREEMPT_DYNAMIC` itself is to be read from `boot/config-7.0.0-31-generic` in the live layer in Phase 5.
+- Real-time kernel: not checked (needs an Ubuntu Pro statement). Hidden until shown free.
+
+### U5. Desktop — confirmed, one correction
+- GNOME Shell 46.0 (`46.0-0ubuntu6~24.04.14`), GDM 46.2, Xorg `xserver-xorg-core` 21.1.12 present.
+- **Dock schema id:** Ubuntu Dock (`ubuntu-dock@ubuntu.com`) uses **`org.gnome.shell.extensions.dash-to-dock`**, with Ubuntu's defaults in `10_ubuntu-dock.gschema.override` under the desktop-specific section `[…:ubuntu]`. A second Dash to Dock would share that schema id: SC2 confirmed.
+- **Correction:** Ubuntu's default extensions are not a GSettings default. They are `enabledExtensions` in the session-mode file `/usr/share/gnome-shell/modes/ubuntu.json`: `ubuntu-dock@ubuntu.com`, `ubuntu-appindicators@ubuntu.com`, `ding@rastersoft.com`, `tiling-assistant@ubuntu.com`. Our computed `enabled-extensions` reads that list and adds User Themes and Blur my Shell.
+- Extension support: Ubuntu's four extensions list Shell 45–46; Blur my Shell v78 lists 46–51; User Themes from `gnome-shell-extensions` 46.1-2 matches 46.
+
+### U6. Live layer — confirmed: a live-layer step is needed
+- `minimal.standard.live` contains its own `var/lib/dpkg/status`, `usr/share/glib-2.0/schemas/gschemas.compiled`, `etc/default/grub`, `etc/casper.conf`, and the kernel. It does **not** contain `/etc/dconf`, `/etc/skel` or `usr/share/gnome-shell/extensions`.
+- casper builds the live session from `LAYERFS_PATH=minimal.standard.live.squashfs` (initrd `conf/conf.d/default-layer.conf`) and stacks every parent layer by stripping suffixes, so language layers are not used in the live session.
+- Spike approach (`65-live-layer.sh` in the product): recompile `gschemas.compiled` from the union of root and live schemas into the live layer, and merge the dpkg status (customized root + live-only stanzas).
+
+### U7. Users and groups — corrected; mechanism open
+- Live user: casper's `25adduser` runs `user-setup`, which adds the user to the groups in the debconf value `passwd/user-default-groups` (default `adm cdrom dip lpadmin plugdev sambashare debian-tor libvirtd users`). **No `audio`.** A preseeded value on the ISO (or in the live layer's debconf) can add it.
+- Installed user: Subiquity takes its default groups from the `users-and-groups` resource inside its snap (`adm cdrom dip lpadmin plugdev sambashare debian-tor libvirtd users lxd`, filtered to groups that exist). **No `audio`**, and the snap cannot be edited.
+- Proposal for Phase 5: live user via the debconf default; installed users via a first-boot/first-login unit that adds members of `sudo` to `audio`, or `pam_group`. To be tested on an installed system. Alternative: write the real-time limits for `@users` as well; decision deferred to Phase 5.
+
+### U8. Snaps — observed
+- Live layer seed: `core22`, `ubuntu-desktop-bootstrap` (the installer). Root seed: `bare`, `core24`, `firefox`, `firmware-updater`, `gnome-46-2404`, `gtk-common-themes`, `mesa-2404`, `snap-store`, `snapd-desktop-integration`, `snapd`, `thunderbird`. The installer snap must stay; the rest are removal candidates (removal only, never adding snaps). Removal safety is checked in Phase 9.
+
+### U9. Legacy baselines — partly measured
+- Boot measured in QEMU **software emulation** (no KVM in this cloud session), 4 vCPUs, 4 GiB RAM, an x86-64-v2 CPU model: about 8.5 minutes to the marker under both firmwares (P0-12). The live session runs on that CPU level, which is a first data point for the CPU baseline. RAM floor, CPU baseline and constrained runs are **not run** yet (Phase 5).
+- Rebuilt ISO is 6.15 GB (6,147,835,904 bytes): no single-layer DVD.
+
+### U10. Theme install — confirmed, two corrections
+- Non-interactive system-wide install in a chroot works at tag `2026-09-10`: `install.sh -d /usr/share/themes -c light -c dark -o normal --silent-mode --shell -i simple` (`--shell` consumes the arguments after it, so it goes last). With Shell 46 the installer picks its native `46-0` Shell theme (SC3).
+- **Correction:** the installer needs `USER`/`LOGNAME` set: it derives `MY_HOME` from `getent passwd "$USER"`, which exits 2 in a clean `env -i` chroot and aborts the install.
+- **Correction:** `-l` (libadwaita) **refuses to run as root** ("Do not run '--libadwaita' option with sudo!"). The spike runs it as `nobody` with a throwaway `HOME` and copies `~/.config/gtk-4.0` to `/etc/skel/.config/gtk-4.0`.
+- **New finding (rule 10):** the installer's default Activities icon (`ICON_VARIANTS[0]`) is another vendor's logo; the generator must always pass a neutral `--shell -i` value (`simple` in the spike). Every other value names an OS or distro; only `simple` and `gnome` are neutral.
+- **New finding:** the installer also installs a `gnome-theme-switcher` app to `/usr/bin` and a `.desktop` file. Keep or remove: owner's call (recorded as open).
+- Installing the build dependencies **upgraded** five packages already in the image (`libglib2.0-0t64`, `libglib2.0-bin`, `libglib2.0-data`, `gir1.2-glib-2.0`, `libxml2`) because the ISO is older than `noble-updates`. That conflicts with SC11's "no upgrade" spirit; see P0-08.
+- GSettings precedence: Ubuntu sets `gtk-theme`, `icon-theme`, `cursor-theme` and the dock in `[schema:ubuntu]` sections. A desktop-specific section wins over a plain one in the Ubuntu session (S20), so the override sets every key in both a plain and a `:ubuntu` section, in `99_<os-id>.gschema.override` (sorts after `10_*`). Effective values are read in the booted image (P0-12).
+- GDM theming (`tweaks.sh -g`) not tried: stays opt-in and off.
+
+### U11. Wine, yabridge, iLok — evidence re-checked, decision waits for Checkpoint 2
+- yabridge tags: latest `5.1.1` = `1f0ef8266660028ba97401c4f9c6da31bb97ff2b`; release tarball `yabridge-5.1.1.tar.gz` sha256 `d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47`. **Nuance:** the README *at the 5.1.1 tag* says "tested … using Wine Staging 9.19"; the README on `master` says 9.21 and that 9.22 and 10.x do not work with 5.1.1. The Wine 9.22 fix is under "Unreleased" in the changelog. Source S54, read 2026-12-13.
+- WineHQ's repository (`dl.winehq.org`) is blocked by this session's network policy: WineHQ suite contents were **not** re-checked here (Appendix B3 stands).
+- Ubuntu's own `wine`: 9.0~repack-4build3 in `noble`, 10.0~repack-12ubuntu1 in `resolute`; `winetricks` 20240105-2 / 20250102-1build1.
+
+### U12. Penguins' Eggs — re-checked
+- Tags: latest `v26.12.12` = `c635c0b8e0d7c102721431c36fbf893aca8023ab` (S31, read 2026-12-13). Not run on either ISO: still open.
+
+### U13. Redistribution — open
+- S41 not re-read this session (`ubuntu.com` is outside the session's network allowlist). The wizard notice text stays a Phase 10 item.
+
+### U14. Install automation — open
+- Not attempted. The spike boots the live session only; the installed-system check is reported as `not run`.
+
+---
+
+## Stable choices SC1–SC14
+
+Adopted as written in the brief, with these Phase 0 notes:
+- **SC2** confirmed (U5: shared schema id `org.gnome.shell.extensions.dash-to-dock`).
+- **SC3** confirmed for 24.04 (Shell 46 → native `46-0`). 26.04 not re-run.
+- **SC4** confirmed for 24.04: User Themes comes from `gnome-shell-extensions` 46.1-2 (which also installs 12 other extensions, none enabled). Blur my Shell v78 from the upstream release asset, sha256 `b8d48caf…050fa`.
+- **SC9** corrected (U4): `linux-lowlatency-hwe-24.04` exists and is the same 7.0 kernel plus `preempt=full rcu_nocbs=all`. Proposal for the owner: offer it on 24.04 too, under the same rule as 26.04 (only after a booted-ISO check, never duplicating its parameters). Because the installer installs the kernel from the ISO pool (U4), choosing it would also mean adding it to the pool or to the installer's kernel setting: Phase 5.
+- **SC10** extended (U1): also drop the language layers and `preinstalled_langs`.
+- **SC11** needs a decision (P0-08).
+- **SC14** measured: peak work tree 20 GB for 24.04 plus the 6.25 GB source ISO (P0-12). 60 GiB stays as the threshold until 26.04 is measured.
+
+---
+
+## Phase 0 findings
+
+### P0-01 Source ISO check — passed
+`ubuntu-24.04.5.1-desktop-amd64.iso` downloaded from https://releases.ubuntu.com/24.04.5.1/ (S38) on 2026-12-13: 6,250,332,160 bytes, SHA-256 `4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7` matches `SHA256SUMS`, and `SHA256SUMS.gpg` verifies with `gpgv` against `/usr/share/keyrings/ubuntu-archive-keyring.gpg` (key `843938DF228D22F7B3742BC0D94AA3F0EFE21092`, "Ubuntu CD Image Automatic Signing Key (2012)"). This closes the B6 item "GPG signatures not checked" for 24.04.
+
+### P0-02 Pipeline decision — decided
+Kept from Cubic (S37 via the old analysis, S39): template from the `xorriso` report; merge `minimal` + `minimal.standard`; `minimal.standard.squashfs` as a symlink to the merged layer; one install source; recompute checksums; `xorriso -as mkisofs`.
+Changed: no loop mounts (`xorriso -osirrox` + `unsquashfs`); plain `chroot` instead of `systemd-nspawn`; zstd instead of gzip; `install-sources.yaml` keeps its form (list or dict); a live-layer step (U6); language layers dropped (U1); `casper/SHA256SUMS` regenerated, `.gpg` dropped.
+Rejected: loop mounting; `systemd-nspawn` (needs systemd as PID 1, not given in WSL); rebuilding from debootstrap or an OCI image (loses the installer layers and the ISO pool). Fallback if the merged single source fails in Phase 2: keep both sources and rebuild each language layer's derived files.
+
+### P0-03 Overlay whiteouts — confirmed
+`minimal.standard` has 5 whiteouts (character devices 0:0, e.g. stale `swcatalog` files); no opaque directories. `minimal.standard.live` has 2; the `en` language layer has 4,991. Stock layers use xz with 128 KiB blocks.
+
+### P0-04 Apt sources — confirmed
+24.04 ships deb822 `/etc/apt/sources.list.d/ubuntu.sources` (`noble noble-updates noble-backports`, `noble-security`, all four components, `Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg`) and a comment-only `sources.list`. The three locked lines of section 5 are written in deb822 form; `noble-backports` is in the stock file but not in the locked list (owner: keep or drop?).
+
+### P0-05 Theme pins re-checked (S16, S43, S44, S17)
+- WhiteSur-gtk-theme: no newer tag than `2026-09-10` (`99247ecd…`); HEAD `d5782652d412137e26fb8ff55b55a5572e4c6995`. Licence MIT.
+- WhiteSur-icon-theme: tag `2026-09-10` = `73d8040da51a9ed74e47c7366e7e9ff437601a5c` (also HEAD). Licence **GPL-3.0** (`COPYING`).
+- WhiteSur-cursors: **no tags**; pinned to commit `e190baf618ed95ee217d2fd45589bd309b37672b` (2025-04-05). Licence **GPL-3.0** (`LICENSE`).
+- Blur my Shell: tag `v78` = `66c7e7a282f6cbee7b3d36004a7aca91d8ce35af`; release asset `blur-my-shell@aunetx.shell-extension.zip` sha256 `b8d48cafae520c13ccb5a1648024db1b539aa35573f22074b682676375b050fa`; `metadata.json` version 78, Shell 46–51.
+
+### P0-06 rtcqs moved — source link change
+`github.com/autostatic/rtcqs` no longer resolves. PyPI points to https://codeberg.org/rtcqs/rtcqs. Latest release 0.6.7, MIT; sdist `rtcqs-0.6.7.tar.gz` sha256 `8561b27a45491563fb47e0fcd26fbba2a5d3241fde125269202cad4c9a680bce`, wheel sha256 `5ed97e28c23f9499374a1706d306c91d8173faf1f0e3954c2d7e2e9659dcf2dc` (https://pypi.org/pypi/rtcqs/json, 2026-12-13). S49 now means the Codeberg repo; pin the PyPI sdist by sha256.
+
+### P0-07 Package availability (B6 items) — read 2026-12-13
+| Package | noble (via apt, -updates) | resolute (release index) |
+|---|---|---|
+| sassc | 3.6.1+20201027-2 | 3.6.1+20201027-2build1 |
+| libglib2.0-dev-bin | 2.80.0-6ubuntu3.10 | 2.88.0-1 |
+| libxml2-utils | 2.9.14+dfsg-1.3ubuntu3.10 | 2.15.2+dfsg-0.1 |
+| winetricks | 20240105-2 | 20250102-1build1 |
+| wine (distro) | 9.0~repack-4build3 | 10.0~repack-12ubuntu1 |
+| pipewire-jack | 1.0.5-1ubuntu3.3 | 1.6.2-1ubuntu1 |
+| zram-tools | 0.3.3.1-1.1 | 0.3.7-1build1 |
+| systemd-zram-generator | 1.1.2-3 | 1.2.1-2 |
+| linux-lowlatency-hwe-24.04 | 7.0.0-44.44~24.04.1 | — |
+| linux-lowlatency | 6.8 series (Appendix B5) | 7.0.0-14.14 |
+| rtirq-init | 20150216-3 | 20150216-3build1 |
+| gnome-shell-extensions | 46.1-2 | 50.0-1 |
+| gnome-shell-extension-user-theme | absent | 50.0-1 |
+The `resolute` `InRelease` lists i386 among its architectures (Ubuntu's partial i386 set); WineHQ's lack of i386 for `resolute` (SC5) is unchanged.
+
+### P0-08 apt safety vs build dependencies — open, owner decision
+Installing WhiteSur's build dependencies pulled newer `libglib2.0*`, `gir1.2-glib-2.0` and `libxml2` from `noble-updates` (P0-10 / U10). Options: (a) accept upgrades of non-held packages and record them in the manifest (simplest; the installed system gets them anyway on first update); (b) build the theme outside the image (in the build environment or a throwaway chroot) and copy only the output in, so the image keeps its stock versions; (c) pin to a dated snapshot matching the ISO (SC11; `snapshot.ubuntu.com` not reachable from this session). Recommendation: (b), because it also removes the purge step.
+
+### P0-09 install-sources.yaml rewrite (24.04) — done in the spike
+One source `ubuntu-desktop`, `default: true`, `path: minimal.standard.squashfs`, `size` = bytes of the merged root, no `preinstalled_langs`, list form kept. Whether the installer accepts it is **not run** (U14).
+
+### P0-10 Effective defaults (spike override) — see P0-12
+Override `99_isobuilder.gschema.override`: GTK `WhiteSur-Dark`, icons `WhiteSur-dark`, cursors `WhiteSur-cursors`, `color-scheme='prefer-dark'`, User Themes `WhiteSur-Dark`, buttons `close,minimize,maximize:`, `enabled-extensions` = Ubuntu's four + User Themes + Blur my Shell, dock `BOTTOM`, `extend-height=false`, `dock-fixed=false`, `intellihide=true`, `dash-max-icon-size=48`, `transparency-mode='DYNAMIC'` (all keys confirmed in the installed `org.gnome.shell.extensions.dash-to-dock` schema; `glib-compile-schemas --strict` passed). Wallpaper: not set (no licensed asset free of other vendors' marks chosen yet, rule 10).
+
+### P0-11 Go toolchain and earlier code — reused
+The `old-build/` Go module builds and tests with Go 1.27.5 on Linux (`GOTOOLCHAIN=go1.27.5` from proxy.golang.org). Retired: `internal/runner` (Podman/Docker runner) and the preflight checks `PF-ENGINE` and `PF-VIB`; `PF-ISO-TOOLS` now checks `xorriso`, `unsquashfs`, `mksquashfs`, `gpgv`; `PF-NET` resolves `archive.ubuntu.com`. The host-scope check skips `old-build/`, `upstream/`, `isos/` and `work/`, and allows the brief's own rule-10 sentences.
+
+### P0-12 Spike measurements (run 3) — recorded
+Machine: cloud Linux container, Ubuntu 24.04, 4 vCPUs, 15 GiB RAM, no `/dev/kvm`. Verify 13 s; extract and merge 95 s;
+chroot customization 32 s (network-bound); `mksquashfs` zstd of the 6.6 GB root 141 s (→ 2.86 GB), live layer 34 s;
+`xorriso` 18 s; about 6.5 minutes in all. Peak work tree 20 GB plus the 6.25 GB source ISO. Boot to the marker
+under software emulation: SeaBIOS 511 s, OVMF 501 s. Details: `docs/test-report.md`.
+
+### P0-13 What the booted checks found — fixed in the spike
+- WhiteSur's libadwaita files are absolute symlinks into the build user's home; copied to `/etc/skel` they dangle. Relink to the sibling file (THM-10).
+- Blur my Shell's release zip has no compiled schema in its own `schemas/` directory, and the extension reads that directory first: it failed to enable. Compile there too (THM-07).
+- A boot-to-marker check alone is not enough: run 1 "passed" while the session had crashed. The marker unit now copies the Shell journal, and the theme check fails on crashes and extension errors; screenshots are kept.
+- QEMU `-cpu max` under software emulation makes Mesa's llvmpipe segfault and GNOME Shell crash — the stock ISO too (control boot). Boot tests use an x86-64-v2 CPU model (`qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16`); with it the session starts cleanly under both firmwares.
+
+---
+
+## Environment notes (this session)
+
+### E-003 Cloud Linux session (2026-12-13)
+- Phase 0 ran in a cloud Linux container (Ubuntu 24.04, root, 4 vCPUs, 15 GiB, 61 GB free, **no KVM**), not on the owner's Windows machine. E-001 still blocks the WSL2 run.
+- Network allowlist: `releases.ubuntu.com`, `archive.ubuntu.com`, GitHub, PyPI and proxy.golang.org reachable; **`dl.winehq.org` and `ubuntu.com` blocked**, so WineHQ (U11) and the IP policy (U13) were not re-read.
+- The GitHub REST API could not read third-party repositories from this session; tags were read with `git ls-remote` and files from shallow clones at the pinned refs.
+
+---
+
+# Earlier entries (Vib-based build)
+
+Kept as written apart from the superseded marks. H6, D-001, D-003, D-004, E-001 and E-002 still apply.
+
+## Hypotheses from section 2
+
+### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+- Vib generates a Containerfile from `recipe.yml`; an engine (Docker or Podman) builds the image. Vib itself never produces an ISO.
+- **Correction:** the command that only writes the Containerfile is `vib build` (with `--output`/`-o` for the file name). `vib compile --runtime docker|podman` generates *and* builds. `vib test` validates that a recipe loads. Without `--runtime`, Vib uses Docker if available, then Podman.
+- Vib runs on glibc Linux only, so on Windows it must run inside WSL2.
+- Sources: S2 https://docs.vanillaos.org/vib/en/getting-started (2026-12-13); S1 https://dev-vib.vanillaos.org/ (2026-12-13, consistent with S2); S3 https://github.com/Vanilla-OS/vib (2026-12-13, latest release v1.1.0).
+- Consequence: `internal/vib` uses `vib test` for validation, `vib build -o` to capture the Containerfile shown read-only at the gate, and the engine builds the image (`vib compile --runtime <engine>` or engine build of the captured Containerfile).
+
+### H2. Second stage: OCI image to bootable ISO — decided — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+Options compared:
+
+| Option | Source | Verdict |
+|---|---|---|
+| Vanilla OS `live-iso` (live-build) | S6 https://github.com/Vanilla-OS/live-iso (2026-12-13) | **Rejected.** Runs `lb build` as root in a `--privileged` container and debootstraps its own system from the Vanilla mirror; it does not consume our OCI image. |
+| Vanilla OS `installer-image` (Vib `finalize` + `genimage`) | S6 https://github.com/Vanilla-OS/installer-image (2026-12-13) | **Fallback.** Its README says it is "not used yet". It shows the boot design we reuse: dracut with `dmsquash-live`, `root=live:LABEL=...`, systemd-boot in `/efi`. |
+| bootc-image-builder | S7 https://github.com/osbuild/bootc-image-builder | **Rejected.** Targets bootc/ostree images; Vanilla OS images are ABRoot images, not bootc images. (Not evaluated beyond scope.) |
+| Export rootfs → `mksquashfs` → `xorriso` hybrid ISO | S27, S28 | **Chosen.** Works on plain directories, no loop mounts, no root needed for the ISO steps; runs the same inside a WSL2 distro or a Linux host. |
+
+Chosen pipeline (details in `development-vib.md`, ISO-01..ISO-05):
+
+1. The generated recipe has a second Vib stage `live` built `from` the main image stage. It installs `dracut`, the live-boot dracut module and the boot loader files, and builds a live initramfs (pattern from installer-image). The main stage stays clean so the same image can be used by ABRoot.
+2. Export the `live` stage's root file system (`podman create` + `podman export`, or `docker export`).
+3. `mksquashfs` the rootfs into `LiveOS/squashfs.img`.
+4. Build an EFI boot image with `mkfs.vfat` + `mtools` (no loop mount), and assemble a hybrid ISO with `xorriso -as mkisofs`.
+- Status: **open** until the spike boots an ISO. The spike scripts are in `spikes/`.
+
+### H3. Immutable-root limits — partly confirmed — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+Read from the Vanilla OS image recipes (S6, 2026-12-13):
+
+- Derived images must run `lpkg --unlock` before apt and `lpkg --lock` after (custom-image `recipe.yml`). The generator always brackets package modules with these.
+- The desktop image copies `/etc` to `/sysconf` (`rsync -a /etc/ /sysconf/`) and runs an `fsguard` module over `/usr/bin`. **Open:** whether files a derived image adds to `/etc` and `/usr/bin` survive ABRoot and FsGuard checks. The spike must test both; until then the compat checker warns on writes to `/etc` and new files in `/usr/bin`.
+- The custom-image template writes `image-info/image-name` and sets it in `/usr/share/abroot/abroot.json`; the generator does the same.
+- Flagged by the compat checker (heuristics, warnings): DKMS packages, maintainer scripts that write outside `/usr`, maintainer scripts that need a running systemd.
+- ABRoot internals (S4) were not read this session: **open** for Phase 6.
+
+### H4. Vib 1.1 recipe schema and git sources — confirmed — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+- Recipe fields: `name`, `id`, `vibversion` (1.1 accepts ≥ 1.0.0), `stages`, `includespath`, `finalize`. Stage fields: `id`, `base`, `singlelayer`, `labels`, `env`, `args`, `runs`, `modules`, `adds`, `addincludes`, `copy`, `cleanup`, `expose`, `cmd`, `entrypoint`. Module: `name` (unique), `type`, type-specific fields, optional nested `modules`. Source: `type` (`git`, `tar`, `file`, `local`), `url`, `checksum` (SHA-256), `branch`|`tag`|`commit`, `packages`, `path`, `only-arches`. Sources are mounted at `/sources/<module-name>`.
+- Built-in module types: `apt` (with `options`: `no_recommends`, `install_suggests`, `fix_missing`, `fix_broken`), `cmake`, `dpkg-buildpackage`, `go`, `make`, `meson`, `shell` (with `commands`, `cleanup`), `flatpak`, `includes`.
+- `commit` may be `latest`; the generator never emits `branch` or `commit: latest` (rule 4) — only a 40-hex commit.
+- Sources: S2 https://docs.vanillaos.org/vib/en/recipe-structure, …/use-modules, …/built-in-modules, …/project-structure (all 2026-12-13); S6 custom-image `recipe.yml` (uses `singlelayer`).
+
+### H5. Base image suite and GNOME Shell version — corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+- **Correction:** Vanilla OS images are built from Debian **sid**, pinned to a dated snapshot of Vanilla's mirror (`repo3.vanillaos.org/<timestamp>`), not trixie. Sources: S6 pico-image `rootfs/build.sh` (`debootstrap ... sid ... https://repo3.vanillaos.org/20261109T022520Z`) and live-iso `etc/terraform.conf` (`BASECODENAME="sid"`), both read 2026-12-13.
+- Custom images build on `ghcr.io/vanilla-os/gnome:latest` (S6 custom-image `recipe.yml`, 2026-12-13). This is the default base image.
+- GNOME Shell in sid on 2026-12-13: `gnome-shell` 51.0-4; trixie has 48.7 (S8 https://sources.debian.org/api/src/gnome-shell/). The exact version inside `ghcr.io/vanilla-os/gnome:latest` is **open**: the spike reads it from the image.
+- Consequence for the locked trixie sources (decided): they stay verbatim and locked, as required, but are written to `/etc/apt/sources.list.d/<os-id>-debian-stable.list` with an APT pin priority (100) below the base repo, so they only supply packages missing from the base repo and never downgrade it. Compatibility check 3 reports the sid/trixie mismatch as a warning on every project, and the review page shows which repo each selected package will come from.
+
+### H6. Theme stack — confirmed (spike verification open)
+
+WhiteSur (S16, 2026-12-13):
+- Pinned to tag `2026-09-10` = commit `99247ecd219bdc1c7409baff062b4aafcf1102a7` (tags page and commit page). Licence: MIT.
+- Installer: `./install.sh [OPTIONS]`. Options used: `-d/--dest DIR`, `-o/--opacity normal|solid`, `-c/--color light|dark`, `-a/--alt normal|alt|all`, `-t/--theme default|blue|purple|pink|red|orange|yellow|green|grey|all`, `-s/--scheme standard|nord`, `-N/--nautilus stable|normal|glassy|right`, `-l/--libadwaita`, `-HD/--highdefinition`, `--round`, `--darker`, `--silent-mode` (no prompts), `--shell -p 30|45|60|75` and `--shell -h smaller|bigger`.
+- Options deliberately **not** exposed: those whose values are named after another vendor's OS releases or logos (one style switch, one Nautilus style value, one Activities-icon value). Keeps the product vocabulary neutral (rule 1 spirit).
+- Build deps (README "Install from source deps", Debian names): `sassc`, `libglib2.0-dev-bin`, `libxml2-utils`.
+- `-l` writes to `$HOME/.config/gtk-4.0` (per-user) → the module copies `/root/.config/gtk-4.0` to `/etc/skel/.config/gtk-4.0`.
+- Login screen (`tweaks.sh -g`, needs root, edits the GNOME Shell resource) and Flatpak (`tweaks.sh -F` / `flatpak override`) are opt-in, default off, and marked "not verified on ABRoot".
+- README options were read on the default branch; the spike confirms them at the pinned commit. **Open.**
+
+User Themes (S18 via S8, 2026-12-13):
+- Debian sid ships it as its own binary package `gnome-shell-extension-user-theme` (source `gnome-shell-extensions` 51.0-2), which depends on `gnome-shell (>= this major, << next major)`.
+- UUID `user-theme@gnome-shell-extensions.gcampax.github.com` (meson `uuid_suffix`), schema `org.gnome.shell.extensions.user-theme`, key `name` (type `s`). Licence GPL-2.0-or-later.
+
+Blur my Shell (S17, S8, 2026-12-13):
+- Debian sid ships `gnome-shell-extension-blur-my-shell` 78-1; its `gnome-shell` dependency range is generated from `metadata.json`.
+- Upstream `metadata.json` v78: `shell-version` 46–51, UUID `blur-my-shell@aunetx`, schema `org.gnome.shell.extensions.blur-my-shell`. Licence GPL-3.0-or-later.
+
+Version matching (decided): install both extensions with apt from the base image's own snapshot-pinned repo. The snapshot pins the versions (rule 4) and apt enforces the GNOME Shell bounds, so a mismatch fails at resolve time instead of at login. Fallback: upstream git at a pinned commit, matched by `shell-version`.
+
+Defaults for all users (decided, spike verification open):
+- A GSettings vendor override in `/usr/share/glib-2.0/schemas/` compiled with `glib-compile-schemas` (S20 "Vendor overrides", 2026-12-13).
+- Keys: `org.gnome.desktop.interface gtk-theme`, `org.gnome.shell enabled-extensions` (type `as`, confirmed in GNOME Shell's schema, S19 2026-12-13), `org.gnome.shell.extensions.user-theme name`.
+- File name `zz-90-<os-id>-theme.gschema.override` so it sorts after vendor files. S20 does not state the precedence between several override files; the post-build theme check reads the *effective* defaults, so a wrong assumption fails loudly.
+
+### H7. Kernel options — open — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+
+- The core image installs its kernel through `modules/01-kernel.yml` (S6 core-image `recipe.yml`). Real-time and custom kernels are not verified, so the wizard offers **stock only** until the spike proves otherwise.
+
+---
+
+## Design decisions
+
+### D-001 Stack: Go 1.27.5 + Wails v2.17.2
+- Go 1.27.5 is the latest stable (go.dev/dl JSON, 2026-12-13); installed at `C:\Users\LLM\sdk\go1.27.5` with checksum verified.
+- Wails v3.1.0 (2026-11-01) and v2.17.2 (2026-12-08) are both maintained (Go module index, 2026-12-13). **Chose v2.17.2**: S25 documents v2, v2 has a built-in NSIS installer, and it is mature. The engine has no Wails imports, so a later move to v3 touches only `cmd/isobuilder` and the frontend bindings.
+
+### D-002 Do not link Vib's Go packages — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+- Vib is GPL-3.0 (S3). Importing its packages would bind this app to the GPL. The app mirrors the recipe schema from S2 and runs the `vib` binary as a separate process.
+- The project's own licence is **open** for the owner to choose; nothing in the code forces one.
+
+### D-003 App name and module path
+- Working name "ISO Builder"; Go module `isobuilder`; binaries `isobuilder` (desktop) and `isobuilder-cli` (headless).
+
+### D-004 Pinned git sources
+- Vib git sources accept `commit`. The generator emits only full 40-hex commit SHAs. A git commit SHA is itself a content hash of the tree, so for git sources it stands in for the sha256 required by rule 4; archives and files always carry `checksum` (sha256).
+
+### D-005 Image naming like the custom-image template — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+- Like S6 custom-image: write `includes.container/image-info/image-name` and `base-image-name`, then set the name in `/usr/share/abroot/abroot.json` and remove `/image-info`.
+
+### D-006 Locked Debian sources and the sid base (see H5) — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
+- The three trixie lines are kept verbatim and locked (user requirement) with APT pin priority 100. Search shows trixie data; the compatibility checker shows the version that will really be installed from the base repo.
+
+### D-007 Preflight thresholds (provisional) — values kept as provisional; see SC14 and P0-12
+- The spike has not run (see Environment E-001), so thresholds are provisional: free disk ≥ 60 GiB in the build environment, RAM ≥ 8 GiB, 4+ CPUs recommended. Marked provisional in the UI until measured.
+
+---
+
+## Environment notes
+
+### E-001 WSL2 distro could not start (2026-12-13)
+- `Ubuntu-26.04` failed with `Wsl/Service/CreateInstance/MountDisk/HCS/ERROR_SHARING_VIOLATION`: its `ext4.vhdx` was attached to Windows as disk 6.
+- Tried with the owner's approval: `wsl --shutdown`, `wsl --unmount`, `Dismount-DiskImage`. The disk stayed attached; releasing it needs an elevated shell (restart `WslService`) or a reboot.
+- Effect: the feasibility spike, Vib integration tests and every Linux-side check are **not run** in this session.
+
+### E-002 Web access
+- Plain `curl` fetches of web pages were blocked by the session's permission classifier; sources were read with the in-app browser instead.
+
+---
+
+## Source link changes
+- S6: the useful repositories are `custom-image`, `desktop-image`, `core-image`, `pico-image`, `installer-image` and `live-iso` under https://github.com/Vanilla-OS.
+- S31: penguins-eggs.net/docs/gui is in Italian with machine-translation links; the GUI is a separate Go/Fyne app (`penguins-gui`) that drives the `eggs` CLI.

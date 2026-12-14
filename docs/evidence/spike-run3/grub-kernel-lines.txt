@@ -1,0 +1,3 @@
+10:	linux	/casper/vmlinuz  --- console=tty0 console=ttyS0,115200
+15:	linux	/casper/vmlinuz nomodeset  --- console=tty0 console=ttyS0,115200
+28:	linux16 /boot/memtest86+x64.bin

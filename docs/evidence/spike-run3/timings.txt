@@ -1,0 +1,10 @@
+verify seconds=13 work_disk=20G
+extract seconds=95 work_disk=16G
+fetch seconds=0 work_disk=16G
+customize seconds=32 work_disk=16G
+squash-root seconds=141 work_disk=19G
+squash-live seconds=34 work_disk=20G
+xorriso seconds=18 work_disk=20G
+rebuild seconds=239 work_disk=20G
+boot-bios seconds=514 work_disk=20G
+boot-uefi seconds=504 work_disk=20G

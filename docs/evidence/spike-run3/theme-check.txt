@@ -1,0 +1,34 @@
+exists /usr/share/themes/WhiteSur-Dark           passed   
+exists /usr/share/themes/WhiteSur-Light          passed   
+exists /usr/share/icons/WhiteSur-dark            passed   
+exists /usr/share/icons/WhiteSur-cursors         passed   
+exists /etc/skel/.config/gtk-4.0/gtk.css         passed   
+extension user-theme@gnome-shell-extensions.gcampax.github.com passed   lists Shell 46
+extension blur-my-shell@aunetx                   passed   lists Shell 46
+extension ubuntu-dock@ubuntu.com                 passed   lists Shell 46
+exactly one dock                                 passed   
+live bios: gtk-theme = 'WhiteSur-Dark'           passed   
+live bios: icon-theme = 'WhiteSur-dark'          passed   
+live bios: cursor-theme = 'WhiteSur-cursors'     passed   
+live bios: color-scheme = 'prefer-dark'          passed   
+live bios: user-theme name = 'WhiteSur-Dark'     passed   
+live bios: dock-position = 'BOTTOM'              passed   
+live bios: blur-my-shell@aunetx                  passed   
+live bios: user-theme@gnome-shell-extensions.gcampax.github.com passed   
+live bios: ubuntu-dock@ubuntu.com                passed   
+live bios: no extension errors                   passed   
+live bios: GNOME Shell session                   passed   no crash in the journal
+live bios: gdm active                            passed   
+live uefi: gtk-theme = 'WhiteSur-Dark'           passed   
+live uefi: icon-theme = 'WhiteSur-dark'          passed   
+live uefi: cursor-theme = 'WhiteSur-cursors'     passed   
+live uefi: color-scheme = 'prefer-dark'          passed   
+live uefi: user-theme name = 'WhiteSur-Dark'     passed   
+live uefi: dock-position = 'BOTTOM'              passed   
+live uefi: blur-my-shell@aunetx                  passed   
+live uefi: user-theme@gnome-shell-extensions.gcampax.github.com passed   
+live uefi: ubuntu-dock@ubuntu.com                passed   
+live uefi: no extension errors                   passed   
+live uefi: GNOME Shell session                   passed   no crash in the journal
+live uefi: gdm active                            passed   
+installed system (after the installer)           not run  U14: installer automation is not part of the spike

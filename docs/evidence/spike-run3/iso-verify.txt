@@ -1,0 +1,5 @@
+iso=ubuntu-24.04.5.1-desktop-amd64.iso size=6250332160 sha256=4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7
+gpgv: Signature made Tue Sep 15 19:11:12 2026 UTC
+gpgv:                using RSA key 843938DF228D22F7B3742BC0D94AA3F0EFE21092
+gpgv: Good signature from "Ubuntu CD Image Automatic Signing Key (2012) <cdimage@ubuntu.com>"
+signature=good

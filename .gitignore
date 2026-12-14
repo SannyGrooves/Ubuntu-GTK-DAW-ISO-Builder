@@ -1,13 +1,14 @@
+/build/bin/
+/dist/
+*.exe
+*.test
+*.out
+spike-report.txt
+/isobuilder
+/isobuilder-cli
+/work/
 # Reference clones and stock ISOs: never committed, never shipped (starting state)
 /upstream/
 /isos/
-# Build output and work trees
-/work/
-/build/
-/dist/
 *.iso
 *.squashfs
-# Editor and OS noise
-.vscode/
-.idea/
-Thumbs.db
