@@ -204,7 +204,17 @@ func (a *App) ThemeOptions() ThemeChoices {
 		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions}
 }
 
-// Check runs the compatibility checks (page 5 live status, page 7).
+// ThemeAddons lists the "Theme addon" page (page 7): every add-on from
+// docs/whitesur-addons-report.md, with whether it can be installed on this release and Shell.
+func (a *App) ThemeAddons(release, shellMajor string) ([]theme.Addon, error) {
+	pins, err := theme.LoadPins()
+	if err != nil {
+		return nil, err
+	}
+	return theme.Addons(pins, release, shellMajor), nil
+}
+
+// Check runs the compatibility checks (page 5 live status, page 8).
 func (a *App) Check(dir string) ([]compat.Finding, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -223,7 +233,7 @@ func (a *App) Check(dir string) ([]compat.Finding, error) {
 	return compat.Static(p, res, o), nil
 }
 
-// ApplyFix applies a one-click fix (page 7) and saves the project.
+// ApplyFix applies a one-click fix (page 8) and saves the project.
 func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -235,7 +245,7 @@ func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	return p, project.Save(dir, p, time.Now())
 }
 
-// Simulate runs apt-get -s in a stock root (page 7, optional; takes minutes).
+// Simulate runs apt-get -s in a stock root (page 8, optional; takes minutes).
 func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	h, err := a.adapter()
 	if err != nil {
@@ -244,7 +254,7 @@ func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	return workflow.Simulate(a.context(), h, dir, a.event)
 }
 
-// Gate returns everything page 8 shows.
+// Gate returns everything page 9 shows.
 func (a *App) Gate(dir string) (workflow.Gate, error) {
 	g, _, err := workflow.Open(dir)
 	if err != nil && g.Project.ID != "" && len(g.Problems) > 0 {
@@ -266,7 +276,7 @@ type BuildDone struct {
 	Summary string        `json:"summary"`
 }
 
-// StartBuild runs the build in the background (page 9). Progress arrives as "progress"
+// StartBuild runs the build in the background (page 10). Progress arrives as "progress"
 // events and the end as one "build-done" event.
 func (a *App) StartBuild(dir string, resume, bootTest bool) error {
 	h, err := a.adapter()
@@ -305,7 +315,7 @@ func (a *App) CancelBuild() {
 	}
 }
 
-// Result is page 10.
+// Result is page 11.
 type Result struct {
 	ISO    string        `json:"iso"`
 	SHA256 string        `json:"sha256"`

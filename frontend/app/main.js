@@ -1,4 +1,4 @@
-// ISO Builder wizard (brief section 5): ten pages with Back/Next, resume from the project
+// ISO Builder wizard (brief section 5): eleven pages with Back/Next, resume from the project
 // folder, a shared Selected apps box, the confirmation gate and the build page. All work is
 // done by the Go side (app.go, internal/workflow); this file only renders and calls it.
 const api = () => window.go?.main?.App;
@@ -25,10 +25,11 @@ const pages = [
   { n: 4, title: "GitHub apps", render: pageGitHub },
   { n: 5, title: "Included and options", render: pageOptions },
   { n: 6, title: "Customize", render: pageCustomize },
-  { n: 7, title: "Review", render: pageReview },
-  { n: 8, title: "Confirm recipe", render: pageGate },
-  { n: 9, title: "Build", render: pageBuild },
-  { n: 10, title: "Result", render: pageResult },
+  { n: 7, title: "Theme addon", render: pageThemeAddon },
+  { n: 8, title: "Review", render: pageReview },
+  { n: 9, title: "Confirm recipe", render: pageGate },
+  { n: 10, title: "Build", render: pageBuild },
+  { n: 11, title: "Result", render: pageResult },
 ];
 
 function el(tag, attrs = {}, ...children) {
@@ -97,14 +98,14 @@ async function save() {
 }
 
 async function go(page) {
-  if (state.project && state.page >= 1 && state.page <= 6) {
+  if (state.project && state.page >= 1 && state.page <= 7) {
     try { await save(); } catch { return; }
   }
   state.page = page;
   if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
-  if (page === 5 || page === 7) state.findings = await call("Check", state.dir).catch(() => []);
-  if (page === 8) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
-  if (page === 10) state.result = await call("LastResult", state.dir).catch(() => null);
+  if (page === 5 || page === 8) state.findings = await call("Check", state.dir).catch(() => []);
+  if (page === 9) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
+  if (page === 11) state.result = await call("LastResult", state.dir).catch(() => null);
   render();
   document.getElementById("page").focus();
 }
@@ -135,7 +136,7 @@ function alertInline(msg) { state.notice = msg; render(); }
 function nav(canNext = true, nextLabel = "Next") {
   return el("div", { class: "nav" },
     state.page > 1 ? el("button", { type: "button", onclick: () => go(state.page - 1) }, "Back") : el("span"),
-    state.page < 10 ? el("button", { type: "button", class: "primary", disabled: !canNext, onclick: () => go(state.page + 1) }, nextLabel) : null);
+    state.page < 11 ? el("button", { type: "button", class: "primary", disabled: !canNext, onclick: () => go(state.page + 1) }, nextLabel) : null);
 }
 
 function render() {
@@ -327,7 +328,7 @@ function pageOptions() {
   return el("section", {},
     el("h2", {}, "5. Always included and options"),
     el("h3", {}, "Always included"),
-    check("Theme stack (WhiteSur, User Themes, blur) — options on page 6", true, () => {}, { disabled: true }), status("CMP-THEME"),
+    check("Theme stack (WhiteSur, User Themes) — options on page 6, add-ons on page 7", true, () => {}, { disabled: true }), status("CMP-THEME"),
     check("Legacy-hardware support (zram, adaptive effects)", true, () => {}, { disabled: true }), status("CMP-LEGACY"),
     el("h3", {}, "On by default"),
     check("Audio workstation", p.audio.enabled, (v) => { p.audio.enabled = v; render(); }), status("CMP-AUDIO"),
@@ -365,15 +366,9 @@ function pageCustomize() {
         field("Dock position", select(t.dockPosition, themeChoices.dockPositions, set(t, "dockPosition"))),
         field("Dock icon size (16–64)", num(t.dockIconSize, set(t, "dockIconSize"), { min: 16, max: 64 }))),
       check("Theme libadwaita apps", t.libadwaita, set(t, "libadwaita")),
-      check("Blur my Shell", t.blur, set(t, "blur")),
-      check("Dock intellihide", t.dockIntellihide, set(t, "dockIntellihide")),
-      check("Theme the login screen", t.loginScreen, set(t, "loginScreen")),
-      el("h3", {}, "Add-ons"),
-      check("Inter interface font and smooth text", t.interFont, set(t, "interFont")),
-      check("Space bar file preview in Files (GNOME Sushi)", t.filePreview, set(t, "filePreview")),
-      check("Magic lamp minimise animation (off at first login without a GPU)", t.magicLamp, set(t, "magicLamp")),
-      check("System menu at the left of the top bar (Logo Menu)", t.logoMenu, set(t, "logoMenu")),
-      check("Search launcher on Ctrl+Space (Search Light)", t.searchLauncher, set(t, "searchLauncher")),
+      check("Dock intellihide", t.dockIntellihide, set(t, "dockIntellihide"), { disabled: t.dockMagnify }),
+      t.dockMagnify ? el("p", { class: "muted small" }, "Dock magnification is on (page 7): Dash2Dock Lite replaces Ubuntu Dock, so the dock settings here do not apply.") : null,
+      el("p", { class: "muted small" }, "Blur, the login screen and the other add-ons are on the next page, Theme addon."),
       preview),
     section("Audio",
       check("threadirqs", a.threadirqs, set(a, "threadirqs")),
@@ -396,11 +391,45 @@ function pageCustomize() {
     section("Removals, files and shell steps (shown at the gate)",
       field("Snaps to remove (space separated)", text((p.removeSnaps || []).join(" "), (v) => { p.removeSnaps = v.split(/\s+/).filter(Boolean); })),
       field("Packages to remove (space separated)", text((p.removePackages || []).join(" "), (v) => { p.removePackages = v.split(/\s+/).filter(Boolean); })),
-      el("p", { class: "muted small" }, "Shell steps run as root in the image; every step is shown on page 8 before anything is written.")),
+      el("p", { class: "muted small" }, "Shell steps run as root in the image; every step is shown on page 9 before anything is written.")),
     nav());
 }
 
-// ---------- page 7 ----------
+// ---------- page 7: Theme addon ----------
+// Every add-on from docs/whitesur-addons-report.md. ThemeAddons says which ones this ISO's
+// release and GNOME Shell can take; the rest are shown greyed out with the reason.
+let addonList = null, addonListFor = "";
+function pageThemeAddon() {
+  const p = state.project, t = p.theme;
+  const key = `${p.source.release}/${p.source.shellMajor}`;
+  if (!addonList || addonListFor !== key) {
+    addonListFor = key;
+    call("ThemeAddons", p.source.release || "", p.source.shellMajor || "").then((l) => { addonList = l; render(); });
+    return el("section", {}, el("h2", {}, "7. Theme addon"), el("p", {}, "Loading…"));
+  }
+  const offered = addonList.filter((a) => a.group !== "Not offered");
+  const avail = offered.filter((a) => a.available);
+  const setAll = (v) => { for (const a of avail) t[a.key] = v; render(); };
+  const groups = [...new Set(addonList.map((a) => a.group))];
+  const row = (a) => {
+    const off = a.group === "Not offered";
+    return el("div", { class: `addon${a.available ? "" : " unavailable"}`, "data-testid": `addon-${a.key}` },
+      check(a.title, a.available && !off && !!t[a.key], (v) => { t[a.key] = v; render(); }, { disabled: !a.available || off }),
+      a.description ? el("p", { class: "muted small hint-under" }, a.description) : null,
+      a.reason ? el("p", { class: "small hint-under reason" }, off ? `Not offered: ${a.reason}.` : `Not available for this ISO: ${a.reason}.`) : null);
+  };
+  const on = avail.filter((a) => t[a.key]).length;
+  return el("section", {},
+    el("h2", {}, "7. Theme addon"),
+    el("p", { class: "muted" }, `Choose the WhiteSur add-ons to install. ${on} of ${avail.length} available add-ons are on. Every add-on is pinned to an exact release and listed on page 9 before anything is built.`),
+    el("div", { class: "row" },
+      el("button", { type: "button", onclick: () => setAll(true), "data-testid": "addons-all" }, "Turn all on"),
+      el("button", { type: "button", onclick: () => setAll(false), "data-testid": "addons-none" }, "Turn all off")),
+    groups.map((g) => el("div", { class: "addon-group" }, el("h3", {}, g), addonList.filter((a) => a.group === g).map(row))),
+    nav());
+}
+
+// ---------- page 8 ----------
 function findingList(fs) {
   if (!fs.length) return el("p", {}, badge("pass", "ok"), " No findings.");
   return el("ul", { class: "findings" }, fs.map((f) => el("li", { class: f.severity },
@@ -411,25 +440,25 @@ function findingList(fs) {
 function pageReview() {
   const blocked = state.findings.some((f) => f.severity === "error");
   return el("section", {},
-    el("h2", {}, "7. Review and compatibility check"),
+    el("h2", {}, "8. Review and compatibility check"),
     findingList(state.findings),
     el("button", { type: "button", onclick: async () => { const s = await call("Simulate", state.dir); state.findings = state.findings.concat(s); render(); } }, "Simulate with apt (takes a few minutes)"),
     progressList(),
     nav(!blocked, blocked ? "Fix the errors first" : "Next"));
 }
 
-// ---------- page 8 ----------
+// ---------- page 9 ----------
 function pageGate() {
   const g = state.gate;
-  if (!g) return el("section", {}, el("h2", {}, "8. Confirm recipe"), el("p", {}, "Could not generate the recipe."), nav(false));
-  if (g.problems?.length) return el("section", {}, el("h2", {}, "8. Confirm recipe"), el("ul", { class: "findings" }, g.problems.map((x) => el("li", { class: "error" }, x))), nav(false));
+  if (!g) return el("section", {}, el("h2", {}, "9. Confirm recipe"), el("p", {}, "Could not generate the recipe."), nav(false));
+  if (g.problems?.length) return el("section", {}, el("h2", {}, "9. Confirm recipe"), el("ul", { class: "findings" }, g.problems.map((x) => el("li", { class: "error" }, x))), nav(false));
   const write = async () => {
     const path = await call("ConfirmRecipe", state.dir, g.token, state.ticked);
     state.gate.written = true;
     alertInline(`Wrote ${path}`);
   };
   return el("section", {},
-    el("h2", {}, "8. Confirm recipe"),
+    el("h2", {}, "9. Confirm recipe"),
     g.written ? el("p", { class: "notice" }, "build-recipe.yml is written and matches this recipe.") : null,
     el("h3", {}, "build-recipe.yml"), el("pre", { class: "recipe", tabindex: "0", "aria-label": "Recipe" }, g.recipe),
     el("h3", {}, `Generated files (${g.overlay.length})`),
@@ -444,7 +473,7 @@ function pageGate() {
     nav(g.written));
 }
 
-// ---------- page 9 ----------
+// ---------- page 10 ----------
 function progressList() {
   const names = Object.keys(state.stages);
   if (!names.length) return null;
@@ -455,7 +484,7 @@ function progressList() {
 let resume = true, bootTest = true;
 function pageBuild() {
   return el("section", {},
-    el("h2", {}, "9. Build"),
+    el("h2", {}, "10. Build"),
     check("Resume (skip stages that finished with the same inputs)", resume, (v) => { resume = v; }),
     check("Boot test in QEMU (SeaBIOS and OVMF)", bootTest, (v) => { bootTest = v; }),
     el("div", { class: "row" },
@@ -470,13 +499,13 @@ async function startBuild() {
   try { await call("StartBuild", state.dir, resume, bootTest); } catch { state.building = false; render(); }
 }
 
-// ---------- page 10 ----------
+// ---------- page 11 ----------
 function pageResult() {
   const r = state.result;
-  if (!r) return el("section", {}, el("h2", {}, "10. Result"), el("p", {}, "No build yet."), nav());
+  if (!r) return el("section", {}, el("h2", {}, "11. Result"), el("p", {}, "No build yet."), nav());
   const checks = r.report?.checks || [];
   return el("section", {},
-    el("h2", {}, "10. Result"),
+    el("h2", {}, "11. Result"),
     el("dl", { class: "facts" }, el("dt", {}, "ISO"), el("dd", {}, r.iso), el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),
       el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status)), el("td", {}, c.detail))))),
@@ -490,7 +519,7 @@ function wireEvents() {
   rt.EventsOn("progress", (ev) => {
     if (ev.status === "log") state.log.push(ev.message);
     else { state.stages[ev.stage] = { status: ev.status, message: ev.message }; state.log.push(`[${ev.status}] ${ev.stage}: ${ev.message}`); }
-    if ([1, 7, 9].includes(state.page)) render();
+    if ([1, 8, 10].includes(state.page)) render();
   });
   rt.EventsOn("build-done", (d) => {
     state.building = false;
@@ -505,9 +534,9 @@ async function boot() {
   if (state.dir) {
     try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
   }
-  if (state.page === 5 || state.page === 7) state.findings = await api().Check(state.dir).catch(() => []);
-  if (state.page === 8) state.gate = await api().Gate(state.dir).catch(() => null);
-  if (state.page === 10) state.result = await api().LastResult(state.dir).catch(() => null);
+  if (state.page === 5 || state.page === 8) state.findings = await api().Check(state.dir).catch(() => []);
+  if (state.page === 9) state.gate = await api().Gate(state.dir).catch(() => null);
+  if (state.page === 11) state.result = await api().LastResult(state.dir).catch(() => null);
   render();
 }
 

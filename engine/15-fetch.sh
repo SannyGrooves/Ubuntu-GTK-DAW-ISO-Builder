@@ -44,6 +44,25 @@ while IFS= read -r pin; do
       [ "${got}" = "${sha}" ] || { rm -f "${f}"; die "${id}: sha256 ${got} does not match the pin ${sha}"; }
       ln -sfn "${f}" "${CACHE}/${id}.${ext}"
       ;;
+    vendored)
+      # A build of a pinned commit shipped inside the engine (engine/vendor, scripts/vendor):
+      # used when the upstream source needs a compiler the build host does not have.
+      z="${ENGINE_DIR}/vendor/${id}.zip"
+      [ -f "${z}" ] || die "${id}: vendored file ${z} is missing"
+      got=$(sha256_of "${z}")
+      [ "${got}" = "${sha}" ] || die "${id}: sha256 ${got} does not match the pin ${sha}"
+      dir="${CACHE}/${id}-${sha:0:16}"
+      if [ -f "${dir}/.vendored-sha256" ] && [ "$(cat "${dir}/.vendored-sha256")" = "${sha}" ]; then
+        progress running "${id}: cached"
+      else
+        progress running "${id}: unpack vendored build of ${commit:0:12}"
+        rm -rf "${dir}"
+        mkdir -p "${dir}"
+        python3 -I -m zipfile -e "${z}" "${dir}" || die "${id}: cannot unpack ${z}"
+        printf '%s' "${sha}" > "${dir}/.vendored-sha256"
+      fi
+      ln -sfn "${dir}" "${CACHE}/${id}"
+      ;;
     key)
       f="${CACHE}/${id}.asc"
       curl_get "${url}" "${f}.part" || die "${id}: download failed: ${url}"

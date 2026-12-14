@@ -13,11 +13,15 @@ ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS**
 2. **Sources.** The three official Ubuntu lines are locked.
 3. **Official Ubuntu apps** and 4. **GitHub apps** fill one Selected apps box. GitHub picks are pinned to a commit and placed as zips on each new user's desktop.
 5. **Included and options.** The theme and legacy support are always on; audio and Wine are on by default; Penguins' Eggs, iLok and (on 26.04) yabridge are opt-in or unavailable, with the reason shown. "Disable automatic Ubuntu updates" is on by default (recommended for WhiteSur & Audio Workstations): the built system never updates by itself, so the theme and audio tuning stay as built. Run Software Updater or `sudo apt update && sudo apt upgrade` yourself for security fixes, and `snap refresh` for snaps. Untick it to keep Ubuntu's automatic updates.
-6. **Customize.** Theme (including the add-ons: Inter font, space-bar file preview, magic lamp animation, top-bar system menu, Ctrl+Space search launcher; all on by default), audio, legacy, Wine, removals.
-7. **Review.** Errors block the next step; most have an "Apply fix" button. "Simulate with apt" tries the install in a copy of the stock image.
-8. **Confirm recipe.** Read the recipe and every generated file, tick "I have checked this recipe", write it.
-9. **Build.** Stages, log, Cancel. Build again to resume: finished stages are skipped.
-10. **Result.** ISO path, SHA-256, and every check as passed, failed or not run with the reason.
+6. **Customize.** Theme colour, accent, opacity and dock; audio, legacy, Wine, removals.
+7. **Theme addon.** One checkbox per WhiteSur add-on from `docs/whitesur-addons-report.md`, with "Turn all on" and "Turn all off".
+   - On by default: Blur my Shell, Inter font and smooth text, space-bar file preview, magic lamp minimise, rounded window corners, the top-bar system menu, the Ctrl+Space search launcher, and the builder's own wallpaper.
+   - Off by default: global menu bar (GNOME Shell 48 and newer, so 26.04 only), dock magnification (replaces Ubuntu Dock with Dash2Dock Lite, so the dock settings on page 6 no longer apply), login screen theme, Firefox theme (copied into each Firefox profile at the next login after Firefox first runs), boot menu theme (installed system only, shown for 3 seconds), and Flatpak apps (installs Flatpak and themes Flatpak apps; add Flathub yourself).
+   - An add-on the ISO cannot take is greyed out with the reason. The "Not offered" group lists what was left out and why: the WhiteSur wallpapers (copies of another vendor's artwork), a boot splash, a sound theme and the newer WhiteSur-based theme.
+8. **Review.** Errors block the next step; most have an "Apply fix" button. "Simulate with apt" tries the install in a copy of the stock image.
+9. **Confirm recipe.** Read the recipe and every generated file, tick "I have checked this recipe", write it.
+10. **Build.** Stages, log, Cancel. Build again to resume: finished stages are skipped.
+11. **Result.** ISO path, SHA-256, and every check as passed, failed or not run with the reason.
 
 ## Command line
 `isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. Only one build of a project runs at a time; a second one stops with exit code 16 and says which process holds it. Builds run in a private namespace, so a crash or a killed builder leaves no mounts behind (D-023). Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.

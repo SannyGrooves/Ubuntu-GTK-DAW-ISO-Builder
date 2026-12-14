@@ -62,6 +62,7 @@ type AptSource struct {
 // Pin is one fetched input.
 type Pin struct {
 	ID      string `yaml:"id" json:"id"`
+	Kind    string `yaml:"kind,omitempty" json:"kind,omitempty"` // "vendored" for a zip shipped in engine/vendor
 	URL     string `yaml:"url" json:"url"`
 	Tag     string `yaml:"tag,omitempty" json:"tag,omitempty"`
 	Commit  string `yaml:"commit,omitempty" json:"commit,omitempty"`
@@ -89,18 +90,24 @@ type OverlayRef struct {
 
 // Theme section.
 type Theme struct {
-	Options           theme.Options `yaml:"options"`
-	GTKTheme          string        `yaml:"gtk_theme"`
-	IconTheme         string        `yaml:"icon_theme"`
-	CursorTheme       string        `yaml:"cursor_theme"`
-	ShellTheme        bool          `yaml:"whitesur_shell_theme"`
-	BlurInstalled     bool          `yaml:"blur_my_shell_installed"`
-	BlurEnabled       bool          `yaml:"blur_my_shell_enabled"`
-	UserThemesPkg     string        `yaml:"user_themes_package"`
-	EnabledExtensions string        `yaml:"enabled_extensions"`
-	AddonExtensions   []string      `yaml:"addon_extensions"`
-	AddonPackages     []string      `yaml:"addon_packages"`
-	AccentColor       string        `yaml:"accent_color,omitempty"`
+	Options            theme.Options `yaml:"options"`
+	GTKTheme           string        `yaml:"gtk_theme"`
+	IconTheme          string        `yaml:"icon_theme"`
+	CursorTheme        string        `yaml:"cursor_theme"`
+	ShellTheme         bool          `yaml:"whitesur_shell_theme"`
+	BlurInstalled      bool          `yaml:"blur_my_shell_installed"`
+	BlurEnabled        bool          `yaml:"blur_my_shell_enabled"`
+	UserThemesPkg      string        `yaml:"user_themes_package"`
+	EnabledExtensions  string        `yaml:"enabled_extensions"`
+	AddonExtensions    []string      `yaml:"addon_extensions"`
+	AddonPackages      []string      `yaml:"addon_packages"`
+	AccentColor        string        `yaml:"accent_color,omitempty"`
+	DisabledExtensions []string      `yaml:"disabled_extensions,omitempty"`
+	LoginScreen        bool          `yaml:"login_screen_theme"`
+	Wallpaper          bool          `yaml:"wallpaper"`
+	FirefoxTheme       bool          `yaml:"firefox_theme"`
+	GrubTheme          bool          `yaml:"grub_theme"`
+	FlatpakTheme       bool          `yaml:"flatpak_theme"`
 }
 
 // Audio section.
@@ -211,7 +218,14 @@ func Generate(p project.Project) (Result, error) {
 		if c.Option != "" && !chosen[c.ID] { // add-on extension not chosen or not for this Shell
 			continue
 		}
-		r.Pins = append(r.Pins, Pin{ID: c.ID, URL: c.URL, Tag: c.Tag, Commit: c.Commit, SHA256: c.SHA256, Licence: c.Licence})
+		if c.ID == "grub2-themes" && !pl.GrubTheme {
+			continue
+		}
+		kind := ""
+		if c.Kind == "vendored" {
+			kind = "vendored"
+		}
+		r.Pins = append(r.Pins, Pin{ID: c.ID, Kind: kind, URL: c.URL, Tag: c.Tag, Commit: c.Commit, SHA256: c.SHA256, Licence: c.Licence})
 	}
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
@@ -221,12 +235,15 @@ func Generate(p project.Project) (Result, error) {
 	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: pl.Names.Icons, CursorTheme: pl.Names.Cursor,
 		ShellTheme: pl.ShellTheme, BlurInstalled: pl.BlurInstalled, BlurEnabled: pl.BlurEnabled, UserThemesPkg: pl.UserThemesPkg,
 		EnabledExtensions: "Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + " + strings.Join(pl.ExtraExtensions, ", "),
-		AddonPackages:     pl.Packages, AccentColor: pl.AccentColor}
+		AddonPackages:     pl.Packages, AccentColor: pl.AccentColor, DisabledExtensions: pl.DisabledExtensions,
+		LoginScreen: pl.LoginScreen, Wallpaper: p.Theme.Wallpaper, FirefoxTheme: p.Theme.FirefoxTheme,
+		GrubTheme: pl.GrubTheme, FlatpakTheme: p.Theme.FlatpakTheme}
 	for _, e := range pl.Extensions {
 		r.Theme.AddonExtensions = append(r.Theme.AddonExtensions, e.UUID)
 	}
 	res.Overlay.Add(overlay.File{Path: "/usr/share/glib-2.0/schemas/99_" + p.ID + ".gschema.override", Feature: "THM-DEFAULTS",
 		Source: "S18, S19, S20, S45", Content: theme.Override(p.ID, pl, p.Theme)})
+	res.Overlay = append(res.Overlay, theme.Files(p.ID, pl, p.Theme)...)
 
 	// Legacy (always on) and audio, with the swappiness interplay (section 9).
 	swap := 10
@@ -383,6 +400,18 @@ func steps(p project.Project, pl theme.Plan) []Step {
 		}
 		s = append(s, Step{"theme-addon-extensions", "30-theme.sh", "install the pinned add-on extensions system-wide: " + strings.Join(ids, ", ")})
 	}
+	if pl.LoginScreen {
+		s = append(s, Step{"theme-login-screen", "30-theme.sh", "build the WhiteSur login screen resource and register it as the gdm-theme alternative"})
+	}
+	if p.Theme.Wallpaper {
+		s = append(s, Step{"theme-wallpaper", "30-theme.sh", "install the builder's own light and dark wallpaper"})
+	}
+	if p.Theme.FirefoxTheme {
+		s = append(s, Step{"theme-firefox", "30-theme.sh", "stage WhiteSur's Firefox theme for the first-login copy"})
+	}
+	if pl.GrubTheme {
+		s = append(s, Step{"theme-grub", "30-theme.sh", "install the pinned boot menu theme with the builder's own background"})
+	}
 	s = append(s,
 		Step{"theme-defaults", "30-theme.sh", "write and compile the GSettings vendor override"},
 		Step{"theme-skel", "30-theme.sh", "GTK4/libadwaita files in /etc/skel/.config/gtk-4.0"},
@@ -536,7 +565,7 @@ func (e *ValidationError) Error() string {
 	return "recipe is invalid:\n  - " + strings.Join(e.Problems, "\n  - ")
 }
 
-// Token proves the user confirmed exactly these bytes at the gate (page 8) or with --confirm.
+// Token proves the user confirmed exactly these bytes at the gate (page 9) or with --confirm.
 type Token struct {
 	SHA256 string
 }

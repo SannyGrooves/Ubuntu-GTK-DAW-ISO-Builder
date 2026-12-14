@@ -55,6 +55,12 @@ pins:
     url: https://github.com/icedman/search-light
     commit: 591cadb98f88635b17a1b9671acc9ff958c9f9f9
     licence: GPL-3.0
+  - id: ext-rounded-corners-46
+    kind: vendored
+    url: https://github.com/flexagoon/rounded-window-corners
+    commit: f484422fc4d263d46a3e78bd8ed495b3d933528f
+    sha256: 3d185f80edd7bedb218b013f7ec6c716fdeb4e9bebef55c9f6752f41d52304e5
+    licence: GPL-3.0
 theme:
   options:
     color: dark
@@ -74,6 +80,13 @@ theme:
     magic_lamp: true
     logo_menu: true
     search_launcher: true
+    rounded_corners: true
+    dock_magnify: false
+    global_menu: false
+    wallpaper: true
+    firefox_theme: false
+    grub_theme: false
+    flatpak_theme: false
   gtk_theme: WhiteSur-Dark
   icon_theme: WhiteSur-dark
   cursor_theme: WhiteSur-cursors
@@ -81,14 +94,20 @@ theme:
   blur_my_shell_installed: true
   blur_my_shell_enabled: true
   user_themes_package: gnome-shell-extensions
-  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com
+  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com, rounded-window-corners@fxgn
   addon_extensions:
     - compiz-alike-magic-lamp-effect@hermes83.github.com
     - logomenu@aryan_k
     - search-light@icedman.github.com
+    - rounded-window-corners@fxgn
   addon_packages:
     - fonts-inter
     - gnome-sushi
+  login_screen_theme: false
+  wallpaper: true
+  firefox_theme: false
+  grub_theme: false
+  flatpak_theme: false
 audio:
   options:
     enabled: false
@@ -169,13 +188,19 @@ overlay_files:
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 233d3172eddd4988ecea74ac20b7095af223e84a168069b0939c91121994d943
+    sha256: 94084ab25fe4de0eda428b9a3ee6b3e81d4dcc1e292c698cb0d0f5eee22ded3d
   - path: /usr/share/glib-2.0/schemas/99_studio-desk.gschema.override
     mode: "0644"
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: 16f5d02df0364cf28398c45ede27c0d2e533dd813490c7c5224e51df5d8df0cd
+    sha256: aa1379c4684e9d61bf74e3dafdd0e8dcbbd1334fd1ea946d38d171c2cc53b6b7
+  - path: /usr/share/gnome-background-properties/studio-desk-wallpapers.xml
+    mode: "0644"
+    layer: root
+    feature: THM-WALLPAPER
+    source: gnome-control-center
+    sha256: 8a44493560db195bab534d5e47970a50abd6117ab43f211ea35c4df35029c06e
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -215,7 +240,10 @@ steps:
     does: install fonts-inter, gnome-sushi from the Ubuntu archive
   - id: theme-addon-extensions
     stage: 30-theme.sh
-    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47'
+    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47, ext-rounded-corners-46'
+  - id: theme-wallpaper
+    stage: 30-theme.sh
+    does: install the builder's own light and dark wallpaper
   - id: theme-defaults
     stage: 30-theme.sh
     does: write and compile the GSettings vendor override
