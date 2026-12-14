@@ -12,6 +12,6 @@
   },
   "info": {
     "productName": "ISO Builder",
-    "comments": "Builds Vanilla OS based Linux ISO images with Vib"
+    "comments": "Remasters a stock Ubuntu Desktop ISO into a verified, themed audio-workstation ISO"
   }
 }

@@ -101,3 +101,122 @@ Peak work tree: 20 GB (`root` 6.6 GB, `live` 1.9 GB, ISO tree incl. new squashfs
 | Secure Boot (OVMF `secboot`) | Not tried; the shim/GRUB files were not modified, so it is expected to behave like the stock ISO. |
 
 Note: the serial logs and boot.txt in `docs/evidence/spike-run3/` had their carriage returns converted to line feeds so the repo hygiene check passes. The content is otherwise unchanged.
+
+## Product build, Ubuntu 24.04.5.1 — 2026-12-13 (phases 1–13)
+
+**Environment:** same cloud Linux container as the spike (4 vCPUs, no KVM), CLI `isobuilder-cli build` from branch
+`phases-01-13`, root through the Linux adapter. Not WSL2 (E-001).
+
+**Project:** `Studio Desk` / `studio-desk`, version 2026.12.13, defaults (theme, audio, legacy) plus `qjackctl` and one
+shell step; **Wine and yabridge off** because `dl.winehq.org` is not reachable from this container (D-014).
+Created with `isobuilder-cli new`, recipe written with `generate --confirm`.
+
+### Runs
+
+| Build | Result | Cause | Fix |
+|---|---|---|---|
+| 1 | failed at `theme` | WhiteSur `--silent-mode` needs root | run as `nobody` without it (D-011) |
+| 2 | failed at `manifest` | `null` lists from Go read as `None` in Python | `(x or [])` |
+| 3 | **ISO built**; BIOS and UEFI boots reached the live desktop | — | — |
+
+### Build 3 timings (TCG, no KVM)
+
+| Stage | Time |
+|---|---|
+| verify-source + analyze | 5 s |
+| extract (ISO tree + unsquashfs) | 89 s |
+| fetch-pinned (cached) + chroot-up | 9 s |
+| theme (outside build + install) | 14 s |
+| audio, legacy, apps | 21 s |
+| manifest, live layer, boot | 1 s |
+| squash (zstd, 128K) | 203 s |
+| iso (xorriso) + structure verify | 47 s |
+| boot test BIOS / UEFI | 601 s / 670 s (incl. test-copy build) |
+
+**Output:** `studio-desk-2026.12.13-amd64.iso`, 6,212,712,448 bytes, SHA-256
+`7f54922175a84d9cf926244fd04f7993298376ac66b230825abe6c74c88db1d6`.
+
+### Verification (`verify.json`, `docs/evidence/build3/`)
+
+**60 passed, 0 failed, 7 not run.**
+
+- ISO: 12 structure checks passed (label, El Torito BIOS and UEFI, `md5sum.txt`, `casper/SHA256SUMS`, one install source, layers).
+- Boot: SeaBIOS and OVMF both reached GDM and the live session (`docs/evidence/build3-bios-live.png`, `build3-uefi-live.png`).
+- Theme: `WhiteSur-Dark` GTK and Shell, `WhiteSur-dark` icons, `WhiteSur-cursors`, `prefer-dark`, dock BOTTOM at 48 px,
+  six extensions in `enabled-extensions`, 0 extension errors, GTK4 files in `/etc/skel`.
+- Audio: kernel command line `threadirqs preempt=full usbcore.autosuspend=-1`; limits file; live user in `audio` with
+  rtprio 95 and memlock unlimited; audio-group unit enabled; swappiness 10; rtcqs 0.6.7 ran (threaded IRQs OK; the
+  mitigations warning is expected).
+- Legacy: adaptive effects reduced ("no GPU render node"), animations off; zram not started (6 GiB VM above the
+  4096 MiB limit, as designed).
+
+**Not run, with the reason:**
+- `pipewire-quantum` (BIOS, UEFI): PipeWire's own `vm.overrides` raise min-quantum to 1024 inside a VM, so quantum 128
+  cannot be observed (D-013). The build's first evaluation reported this as **failed**; after reading `pipewire.conf`
+  the check was changed to report not run in a VM and `verify` was run again on the same reports.
+- `governor` (BIOS, UEFI): no cpufreq in the VM.
+- `latency` (BIOS, UEFI): needs audio hardware.
+- `install`: installer and installed-system boot not automated (U14; `docs/manual-install-test.md`).
+- Wine, yabridge, iLok: not built in this session (D-014).
+
+Also observed: `gnome-extensions list --enabled` for the live user shows four extensions; Blur my Shell is switched off
+by the adaptive-effects script (no GPU), and the desktop-icons extension (`ding`) is not loaded in the live session.
+
+## Build 4: lean build with floor boots, Ubuntu 24.04.5.1 — 2026-12-14
+
+**Project:** `studio`, legacy `lean` on (D-019), Wine off (D-014), `qjackctl` and one shell step. Same container (4 vCPUs, no KVM).
+
+**Output:** 5,709,985,792 bytes (build 3: 6,212,712,448), SHA-256
+`c4b921288025255e58b22674efd5f0e932e03caf7a755a365db48a28ff45d814`. Extracted root 4.5 GB, live layer 1.8 GB.
+Extract 90 s, squash about 2.6 min, ISO 35 s.
+
+| Boot | Machine | Result | Time |
+|---|---|---|---|
+| BIOS | 6144 MiB, 4 vCPU | live desktop | 562 s |
+| UEFI | 6144 MiB, 4 vCPU | live desktop | 571 s |
+| BIOS floor | 4096 MiB, 2 vCPU | live desktop | 791 s |
+| UEFI floor, first run | 4096 MiB, 2 vCPU | **failed** `one-dock`: "Failed to connect to GNOME Shell" | 780 s |
+| UEFI floor, rerun | 4096 MiB, 2 vCPU | live desktop, 4 extensions listed | 801 s |
+
+The first UEFI floor failure was the check itself: it asked GNOME Shell for its extensions before the Shell answered on
+2 vCPUs (`docs/evidence/build4/serial-uefi-floor-first.log`). `boot-check.sh` now retries for up to 5 minutes while the
+answer is "Failed to connect". Only that boot was run again.
+
+**Verification (`docs/evidence/build4/verify.json`): 112 passed, 0 failed, 13 not run.** At the floor zram is active,
+swappiness is 100 and adaptive effects report "reduced: RAM below 4096 MiB, no GPU render node"; rtcqs warns that
+swappiness 100 is high, which is expected with zram (D-010). Not run: governor, PipeWire quantum and latency on each of the
+4 boots (reasons as in build 3), and the install test (U14).
+
+Observed, not judged: the UEFI floor screenshot (`docs/evidence/build4-uefi-floor-live.png`) shows the installer window in
+a light style and an "Unable to lock" notice; build 3 showed it dark.
+
+## Build 5: Ubuntu 26.04.1 — 2026-12-14
+
+**Source:** `ubuntu-26.04.1-desktop-amd64.iso`, `sha256sum -c` against `SHA256SUMS` OK, signature passed.
+**Project:** `studio26`, defaults plus `qjackctl`; Wine and yabridge off (D-014). Floor boots skipped (`--floor-boot=false`)
+to save time; they were run on build 4.
+
+| Run | Result | Cause | Fix |
+|---|---|---|---|
+| `new` | empty GNOME Shell version and kernel config | 26.04 layout (D-021) | read both layers and both manifest styles |
+| 1 | failed at `chroot-up` | the root's `cdrom.sources` (`file:///cdrom`) breaks `apt-get update` | park it during the build (D-022) |
+| 2 | **ISO built**; BIOS and UEFI reached the live desktop | — | — |
+
+Analysis: Ubuntu 26.04 (resolute), GNOME Shell 50 (50.1 in the boot), kernel with dynamic preemption, `install-sources.yaml`
+in dict form (kept, "one source, dict form kept"). There is no WhiteSur Shell theme for Shell 50, so the Shell keeps
+Ubuntu's own theme (finding `CMP-THM-SHELL-NATIVE`); GTK, icons and cursors are WhiteSur.
+
+**Output:** `studio26-2026.12.14-amd64.iso`, 6,390,632,448 bytes, SHA-256
+`9ddf213260157438637cb6379ba627ba5cfc898f807b7dc3d6609e30a3d546d7`. Extracted root 8.0 GB, live layer 854 MB.
+Extract to ISO about 7 min (squash 3.6 min); boots BIOS 670 s, UEFI 690 s (6144 MiB, 4 vCPU, TCG).
+
+**Verification (`docs/evidence/build5-26.04/verify.json`): 60 passed, 0 failed, 7 not run** (exit code 22, "a check could
+not run"). The same checks as build 3 are not run, for the same reasons. Screenshots: `docs/evidence/build5-26.04-bios-live.png`,
+`build5-26.04-uefi-live.png` (the "Welcome to Ubuntu" installer over the desktop; the dock is not visible behind it).
+
+### Other test runs
+
+- `go test ./...`: 30 packages pass on Linux (Go 1.27.5). `GOOS=windows go vet` of `internal/` and `cmd/` and a
+  Windows build of the desktop app succeed (cross-compiled; not run on Windows).
+- `node frontend/test/wizard-e2e.mjs`: 15 of 15 steps pass (Chromium, fake engine). Screenshot `docs/evidence/wizard-result-page.png`.
+- `shellcheck -x` clean on `engine/`; hygiene and host-scope checks pass.

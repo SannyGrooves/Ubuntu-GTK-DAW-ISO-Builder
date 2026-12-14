@@ -1,0 +1,53 @@
+{
+  "github_bundles": [],
+  "os": {
+    "id": "studio-desk",
+    "iso_label": "Studio Desk 24.04",
+    "name": "Studio Desk",
+    "version": "2026.12.13"
+  },
+  "packages": {
+    "gnome-shell-extensions": "46.1-2",
+    "pipewire-jack:amd64": "1.0.5-1ubuntu3.3",
+    "qjackctl": "0.9.13-1build3",
+    "rtirq-init": "20150216-3",
+    "systemd-zram-generator": "1.1.2-3"
+  },
+  "pins": [
+    {
+      "commit": "99247ecd219bdc1c7409baff062b4aafcf1102a7",
+      "id": "whitesur-theme",
+      "licence": "MIT",
+      "tag": "2026-09-10",
+      "url": "https://github.com/vinceliuice/WhiteSur-gtk-theme"
+    },
+    {
+      "commit": "73d8040da51a9ed74e47c7366e7e9ff437601a5c",
+      "id": "whitesur-icons",
+      "licence": "GPL-3.0",
+      "tag": "2026-09-10",
+      "url": "https://github.com/vinceliuice/WhiteSur-icon-theme"
+    },
+    {
+      "commit": "e190baf618ed95ee217d2fd45589bd309b37672b",
+      "id": "whitesur-cursors",
+      "licence": "GPL-3.0",
+      "url": "https://github.com/vinceliuice/WhiteSur-cursors"
+    },
+    {
+      "id": "blur-my-shell",
+      "licence": "GPL-3.0",
+      "sha256": "b8d48cafae520c13ccb5a1648024db1b539aa35573f22074b682676375b050fa",
+      "tag": "v78",
+      "url": "https://github.com/aunetx/blur-my-shell/releases/download/v78/blur-my-shell@aunetx.shell-extension.zip"
+    },
+    {
+      "id": "rtcqs",
+      "licence": "MIT",
+      "sha256": "8561b27a45491563fb47e0fcd26fbba2a5d3241fde125269202cad4c9a680bce",
+      "tag": "0.6.7",
+      "url": "https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz"
+    }
+  ],
+  "source_sha256": "4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7"
+}

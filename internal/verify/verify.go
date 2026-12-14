@@ -1,0 +1,266 @@
+// Package verify turns the engine's reports into check results. Every check is passed, failed
+// or not run with a reason (rule 6); nothing is assumed from a stage having finished.
+package verify
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"isobuilder/internal/recipe"
+)
+
+// Status of a check.
+type Status string
+
+const (
+	Passed Status = "passed"
+	Failed Status = "failed"
+	NotRun Status = "not run"
+	Info   Status = "info"
+)
+
+// Check is one result for page 10 and the test report.
+type Check struct {
+	ID     string `json:"id"`
+	Group  string `json:"group"` // iso, boot, theme, audio, legacy, wine, install
+	Status Status `json:"status"`
+	Detail string `json:"detail"`
+}
+
+// Report is the full verification result.
+type Report struct {
+	Checks []Check `json:"checks"`
+}
+
+// Add appends a check.
+func (r *Report) Add(c Check) { r.Checks = append(r.Checks, c) }
+
+// Count returns how many checks have status s.
+func (r Report) Count(s Status) int {
+	n := 0
+	for _, c := range r.Checks {
+		if c.Status == s {
+			n++
+		}
+	}
+	return n
+}
+
+// ParseStructure reads report/verify-structure.txt (id|status|detail lines).
+func ParseStructure(b []byte) []Check {
+	var out []Check
+	sc := bufio.NewScanner(strings.NewReader(string(b)))
+	for sc.Scan() {
+		p := strings.SplitN(sc.Text(), "|", 3)
+		if len(p) != 3 {
+			continue
+		}
+		st := Status(p[1])
+		if st != Passed && st != Failed && st != Info {
+			st = NotRun
+		}
+		out = append(out, Check{ID: "iso-" + strings.TrimPrefix(p[0], "iso-"), Group: "iso", Status: st, Detail: p[2]})
+	}
+	return out
+}
+
+// BootResult is report/boot-<fw>.json.
+type BootResult struct {
+	Firmware  string `json:"firmware"`
+	Accel     string `json:"accel"`
+	CPU       string `json:"cpu"`
+	MemoryMiB int    `json:"memory_mib"`
+	Seconds   int    `json:"seconds"`
+	Result    string `json:"result"`
+}
+
+// Serial holds ISOBUILDER-CHECK lines from a boot-test serial log.
+type Serial struct {
+	Values  map[string]string
+	Multi   map[string][]string
+	Journal []string
+}
+
+// ParseSerial reads ISOBUILDER-CHECK|id|value lines.
+func ParseSerial(log string) Serial {
+	s := Serial{Values: map[string]string{}, Multi: map[string][]string{}}
+	for _, line := range strings.Split(log, "\n") {
+		i := strings.Index(line, "ISOBUILDER-CHECK|")
+		if i < 0 {
+			continue
+		}
+		p := strings.SplitN(line[i+len("ISOBUILDER-CHECK|"):], "|", 2)
+		if len(p) != 2 {
+			continue
+		}
+		v := strings.TrimSpace(p[1])
+		switch p[0] {
+		case "journal":
+			s.Journal = append(s.Journal, v)
+		case "exists":
+			s.Multi["exists"] = append(s.Multi["exists"], v)
+		default:
+			s.Values[p[0]] = v
+		}
+	}
+	return s
+}
+
+func has(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// Evaluate compares a booted live session against the recipe. fw names the firmware.
+func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
+	var out []Check
+	g := func(group, id string, ok bool, detail string) {
+		st := Failed
+		if ok {
+			st = Passed
+		}
+		out = append(out, Check{ID: fw + ":" + id, Group: group, Status: st, Detail: detail})
+	}
+	nr := func(group, id, why string) {
+		out = append(out, Check{ID: fw + ":" + id, Group: group, Status: NotRun, Detail: why})
+	}
+	if boot == nil || boot.Result != "finished" {
+		why := "boot test did not run"
+		if boot != nil {
+			why = fmt.Sprintf("no check output after %ds (%s)", boot.Seconds, boot.Result)
+			g("boot", "boot", false, why)
+		} else {
+			nr("boot", "boot", why)
+		}
+		return out
+	}
+	g("boot", "boot", s.Values["end"] != "", fmt.Sprintf("live session reached in %ds (%s, %s, %d MiB)", boot.Seconds, boot.Accel, boot.CPU, boot.MemoryMiB))
+	g("boot", "display-manager", s.Values["gdm"] == "active", "gdm "+s.Values["gdm"])
+	crashes, _ := strconv.Atoi(s.Values["shell-crashes"])
+	g("boot", "no-shell-crash", crashes == 0, fmt.Sprintf("%d GNOME Shell crash lines in the journal", crashes))
+
+	gs := func(k string) string { return strings.Trim(s.Values["gsettings:"+k], "'") }
+	g("theme", "gtk-theme", gs("org.gnome.desktop.interface:gtk-theme") == r.Theme.GTKTheme, "gtk-theme="+gs("org.gnome.desktop.interface:gtk-theme"))
+	g("theme", "icon-theme", gs("org.gnome.desktop.interface:icon-theme") == r.Theme.IconTheme, "icon-theme="+gs("org.gnome.desktop.interface:icon-theme"))
+	g("theme", "cursor-theme", gs("org.gnome.desktop.interface:cursor-theme") == r.Theme.CursorTheme, "cursor-theme="+gs("org.gnome.desktop.interface:cursor-theme"))
+	if r.Theme.ShellTheme {
+		g("theme", "shell-theme", gs("org.gnome.shell.extensions.user-theme:name") == r.Theme.GTKTheme, "user-theme name="+gs("org.gnome.shell.extensions.user-theme:name"))
+	}
+	g("theme", "dock-position", gs("org.gnome.shell.extensions.dash-to-dock:dock-position") == r.Theme.Options.DockPosition, "dock-position="+gs("org.gnome.shell.extensions.dash-to-dock:dock-position"))
+	en := s.Values["gsettings:org.gnome.shell:enabled-extensions"]
+	want := []string{"user-theme@gnome-shell-extensions.gcampax.github.com", "ubuntu-dock@ubuntu.com"}
+	if r.Theme.BlurEnabled {
+		want = append(want, "blur-my-shell@aunetx")
+	}
+	ok := true
+	for _, w := range want {
+		ok = ok && strings.Contains(en, "'"+w+"'")
+	}
+	g("theme", "enabled-extensions", ok && !strings.Contains(en, "dash-to-dock@micxgx.gmail.com"), "enabled-extensions="+en)
+	if ue, present := s.Values["user-enabled-extensions"]; present {
+		docks := strings.Count(ue, "ubuntu-dock@ubuntu.com") + strings.Count(ue, "dash-to-dock@micxgx.gmail.com")
+		g("theme", "one-dock", docks == 1, "live user's enabled extensions: "+ue)
+	} else {
+		nr("theme", "one-dock", "no user session bus to ask gnome-extensions ("+s.Values["user-session"]+")")
+	}
+	for _, uuid := range []string{"user-theme@gnome-shell-extensions.gcampax.github.com", "blur-my-shell@aunetx"} {
+		v, ok := s.Values["ext-shell:"+uuid]
+		if uuid == "blur-my-shell@aunetx" && !r.Theme.BlurInstalled {
+			continue
+		}
+		g("theme", "ext-version:"+uuid, ok && has(strings.Split(v, ","), r.Source.GnomeShell), "shell-version "+v)
+	}
+	g("theme", "skel-gtk4", !r.Theme.Options.Libadwaita || s.Values["skel-gtk4"] == "present", "/etc/skel/.config/gtk-4.0/gtk.css "+s.Values["skel-gtk4"])
+	js, _ := strconv.Atoi(s.Values["js-errors"])
+	g("theme", "no-js-errors", js == 0, fmt.Sprintf("%d JS ERROR lines", js))
+
+	if r.Audio.Options.Enabled {
+		cmd := s.Values["cmdline"]
+		for _, p := range r.Audio.KernelParams {
+			g("audio", "cmdline:"+p, has(strings.Fields(cmd), p), "kernel command line has "+p)
+		}
+		g("audio", "audio-group", has(strings.Fields(s.Values["live-user-groups"]), "audio"), "live user groups: "+s.Values["live-user-groups"])
+		g("audio", "rtprio", s.Values["live-user-rtprio"] == "95", "ulimit -r = "+s.Values["live-user-rtprio"])
+		g("audio", "memlock", s.Values["live-user-memlock"] == "unlimited", "ulimit -l = "+s.Values["live-user-memlock"])
+		sw := s.Values["swappiness"]
+		zramOn := s.Values["zram"] != "" && s.Values["zram"] != "0"
+		if zramOn {
+			g("audio", "swappiness", sw == "100", "vm.swappiness = "+sw+" (zram active)")
+		} else {
+			g("audio", "swappiness", sw == strconv.Itoa(r.Audio.Swappiness), "vm.swappiness = "+sw)
+		}
+		if gv := s.Values["governor"]; gv == "no cpufreq" {
+			nr("audio", "governor", "the VM exposes no CPU frequency scaling; check on real hardware")
+		} else if r.Audio.Options.Governor {
+			g("audio", "governor", gv == "performance", "scaling_governor = "+gv)
+		}
+		want := strconv.Itoa(r.Audio.Options.Quantum)
+		if q, floor := s.Values["pipewire-quantum"], s.Values["pipewire-force-quantum-floor"]; q != "" && q != want && floor == "1024" && r.Audio.Options.Quantum < 1024 {
+			// PipeWire's own vm.overrides (pipewire.conf, 1.0.5) raise min-quantum to 1024 inside a VM,
+			// so the configured quantum cannot be observed here.
+			nr("audio", "pipewire-quantum", "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum "+want+" cannot be seen here; got "+q+"; check on real hardware")
+		} else if q := s.Values["pipewire-quantum"]; q != "" {
+			g("audio", "pipewire-quantum", q == want, "clock.quantum = "+q+", clock.min-quantum = "+s.Values["pipewire-force-quantum-floor"])
+		} else {
+			nr("audio", "pipewire-quantum", "pw-metadata gave no value (no user session or PipeWire not running)")
+		}
+		g("audio", "group-unit", s.Values["audio-group-unit"] == "enabled", "audio-group unit "+s.Values["audio-group-unit"])
+		if r.Audio.Options.Rtcqs {
+			v := s.Values["rtcqs"]
+			g("audio", "rtcqs", v != "" && v != "absent", "rtcqs output: "+truncate(v, 400))
+		}
+		nr("audio", "latency", "real latency and xrun tests need audio hardware; not run in a VM")
+	}
+	if lo := r.Legacy.Options; lo.Zram && boot.MemoryMiB == 0 {
+		nr("legacy", "zram", "the boot report has no memory size")
+	} else if lo.Zram {
+		// zram-generator starts zram only when the machine has at most host-memory-limit MiB.
+		want := boot.MemoryMiB <= lo.ZramMemLimitMiB
+		on := s.Values["zram"] != "" && s.Values["zram"] != "0"
+		g("legacy", "zram", on == want, fmt.Sprintf("zram swap active=%v with %d MiB (limit %d MiB, expected active=%v)", on, boot.MemoryMiB, lo.ZramMemLimitMiB, want))
+	}
+	if a := s.Values["adaptive-effects"]; a != "" && boot.MemoryMiB > 0 && boot.MemoryMiB <= r.Legacy.Floor.ReducedRAMMiB && r.Legacy.Floor.ReducedRAMMiB > 0 {
+		g("legacy", "adaptive-effects", strings.HasPrefix(a, "reduced"), fmt.Sprintf("%d MiB is at or below %d MiB, effects must be reduced: %s", boot.MemoryMiB, r.Legacy.Floor.ReducedRAMMiB, a))
+	} else if a != "" {
+		g("legacy", "adaptive-effects", a != "not run yet", "per-user stamp: "+a)
+	} else {
+		nr("legacy", "adaptive-effects", "no live user")
+	}
+	if r.Wine.Options.Enabled {
+		g("wine", "wine-version", strings.HasPrefix(s.Values["wine"], "wine-"), "wine --version: "+s.Values["wine"])
+		nr("wine", "sample-exe", "no redistributable sample .exe is bundled; run one by hand")
+		if r.Wine.Options.Yabridge {
+			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
+		}
+		if r.Wine.Options.ILok {
+			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7)")
+		}
+	}
+	return out
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
+}
+
+// Install is reported as not run until the installer can be driven unattended (U14).
+func Install() Check {
+	return Check{ID: "install", Group: "install", Status: NotRun,
+		Detail: "the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result"}
+}
+
+// Marshal renders the report.
+func (r Report) Marshal() []byte {
+	b, _ := json.MarshalIndent(r, "", "  ")
+	return append(b, '\n')
+}

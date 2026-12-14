@@ -20,6 +20,9 @@ type Command struct {
 	Stdin  io.Reader // optional
 	Stdout io.Writer // optional; nil discards
 	Stderr io.Writer // optional; nil discards
+	// Root runs the command as root: through sudo on a Linux host, as the distro's root user
+	// on WSL2 (wsl.exe -u root). Only engine scripts ask for it (U3).
+	Root bool
 }
 
 // Capabilities describes what the build environment can do.

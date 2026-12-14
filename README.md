@@ -10,17 +10,24 @@ The full specification is [`optimized-prompt.md`](optimized-prompt.md). The task
 
 ## Status
 
-**Phase 0 (research and feasibility) is done and waiting at Checkpoint 1** for the owner's reply.
-See [`phasereport.md`](phasereport.md), [`docs/phases/phase-00-research.md`](docs/phases/phase-00-research.md),
-[`docs/decisions.md`](docs/decisions.md) and [`docs/test-report.md`](docs/test-report.md).
+Phases 1–13 are built on branch `phases-01-13` (stacked on `phase-00-research`). A real Ubuntu 24.04.5.1 ISO was
+remastered end to end by the engine and booted under SeaBIOS and OVMF; results, including every check that did not
+run, are in [`docs/test-report.md`](docs/test-report.md). Open items per phase are in [`docs/phases/`](docs/phases/).
+Checkpoint 1 defaults are in [`docs/decisions.md`](docs/decisions.md) (C1-1 … C1-8) and can be changed.
+
+User guide: [`docs/user-guide.md`](docs/user-guide.md).
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `cmd/isobuilder-cli/` | Headless CLI (`version`, `exit-codes`, `preflight` so far) |
+| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
 | `main.go`, `app.go`, `frontend/`, `wails.json` | Wails v2 desktop shell |
-| `internal/` | Host adapters (WSL2, Linux), preflight, logging with redaction, exit codes, validation |
+| `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, compatibility checks, build runner, verification, error catalogue, diagnostics; `internal/workflow` is shared by the app and the CLI |
+| `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
+| `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
+| `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
+| `Build-Iso.ps1` | Thin Windows wrapper over the CLI |
 | `scripts/ci/` | Host-scope and hygiene checks run in CI |
 | `spikes/` | Phase 0 feasibility scripts for the Ubuntu remaster (not product code) |
 | `docs/` | Decisions, licences, exit codes, phase docs, test report, evidence |

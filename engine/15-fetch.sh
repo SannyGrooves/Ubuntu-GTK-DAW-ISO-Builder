@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Fetch every pinned input into the cache and check it (rule 4, D-004): git sources by the full
+# commit SHA (init + fetch <sha> + checkout FETCH_HEAD, never a branch), files by sha256. A cached
+# copy is used only when its SHA matches (section 7, Failure).
+STAGE=fetch-pinned
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+curl_get() { curl --proto '=https' --tlsv1.2 -fsSL --retry 4 --retry-delay 3 --connect-timeout 20 -o "$2" "$1"; }
+n=0
+while IFS= read -r pin; do
+  [ -n "${pin}" ] || continue
+  id=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  kind=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("kind",""))')
+  url=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["url"])')
+  commit=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("commit",""))')
+  sha=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("sha256",""))')
+  fpr=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("fingerprint",""))')
+  case "${kind}" in
+    git)
+      dir="${CACHE}/${id}-${commit}"
+      if [ -d "${dir}/.git" ] && [ "$(git -C "${dir}" rev-parse HEAD 2>/dev/null)" = "${commit}" ]; then
+        progress running "${id}: cached ${commit:0:12}"
+      else
+        progress running "${id}: fetch ${commit:0:12}"
+        rm -rf "${dir}"
+        git init -q "${dir}"
+        git -C "${dir}" fetch -q --depth=1 "${url}" "${commit}" || die "${id}: cannot fetch pinned commit ${commit} from ${url}"
+        git -C "${dir}" checkout -q FETCH_HEAD
+      fi
+      [ "$(git -C "${dir}" rev-parse HEAD)" = "${commit}" ] || die "${id}: checked-out commit differs from the pin"
+      ln -sfn "${dir}" "${CACHE}/${id}"
+      ;;
+    file)
+      ext="${url##*.}"; case "${url}" in *.tar.gz) ext=tar.gz ;; esac
+      f="${CACHE}/${id}-${sha:0:16}.${ext}"
+      if [ -f "${f}" ] && [ "$(sha256_of "${f}")" = "${sha}" ]; then
+        progress running "${id}: cached"
+      else
+        progress running "${id}: download"
+        curl_get "${url}" "${f}.part" || die "${id}: download failed: ${url}"
+        mv "${f}.part" "${f}"
+      fi
+      got=$(sha256_of "${f}")
+      [ "${got}" = "${sha}" ] || { rm -f "${f}"; die "${id}: sha256 ${got} does not match the pin ${sha}"; }
+      ln -sfn "${f}" "${CACHE}/${id}.${ext}"
+      ;;
+    key)
+      f="${CACHE}/${id}.asc"
+      curl_get "${url}" "${f}.part" || die "${id}: download failed: ${url}"
+      got=$(gpg --batch --quiet --show-keys --with-colons "${f}.part" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}')
+      [ "${got}" = "${fpr}" ] || { rm -f "${f}.part"; die "${id}: key fingerprint ${got:-none} is not the pinned ${fpr}"; }
+      mv "${f}.part" "${f}"
+      ;;
+    *) die "${id}: unknown pin kind '${kind}'" ;;
+  esac
+  printf '%s\n' "${pin}" >> "${STATE}/fetched.jsonl.new"
+  n=$((n + 1))
+done < <(jget pins)
+mv -f "${STATE}/fetched.jsonl.new" "${STATE}/fetched.jsonl" 2>/dev/null || : > "${STATE}/fetched.jsonl"
+progress passed "${n} pinned inputs checked"

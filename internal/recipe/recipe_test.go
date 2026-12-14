@@ -1,0 +1,184 @@
+package recipe
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"isobuilder/internal/project"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+const goodSHA = "e7fbb5cc2fe5a4a53e1fb1fd1dd2c9a3bcb2bd8a1e0d8c3a9e0b62a6b3e7c111"
+
+func base(release string) project.Project {
+	p := project.New("Studio Desk", "studio-desk", release, time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC))
+	p.ISOLabel = "Studio Desk 24.04"
+	p.Source = project.Source{ISO: "/isos/ubuntu-24.04.5.1-desktop-amd64.iso", SHA256: goodSHA, Release: "24.04", Suite: "noble",
+		ShellMajor: "46", PreemptDynamic: true, InstallSources: "list"}
+	if release == "26.04" {
+		p.ISOLabel = "Studio Desk 26.04"
+		p.Source = project.Source{ISO: "/isos/ubuntu-26.04.1-desktop-amd64.iso", SHA256: goodSHA, Release: "26.04", Suite: "resolute",
+			ShellMajor: "50", PreemptDynamic: true, InstallSources: "dict"}
+	}
+	return p
+}
+
+func scenarios() map[string]project.Project {
+	m := map[string]project.Project{}
+	min := base("24.04")
+	min.Audio.Enabled = false
+	min.Wine.Enabled, min.Wine.Yabridge = false, false
+	min.Legacy.Zram = false
+	m["minimal-24.04"] = min
+	m["defaults-24.04"] = base("24.04")
+	full := base("24.04")
+	full.Theme.Accent, full.Theme.Opacity, full.Theme.Color = "purple", "solid", "light"
+	full.Audio.MitigationsOff = true
+	full.Audio.Quantum = 256
+	full.Wine.ILok = true
+	full.Legacy.Lean = true
+	full.Legacy.RemoveSnaps = []string{"thunderbird"}
+	full.UbuntuApps = []project.UbuntuApp{{Name: "ardour"}, {Name: "audacity"}}
+	full.GitHubApps = []project.GitHubApp{{Repo: "example/tool", Commit: strings.Repeat("a", 40), Licence: "MIT"}}
+	full.ShellSteps = []project.ShellStep{{ID: "hello", Run: "echo hello > /etc/hello"}}
+	full.ExtraFiles = []project.ExtraFile{{Path: "/etc/motd.d/studio", Mode: "0644", Content: "Welcome"}}
+	full.Redistribute = true
+	m["full-24.04"] = full
+	m["defaults-26.04"] = base("26.04")
+	return m
+}
+
+func TestGolden(t *testing.T) {
+	for name, p := range scenarios() {
+		res, err := Generate(p)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(res.Problems) > 0 {
+			t.Fatalf("%s: problems %v", name, res.Problems)
+		}
+		if err := Validate(res.Recipe); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		b, err := Marshal(res.Recipe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		again, _ := Generate(p)
+		b2, _ := Marshal(again.Recipe)
+		if !bytes.Equal(b, b2) {
+			t.Fatalf("%s: generator is not deterministic", name)
+		}
+		if _, err := Unmarshal(b); err != nil {
+			t.Fatalf("%s: round trip: %v", name, err)
+		}
+		golden := filepath.Join("..", "..", "testdata", "golden", name+".yml")
+		if *update {
+			os.WriteFile(golden, b, 0o644)
+			continue
+		}
+		want, err := os.ReadFile(golden)
+		if err != nil {
+			t.Fatalf("%s: %v (run go test ./internal/recipe -update)", name, err)
+		}
+		if !bytes.Equal(want, b) {
+			t.Errorf("%s: output differs from %s", name, golden)
+		}
+	}
+}
+
+func TestInvalidInputsRejected(t *testing.T) {
+	cases := map[string]func(*project.Project){
+		"reserved id":        func(p *project.Project) { p.ID = "con" },
+		"upper-case id":      func(p *project.Project) { p.ID = "Studio" },
+		"long label":         func(p *project.Project) { p.ISOLabel = strings.Repeat("A", 33) },
+		"trailing dot label": func(p *project.Project) { p.ISOLabel = "Studio." },
+		"bad version":        func(p *project.Project) { p.Version = "1.0" },
+		"unverified ISO":     func(p *project.Project) { p.Source.SHA256 = "" },
+		"unsupported":        func(p *project.Project) { p.Source.Release = "22.04" },
+		"vendor option":      func(p *project.Project) { p.Theme.NautilusStyle = "mojave" },
+		"custom source no key": func(p *project.Project) {
+			p.CustomSources = []project.AptSource{{URI: "http://x/", Suite: "noble", Components: []string{"main"}}}
+		},
+	}
+	for name, mut := range cases {
+		p := base("24.04")
+		mut(&p)
+		res, err := Generate(p)
+		if err != nil {
+			continue
+		}
+		if Validate(res.Recipe) == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// A changed locked line is rejected.
+	res, _ := Generate(base("24.04"))
+	res.Recipe.Sources[0].Line = strings.Replace(res.Recipe.Sources[0].Line, "archive", "mirror", 1)
+	if Validate(res.Recipe) == nil {
+		t.Error("changed locked line accepted")
+	}
+}
+
+func TestGenerateProblems(t *testing.T) {
+	p := base("24.04")
+	p.Wine.Version = "5.8"
+	p.Wine.Yabridge = false
+	res, _ := Generate(p)
+	if len(res.Problems) == 0 {
+		t.Fatal("Wine 5.8 produced no problem (rule 7)")
+	}
+	p = base("26.04")
+	if res, _ := Generate(p); res.Recipe.Theme.BlurEnabled || res.Recipe.Theme.ShellTheme {
+		t.Fatal("26.04 enables blur or the Shell theme (SC3, SC4)")
+	}
+}
+
+func TestWriterRefusesWithoutConfirmation(t *testing.T) {
+	d := t.TempDir()
+	res, _ := Generate(base("24.04"))
+	b, _ := Marshal(res.Recipe)
+	if _, err := Write(d, "studio-desk", b, nil); !errors.Is(err, ErrNotConfirmed) {
+		t.Fatalf("no token: %v", err)
+	}
+	tok := Confirm(b)
+	changed := append(append([]byte(nil), b...), '#')
+	if _, err := Write(d, "studio-desk", changed, &tok); !errors.Is(err, ErrNotConfirmed) {
+		t.Fatalf("bytes changed after the gate: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(d, "studio-desk", FileName)); !os.IsNotExist(err) {
+		t.Fatal("a file reached disk without confirmation")
+	}
+	path, err := Write(d, "studio-desk", b, &tok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Write(d, "studio-desk", b, &tok); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path + ".bak"); err != nil {
+		t.Fatal("no .bak after the second write")
+	}
+}
+
+func TestThemeStepsAlwaysPresent(t *testing.T) {
+	for name, p := range scenarios() {
+		res, _ := Generate(p)
+		b, _ := Marshal(res.Recipe)
+		for _, id := range []string{"whitesur-theme", "whitesur-icons", "whitesur-cursors", "gnome-user-themes", "ubuntu-dock-tuning", "theme-defaults", "theme-skel", "theme-licences"} {
+			if !bytes.Contains(b, []byte("id: "+id+"\n")) {
+				t.Errorf("%s: no step %s", name, id)
+			}
+		}
+		if bytes.Contains(b, []byte("git clone")) {
+			t.Errorf("%s: bare git clone in recipe", name)
+		}
+	}
+}

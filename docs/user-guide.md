@@ -1,0 +1,33 @@
+# User guide
+
+ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS** (tier 2) ISO into your own bootable ISO with the WhiteSur look, a low-latency audio setup, legacy-hardware support and, optionally, Windows `.exe` support through Wine.
+
+## What you need
+- **Windows 11 x64** with WSL2 and an Ubuntu distro (`wsl --install -d Ubuntu-24.04`), or **Linux x64** with `sudo`.
+- In the build environment: `xorriso squashfs-tools python3 python3-yaml gpgv curl git sassc libglib2.0-dev-bin libxml2-utils util-linux qemu-system-x86 ovmf`. The pre-flight check lists what is missing and the command to install it.
+- About 40 GB free on the Linux side (WSL's ext4 disk, never `/mnt/c`) and 8 GB RAM.
+- The ISO and its `SHA256SUMS` / `SHA256SUMS.gpg` from releases.ubuntu.com, in the same folder.
+
+## The wizard
+1. **Project and source ISO.** The ISO is checked against the signed checksums before anything else.
+2. **Sources.** The three official Ubuntu lines are locked.
+3. **Official Ubuntu apps** and 4. **GitHub apps** fill one Selected apps box. GitHub picks are pinned to a commit and placed as zips on each new user's desktop.
+5. **Included and options.** The theme and legacy support are always on; audio and Wine are on by default; Penguins' Eggs, iLok and (on 26.04) yabridge are opt-in or unavailable, with the reason shown.
+6. **Customize.** Theme, audio, legacy, Wine, removals.
+7. **Review.** Errors block the next step; most have an "Apply fix" button. "Simulate with apt" tries the install in a copy of the stock image.
+8. **Confirm recipe.** Read the recipe and every generated file, tick "I have checked this recipe", write it.
+9. **Build.** Stages, log, Cancel. Build again to resume: finished stages are skipped.
+10. **Result.** ISO path, SHA-256, and every check as passed, failed or not run with the reason.
+
+## Command line
+`isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.
+
+## Troubleshooting
+- **WSL distro will not start:** `wsl --shutdown`, open it again; then `wsl --update` and restart Windows.
+- **Build stopped:** the message names the stage, the error code and what to do. Fix it and build again.
+- **Leftover mounts:** the next build unmounts them first; if that fails, `wsl --shutdown` (Windows) or reboot (Linux).
+- **Rate limit on GitHub search:** wait until the time shown, or save a personal access token (kept in the OS keyring only).
+- **Need help:** "Copy diagnostics bundle" (or `isobuilder-cli diag`) writes a zip with secrets, e-mail addresses and user names masked.
+
+## Sharing your ISO
+If you plan to share the ISO, read the redistribution notice in the recipe: Ubuntu's trademark policy applies to remixes, and some components (WhiteSur, Blur my Shell) carry their own licences, listed in `docs/licences.md` and inside the image.

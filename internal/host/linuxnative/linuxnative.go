@@ -30,7 +30,18 @@ func (a *Adapter) Run(ctx context.Context, cmd host.Command) (int, error) {
 	if len(cmd.Args) == 0 {
 		return -1, errors.New("linuxnative: empty command")
 	}
-	return host.RunLocal(ctx, cmd.Args[0], cmd.Args[1:], cmd.Dir, cmd.Env, cmd.Stdin, cmd.Stdout, cmd.Stderr)
+	args := cmd.Args
+	if cmd.Root && os.Geteuid() != 0 {
+		// Ask for root once (sudo caches the credential) and say why in the prompt (section 4).
+		pre := []string{"sudo", "-p", "ISO Builder needs root for chroot and mounts. Password for %u: ", "--"}
+		if len(cmd.Env) > 0 {
+			pre = append(pre, "env")
+			pre = append(pre, cmd.Env...)
+			cmd.Env = nil
+		}
+		args = append(pre, args...)
+	}
+	return host.RunLocal(ctx, args[0], args[1:], cmd.Dir, cmd.Env, cmd.Stdin, cmd.Stdout, cmd.Stderr)
 }
 
 // ToLinuxPath returns the cleaned absolute path.

@@ -102,6 +102,10 @@ func (f *Fake) CommandLines() []string {
 
 // ToLinuxPath returns p unchanged when absolute.
 func (f *Fake) ToLinuxPath(p string) (string, error) {
+	// Windows absolute paths map like WSL does (C:\x -> /mnt/c/x), so tests run on both hosts.
+	if len(p) >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') {
+		p = "/mnt/" + strings.ToLower(p[:1]) + "/" + strings.ReplaceAll(p[3:], "\\", "/")
+	}
 	if !strings.HasPrefix(p, "/") {
 		return "", fmt.Errorf("fake: not absolute: %q", p)
 	}

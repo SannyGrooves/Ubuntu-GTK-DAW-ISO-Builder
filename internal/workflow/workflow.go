@@ -1,0 +1,426 @@
+// Package workflow holds the operations the wizard (app.go) and the CLI share: create a
+// project from a stock ISO, open the confirmation gate, write the recipe, build, verify and
+// simulate. Both front ends call these, so the same project folder works in either.
+package workflow
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"isobuilder/internal/build"
+	"isobuilder/internal/bundle"
+	"isobuilder/internal/compat"
+	"isobuilder/internal/exitcode"
+	"isobuilder/internal/github"
+	"isobuilder/internal/host"
+	"isobuilder/internal/isoinfo"
+	"isobuilder/internal/overlay"
+	"isobuilder/internal/project"
+	"isobuilder/internal/recipe"
+	"isobuilder/internal/verify"
+)
+
+// Error carries the documented exit code (docs/exit-codes.md).
+type Error struct {
+	Code int
+	Err  error
+}
+
+func (e *Error) Error() string { return e.Err.Error() }
+func (e *Error) Unwrap() error { return e.Err }
+
+func fail(code int, err error) error { return &Error{Code: code, Err: err} }
+
+// Code returns the exit code for err (OK for nil, Failure for an uncoded error).
+func Code(err error) int {
+	if err == nil {
+		return exitcode.OK
+	}
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	if errors.Is(err, build.ErrCancelled) || errors.Is(err, context.Canceled) {
+		return exitcode.Cancelled
+	}
+	return exitcode.Failure
+}
+
+// NewOptions are the page 1 inputs.
+type NewOptions struct {
+	Dir, ISO, Sums, Name, ID, Label string
+}
+
+// Create verifies and analyzes the stock ISO in the build environment and saves a project
+// with the section 2 defaults for its release (wizard page 1, CLI new).
+func Create(ctx context.Context, a host.Adapter, o NewOptions, onEvent func(build.Event)) (project.Project, isoinfo.Analysis, error) {
+	var an isoinfo.Analysis
+	p := project.New(o.Name, o.ID, "24.04", time.Now())
+	if err := ValidateBasics(p); err != nil {
+		return p, an, fail(exitcode.ValidationFailed, err)
+	}
+	wd, err := a.WorkDir(ctx)
+	if err != nil {
+		return p, an, fail(exitcode.PreflightFailed, err)
+	}
+	p.WorkDir = path.Join(wd, o.ID)
+	p.OutputDir, _ = filepath.Abs(filepath.Join(o.Dir, "output"))
+	absISO, _ := filepath.Abs(o.ISO)
+	in := build.Input{Work: p.WorkDir, OS: recipe.OS{ID: o.ID}}
+	if in.Source.ISO, err = a.ToLinuxPath(absISO); err != nil {
+		return p, an, fail(exitcode.ValidationFailed, err)
+	}
+	if o.Sums != "" {
+		s, _ := filepath.Abs(o.Sums)
+		in.Source.Sums, _ = a.ToLinuxPath(s)
+	}
+	r := &build.Runner{Host: a, OnEvent: onEvent}
+	prep, err := r.Prepare(ctx, p.WorkDir, in, nil, "")
+	if err != nil {
+		return p, an, fail(exitcode.BuildFailed, err)
+	}
+	stages := []build.Stage{{ID: "verify-source", Script: "05-verify.sh"}, {ID: "analyze", Script: "00-analyze.sh"}}
+	if err := r.Run(ctx, prep, stages); err != nil {
+		var se *build.StageError
+		if errors.As(err, &se) && se.Stage == "verify-source" {
+			return p, an, fail(exitcode.SourceIntegrity, err)
+		}
+		return p, an, fail(buildExit(err), err)
+	}
+	ab, err := build.ReadReport(ctx, a, p.WorkDir, "analysis.json")
+	if err != nil {
+		return p, an, fail(exitcode.BuildFailed, err)
+	}
+	if err := json.Unmarshal(ab, &an); err != nil {
+		return p, an, fail(exitcode.Internal, err)
+	}
+	vb, _ := build.ReadReport(ctx, a, p.WorkDir, "iso-verify.json")
+	var v struct{ SHA256, Signature string }
+	_ = json.Unmarshal(vb, &v)
+	fresh := project.New(o.Name, o.ID, an.Release, time.Now())
+	fresh.WorkDir, fresh.OutputDir = p.WorkDir, p.OutputDir
+	fresh.Source = project.Source{ISO: absISO, SHA256: v.SHA256, SignatureOK: v.Signature == "passed", Release: an.Release, Suite: an.Suite,
+		ShellMajor: an.GnomeShellMajor, PreemptDynamic: an.HasPreemptDynamic(), VolumeID: an.VolumeID, InstallSources: an.InstallSourcesForm}
+	fresh.ISOLabel = o.Label
+	if fresh.ISOLabel == "" {
+		fresh.ISOLabel = DefaultLabel(o.Name, an.Release)
+	}
+	fresh.Page = 2
+	if err := project.Save(o.Dir, fresh, time.Now()); err != nil {
+		return fresh, an, fail(exitcode.Failure, err)
+	}
+	return fresh, an, nil
+}
+
+// DefaultLabel is the page 1 ISO label default: the name's ASCII plus the release.
+func DefaultLabel(name, release string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if r < 128 && (r == ' ' || r == '.' || r == '_' || r == '-' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z') {
+			b.WriteRune(r)
+		}
+	}
+	l := strings.TrimSpace(b.String()) + " " + release
+	if len(l) > recipe.MaxLabel {
+		l = strings.TrimSpace(l[:recipe.MaxLabel])
+	}
+	return strings.TrimRight(l, ". ")
+}
+
+// ValidateBasics checks the os.* fields before anything runs.
+func ValidateBasics(p project.Project) error {
+	p.Source.SHA256 = strings.Repeat("0", 64)
+	p.Source.Suite, p.ISOLabel = "noble", "x"
+	res, err := recipe.Generate(p)
+	if err != nil {
+		return err
+	}
+	var ve *recipe.ValidationError
+	if err := recipe.Validate(res.Recipe); errors.As(err, &ve) {
+		for _, pr := range ve.Problems {
+			if strings.HasPrefix(pr, "os.") {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Gate is everything page 8 shows before the recipe is written (rule 3).
+type Gate struct {
+	Project  project.Project  `json:"project"`
+	Recipe   string           `json:"recipe"`
+	Overlay  []overlay.File   `json:"overlay"`
+	Steps    []recipe.Step    `json:"steps"`
+	Pins     []recipe.Pin     `json:"pins"`
+	Findings []compat.Finding `json:"findings"`
+	Blocked  bool             `json:"blocked"`
+	Token    string           `json:"token"`   // sha256 of Recipe; Confirm must send it back
+	Written  bool             `json:"written"` // build-recipe.yml equals Recipe
+	Problems []string         `json:"problems,omitempty"`
+}
+
+// Open loads the project and generates the gate.
+func Open(dir string) (Gate, recipe.Result, error) {
+	var g Gate
+	p, err := project.Load(dir)
+	if err != nil {
+		return g, recipe.Result{}, fail(exitcode.ValidationFailed, err)
+	}
+	g.Project = p
+	res, err := recipe.Generate(p)
+	if err != nil {
+		return g, res, fail(exitcode.ValidationFailed, err)
+	}
+	if err := recipe.Validate(res.Recipe); err != nil {
+		var ve *recipe.ValidationError
+		if errors.As(err, &ve) {
+			g.Problems = ve.Problems
+		}
+		return g, res, fail(exitcode.ValidationFailed, err)
+	}
+	b, err := recipe.Marshal(res.Recipe)
+	if err != nil {
+		return g, res, fail(exitcode.Internal, err)
+	}
+	g.Recipe, g.Overlay, g.Steps, g.Pins = string(b), res.Overlay.Sorted(), res.Recipe.Steps, res.Recipe.Pins
+	g.Findings = compat.Static(p, res)
+	g.Blocked = compat.HasErrors(g.Findings)
+	g.Token = recipe.Confirm(b).SHA256
+	if w, err := os.ReadFile(filepath.Join(dir, p.ID, recipe.FileName)); err == nil && string(w) == string(b) {
+		g.Written = true
+	}
+	return g, res, nil
+}
+
+// Confirm writes build-recipe.yml only if the user ticked the box on the exact bytes shown.
+func Confirm(dir, token string, ticked bool) (string, error) {
+	g, _, err := Open(dir)
+	if err != nil {
+		return "", err
+	}
+	if g.Blocked {
+		return "", fail(exitcode.CompatErrors, errors.New("the compatibility check has errors; fix them on page 7 first"))
+	}
+	if !ticked {
+		return "", fail(exitcode.NotConfirmed, errors.New(`tick "I have checked this recipe" first`))
+	}
+	tok := recipe.Confirm([]byte(g.Recipe))
+	if tok.SHA256 != token {
+		return "", fail(exitcode.NotConfirmed, errors.New("the recipe changed since it was shown; check it again"))
+	}
+	p, err := recipe.Write(dir, g.Project.ID, []byte(g.Recipe), &tok)
+	if err != nil {
+		return "", fail(exitcode.NotConfirmed, err)
+	}
+	return p, nil
+}
+
+// Paths are the build paths in the build environment.
+func Paths(a host.Adapter, p project.Project) (build.Paths, error) {
+	iso, err := a.ToLinuxPath(p.Source.ISO)
+	if err != nil {
+		return build.Paths{}, err
+	}
+	name := fmt.Sprintf("%s-%s-amd64.iso", p.ID, p.Version)
+	return build.Paths{Work: p.WorkDir, ISO: iso, OutputISO: path.Join(p.WorkDir, "out", name)}, nil
+}
+
+// BuildOptions for Build.
+type BuildOptions struct {
+	Resume, BootTest bool
+	// FloorBoot adds the constrained boot pair at the legacy hardware floor (section 9).
+	FloorBoot bool
+	OnEvent   func(build.Event)
+	Bundles   func(ctx context.Context, p project.Project) ([]build.Bundle, string, error) // tests replace it
+}
+
+// Build runs the stage graph for a confirmed recipe, copies the ISO out and verifies it.
+func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (verify.Report, error) {
+	var rep verify.Report
+	g, res, err := Open(dir)
+	if err != nil {
+		return rep, err
+	}
+	p := g.Project
+	if !g.Written {
+		return rep, fail(exitcode.NotConfirmed, errors.New("the project changed since build-recipe.yml was confirmed, or it was never written: confirm the recipe first (rule 3)"))
+	}
+	if g.Blocked {
+		return rep, fail(exitcode.CompatErrors, errors.New("the compatibility check has errors"))
+	}
+	paths, err := Paths(a, p)
+	if err != nil {
+		return rep, fail(exitcode.ValidationFailed, err)
+	}
+	fetch := o.Bundles
+	if fetch == nil {
+		fetch = FetchBundles
+	}
+	bundles, bundleDir, err := fetch(ctx, p)
+	if err != nil {
+		return rep, fail(exitcode.NetworkFailed, err)
+	}
+	if bundleDir != "" {
+		defer os.RemoveAll(bundleDir)
+	}
+	in, err := build.MakeInput(res, p, paths, bundles)
+	if err != nil {
+		return rep, fail(exitcode.Internal, err)
+	}
+	pdir := filepath.Join(dir, p.ID)
+	r := &build.Runner{Host: a, StateFile: filepath.Join(pdir, "build-state.json"), LogFile: filepath.Join(pdir, "build.log"),
+		OnEvent: o.OnEvent, Resume: o.Resume, BootTest: o.BootTest}
+	prep, err := r.Prepare(ctx, paths.Work, in, res.Overlay, bundleDir)
+	if err != nil {
+		return rep, fail(exitcode.BuildFailed, err)
+	}
+	if err := r.Run(ctx, prep, build.Stages(o.BootTest, o.FloorBoot)); err != nil {
+		return rep, fail(buildExit(err), err)
+	}
+	dst := filepath.Join(p.OutputDir, path.Base(paths.OutputISO))
+	if err := a.CopyOut(ctx, paths.OutputISO, dst); err != nil {
+		return rep, fail(exitcode.BuildFailed, fmt.Errorf("copy out: %w", err))
+	}
+	_ = a.CopyOut(ctx, paths.OutputISO+".sha256", dst+".sha256")
+	rep = Verify(ctx, a, p, res.Recipe, dir, o.BootTest, o.FloorBoot)
+	if c := ReportCode(rep); c != exitcode.OK {
+		return rep, fail(c, errors.New(ReportSummary(rep)))
+	}
+	return rep, nil
+}
+
+func buildExit(err error) int {
+	if errors.Is(err, build.ErrCancelled) {
+		return exitcode.Cancelled
+	}
+	var se *build.StageError
+	if errors.As(err, &se) {
+		if c := se.Entry().Exit; c != exitcode.OK {
+			return c
+		}
+	}
+	return exitcode.BuildFailed
+}
+
+// Verify evaluates the reports of the last build and writes <project>/<os-id>/verify.json.
+func Verify(ctx context.Context, a host.Adapter, p project.Project, r recipe.Recipe, dir string, boot, floor bool) verify.Report {
+	var rep verify.Report
+	work := p.WorkDir
+	sb, err := build.ReadReport(ctx, a, work, "verify-structure.txt")
+	if err != nil {
+		rep.Add(verify.Check{ID: "iso-structure", Group: "iso", Status: verify.NotRun, Detail: err.Error()})
+	}
+	for _, c := range verify.ParseStructure(sb) {
+		rep.Add(c)
+	}
+	fws := []string{"bios", "uefi"}
+	if floor {
+		fws = append(fws, "bios-floor", "uefi-floor")
+	}
+	for _, fw := range fws {
+		if !boot {
+			rep.Add(verify.Check{ID: fw + ":boot", Group: "boot", Status: verify.NotRun, Detail: "boot test switched off"})
+			continue
+		}
+		var br *verify.BootResult
+		if b, err := build.ReadReport(ctx, a, work, "boot-"+fw+".json"); err == nil {
+			br = &verify.BootResult{}
+			_ = json.Unmarshal(b, br)
+		}
+		serial, _ := build.ReadReport(ctx, a, work, "serial-"+fw+".log")
+		for _, c := range verify.Evaluate(fw, br, verify.ParseSerial(string(serial)), r) {
+			rep.Add(c)
+		}
+	}
+	rep.Add(verify.Install())
+	_ = project.AtomicWrite(filepath.Join(dir, p.ID, "verify.json"), rep.Marshal(), 0o644)
+	return rep
+}
+
+// ReportCode maps a verification report to its exit code.
+func ReportCode(rep verify.Report) int {
+	switch {
+	case rep.Count(verify.Failed) > 0:
+		return exitcode.VerifyFailed
+	case rep.Count(verify.NotRun) > 0:
+		return exitcode.VerifyIncomplete
+	}
+	return exitcode.OK
+}
+
+// ReportSummary is the one-line result.
+func ReportSummary(rep verify.Report) string {
+	return fmt.Sprintf("Verification: %d passed, %d failed, %d not run.", rep.Count(verify.Passed), rep.Count(verify.Failed), rep.Count(verify.NotRun))
+}
+
+// FetchBundles downloads the selected GitHub apps on the host (section 6).
+func FetchBundles(ctx context.Context, p project.Project) ([]build.Bundle, string, error) {
+	if len(p.GitHubApps) == 0 {
+		return nil, "", nil
+	}
+	dir, err := os.MkdirTemp("", "isobuilder-bundles-")
+	if err != nil {
+		return nil, "", err
+	}
+	c := &github.Client{Token: github.LoadToken}
+	m, err := bundle.Download(ctx, c, p.GitHubApps, dir, bundle.DefaultCapBytes, time.Now())
+	if err != nil {
+		os.RemoveAll(dir)
+		return nil, "", err
+	}
+	var out []build.Bundle
+	for _, b := range m.Bundles {
+		out = append(out, build.Bundle{Repo: b.Repo, Commit: b.Commit, Licence: b.Licence, File: b.File, SHA256: b.SHA256})
+	}
+	return out, dir, nil
+}
+
+// Simulate runs section 11 check 2 in <work>-simulate, never in the build's own root.
+func Simulate(ctx context.Context, a host.Adapter, dir string, onEvent func(build.Event)) ([]compat.Finding, error) {
+	g, res, err := Open(dir)
+	if err != nil && g.Project.ID == "" {
+		return nil, err
+	}
+	p := g.Project
+	paths, err := Paths(a, p)
+	if err != nil {
+		return nil, fail(exitcode.ValidationFailed, err)
+	}
+	paths.Work += "-simulate"
+	paths.OutputISO = path.Join(paths.Work, "out", path.Base(paths.OutputISO))
+	in, err := build.MakeInput(res, p, paths, nil)
+	if err != nil {
+		return nil, fail(exitcode.Internal, err)
+	}
+	pdir := filepath.Join(dir, p.ID)
+	r := &build.Runner{Host: a, StateFile: filepath.Join(pdir, "simulate-state.json"), LogFile: filepath.Join(pdir, "simulate.log"), OnEvent: onEvent}
+	prep, err := r.Prepare(ctx, paths.Work, in, res.Overlay, "")
+	if err != nil {
+		return nil, fail(exitcode.BuildFailed, err)
+	}
+	if err := r.Run(ctx, prep, build.SimulateStages()); err != nil {
+		return nil, fail(buildExit(err), err)
+	}
+	out, err := build.ReadReport(ctx, a, paths.Work, "apt-sim.txt")
+	if err != nil {
+		return nil, fail(exitcode.BuildFailed, err)
+	}
+	rc, _ := build.ReadReport(ctx, a, paths.Work, "apt-sim.exit")
+	fs := compat.ParseAptSimulation(string(out), strings.TrimSpace(string(rc)) == "0")
+	if p.Wine.Enabled {
+		fs = append(fs, compat.Finding{ID: "CMP-APT-WINE", Check: 2, Severity: compat.Info,
+			Message: "Wine packages were not simulated here; the build checks their exact versions against the WineHQ index in the wine stage."})
+	}
+	if len(fs) == 0 {
+		fs = append(fs, compat.Finding{ID: "CMP-APT-OK", Check: 2, Severity: compat.Info, Message: "apt can install the selection in the stock image."})
+	}
+	return fs, nil
+}

@@ -9,3 +9,9 @@ optimized-prompt.md	macOS-style dock through settings only
 optimized-prompt.md	A non-Apple, licensed asset
 optimized-prompt.md	"Add Apple GTK Theme" checkbox
 optimized-prompt.md	| Apple branding |
+# Rule 10 tests: they feed vendor-named theme options in and assert they are rejected.
+internal/theme/theme_test.go	"mojave"
+internal/theme/theme_test.go	"apple"
+internal/theme/theme_test.go	"--monterey"
+internal/recipe/recipe_test.go	nautilusstyle = "mojave"
+internal/theme/theme.go	not offered (rule 10)

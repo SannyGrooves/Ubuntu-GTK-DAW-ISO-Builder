@@ -1,0 +1,13 @@
+iso-sha256|passed|matches .sha256
+boot-structure|passed|El Torito and system area match the source ISO
+volume-label|passed|Studio Desk 24.04
+file-vmlinuz|passed|present
+file-initrd|passed|present
+file-minimal.squashfs|passed|present
+file-minimal.standard.squashfs|passed|present
+file-minimal.standard.live.squashfs|passed|present
+file-install-sources.yaml|passed|present
+no-stale-signature|passed|signature removed (ISO no longer Canonical-signed)
+install-sources|passed|one source, merged layer
+md5sum|passed|md5sum.txt matches the tree
+size|info|6212712448 bytes; single-layer DVD 4700000000, dual-layer 8500000000

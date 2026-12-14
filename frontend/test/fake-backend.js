@@ -1,0 +1,85 @@
+// Fake engine for the UI tests: implements window.go.main.App and window.runtime in memory.
+// The project is kept in localStorage so a reload behaves like restarting the app.
+(() => {
+  const store = {
+    get project() { const s = localStorage.getItem("fake.project"); return s ? JSON.parse(s) : null; },
+    set project(p) { localStorage.setItem("fake.project", JSON.stringify(p)); },
+  };
+  const listeners = {};
+  const emit = (n, d) => (listeners[n] || []).forEach((f) => f(d));
+  window.runtime = { EventsOn: (n, f) => { (listeners[n] ||= []).push(f); } };
+  const calls = (window.__calls = []);
+  const newProject = (o) => ({
+    schema: 1, name: o.Name, id: o.ID, version: "2026.12.13", isoLabel: o.Label || `${o.Name} 24.04`, outputDir: o.Dir + "/output", workDir: "/work/" + o.ID,
+    source: { iso: o.ISO, sha256: "ab".repeat(32), signatureOk: true, release: "24.04", suite: "noble", shellMajor: "46", preemptDynamic: true, volumeId: "Ubuntu 24.04.5 LTS amd64", installSourcesForm: "list" },
+    customSources: [], ubuntuApps: [], githubApps: [],
+    theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true },
+    audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, rtcqs: true },
+    legacy: { zram: true, zramHostMemoryLimitMiB: 4096, compression: "zstd", blockSize: "128K", lean: false },
+    wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false },
+    penguinsEggs: false, removeSnaps: [], removePackages: [], extraFiles: [], shellSteps: [], page: 2,
+  });
+  const recipeFor = (p) => `schema: isobuilder/recipe/v1\nos:\n  id: ${p.id}\n  version: ${p.version}\naudio:\n  quantum: ${p.audio.quantum}\n  mitigations_off: ${p.audio.mitigationsOff}\n`;
+  const token = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "t" + h; };
+  const findings = (p) => p.audio.mitigationsOff
+    ? [{ id: "CMP-MITIGATIONS", check: 9, severity: "error", message: "mitigations=off needs explicit opt-in", fixes: ["Switch it off."], fixAction: "mitigations-on" }]
+    : [{ id: "CMP-ESTIMATE", check: 12, severity: "info", message: "about 7.1 GB", fixes: [] }];
+  const api = {
+    Info: async () => ({ name: "ISO Builder", version: "test", commit: "x" }),
+    Preflight: async () => ({ report: { host: "fake", workDir: "/work", results: [{ id: "PF-ROOT", title: "root", status: "pass", detail: "ok" }] } }),
+    PickFile: async () => "/isos/ubuntu-24.04.5-desktop-amd64.iso",
+    PickFolder: async () => "/projects/studio",
+    CreateProject: async (o) => {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(o.ID)) throw new Error("os.id must be lower-case letters, digits and '-'");
+      emit("progress", { stage: "verify-source", status: "passed", message: "sha256 and signature ok" });
+      const p = newProject(o); store.project = p; return p;
+    },
+    OpenProject: async (dir) => { const p = store.project; if (!p) throw new Error("no project in " + dir); return p; },
+    SaveProject: async (dir, p) => {
+      calls.push(["SaveProject", p.page]);
+      if (p.theme.dockIconSize < 16 || p.theme.dockIconSize > 64) throw new Error("dock icon size must be 16–64");
+      if (store.project && JSON.stringify({ ...store.project, page: 0 }) !== JSON.stringify({ ...p, page: 0 })) localStorage.removeItem("fake.written");
+      store.project = p;
+    },
+    Sources: async (s) => [`deb http://archive.ubuntu.com/ubuntu/ ${s} main restricted universe multiverse`, `deb http://archive.ubuntu.com/ubuntu/ ${s}-updates main restricted universe multiverse`, `deb http://security.ubuntu.com/ubuntu/ ${s}-security main restricted universe multiverse`],
+    SearchUbuntu: async (suite, q) => ({ results: ["ardour", "qjackctl", "jackd2"].filter((n) => n.includes(q)).map((n) => ({ origin: "stable official", name: n, version: "1.0", component: "universe", suite, installedSizeKB: 2048, summary: n + " summary" })), stale: [] }),
+    SearchGitHub: async (q) => [{ fullName: "example/drums", description: "drum kit", stars: 12, licence: "MIT", sizeKB: 100, archived: false, defaultBranch: "main" }],
+    PinGitHub: async () => "c0ffee".padEnd(40, "0"),
+    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"] }),
+    Check: async () => findings(store.project),
+    ApplyFix: async (dir, action) => { const p = store.project; if (action === "mitigations-on") p.audio.mitigationsOff = false; store.project = p; return p; },
+    Simulate: async () => [{ id: "CMP-APT-OK", check: 2, severity: "info", message: "apt can install the selection", fixes: [] }],
+    Gate: async () => {
+      const p = store.project; const r = recipeFor(p); const f = findings(p);
+      return { project: p, recipe: r, overlay: [{ path: "/etc/security/limits.d/95-x-audio.conf", mode: "0644", layer: "root", feature: "AUD-LIMITS", content: "@audio - rtprio 95\n" }],
+        steps: [{ id: "verify-source", stage: "05-verify.sh", does: "check the ISO" }], pins: [{ id: "whitesur-theme", url: "https://github.com/vinceliuice/WhiteSur-gtk-theme", tag: "2026-09-10", commit: "99247ecd" }],
+        findings: f, blocked: f.some((x) => x.severity === "error"), token: token(r), written: localStorage.getItem("fake.written") === token(r) };
+    },
+    ConfirmRecipe: async (dir, tok, ticked) => {
+      const r = recipeFor(store.project);
+      if (!ticked) throw new Error('tick "I have checked this recipe" first');
+      if (tok !== token(r)) throw new Error("the recipe changed since it was shown; check it again");
+      localStorage.setItem("fake.written", tok); calls.push(["ConfirmRecipe"]); return dir + "/" + store.project.id + "/build-recipe.yml";
+    },
+    StartBuild: async (dir, resume, boot) => {
+      if (localStorage.getItem("fake.written") !== token(recipeFor(store.project))) throw new Error("confirm the recipe first (rule 3)");
+      calls.push(["StartBuild", resume, boot]);
+      window.__cancelled = false;
+      const stages = ["verify-source", "extract", "theme", "audio", "squash", "iso", "verify"];
+      let i = 0;
+      const tick = () => {
+        if (window.__cancelled) { emit("progress", { stage: "chroot-down", status: "passed", message: "binds released" }); emit("build-done", { error: "build cancelled; the chroot binds were released", code: 30, report: { checks: [] } }); return; }
+        if (i < stages.length) { emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return; }
+        localStorage.setItem("fake.result", "1");
+        emit("build-done", { code: 22, summary: "Verification: 2 passed, 0 failed, 1 not run.", report: { checks: [] } });
+      };
+      setTimeout(tick, 20);
+    },
+    CancelBuild: async () => { window.__cancelled = true; },
+    LastResult: async () => localStorage.getItem("fake.result") ? ({ iso: "/projects/studio/output/x.iso", sha256: "cd".repeat(32), report: { checks: [
+      { id: "iso-sha256", group: "iso", status: "passed", detail: "ok" }, { id: "bios:boot", group: "boot", status: "passed", detail: "desktop reached" },
+      { id: "install", group: "install", status: "not run", detail: "manual checklist (U14)" }] } }) : null,
+    DiagnosticsBundle: async (dir) => dir + "/diagnostics-test.zip",
+  };
+  window.go = { main: { App: api } };
+})();

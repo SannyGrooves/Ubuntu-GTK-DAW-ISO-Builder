@@ -1,0 +1,760 @@
+{
+  "checks": [
+    {
+      "id": "iso-sha256",
+      "group": "iso",
+      "status": "passed",
+      "detail": "matches .sha256"
+    },
+    {
+      "id": "iso-boot-structure",
+      "group": "iso",
+      "status": "passed",
+      "detail": "El Torito and system area match the source ISO"
+    },
+    {
+      "id": "iso-volume-label",
+      "group": "iso",
+      "status": "passed",
+      "detail": "Studio Desk 24.04"
+    },
+    {
+      "id": "iso-file-vmlinuz",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-file-initrd",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-file-minimal.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-file-minimal.standard.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-file-minimal.standard.live.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-file-install-sources.yaml",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present"
+    },
+    {
+      "id": "iso-no-stale-signature",
+      "group": "iso",
+      "status": "passed",
+      "detail": "signature removed (ISO no longer Canonical-signed)"
+    },
+    {
+      "id": "iso-install-sources",
+      "group": "iso",
+      "status": "passed",
+      "detail": "one source, merged layer"
+    },
+    {
+      "id": "iso-md5sum",
+      "group": "iso",
+      "status": "passed",
+      "detail": "md5sum.txt matches the tree"
+    },
+    {
+      "id": "iso-size",
+      "group": "iso",
+      "status": "info",
+      "detail": "5709985792 bytes; single-layer DVD 4700000000, dual-layer 8500000000"
+    },
+    {
+      "id": "bios:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 562s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)"
+    },
+    {
+      "id": "bios:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active"
+    },
+    {
+      "id": "bios:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal"
+    },
+    {
+      "id": "bios:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark"
+    },
+    {
+      "id": "bios:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=WhiteSur-dark"
+    },
+    {
+      "id": "bios:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors"
+    },
+    {
+      "id": "bios:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark"
+    },
+    {
+      "id": "bios:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM"
+    },
+    {
+      "id": "bios:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']"
+    },
+    {
+      "id": "bios:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com"
+    },
+    {
+      "id": "bios:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46"
+    },
+    {
+      "id": "bios:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51"
+    },
+    {
+      "id": "bios:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present"
+    },
+    {
+      "id": "bios:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines"
+    },
+    {
+      "id": "bios:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs"
+    },
+    {
+      "id": "bios:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full"
+    },
+    {
+      "id": "bios:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1"
+    },
+    {
+      "id": "bios:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare"
+    },
+    {
+      "id": "bios:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95"
+    },
+    {
+      "id": "bios:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited"
+    },
+    {
+      "id": "bios:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 10"
+    },
+    {
+      "id": "bios:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware"
+    },
+    {
+      "id": "bios:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware"
+    },
+    {
+      "id": "bios:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled"
+    },
+    {
+      "id": "bios:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ \u001b[32mOK\u001b[00m ] Not running as root.  Group Limits ============ [ \u001b[32mOK\u001b[00m ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ \u001b[32mOK\u001b[00m ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading ===========================…"
+    },
+    {
+      "id": "bios:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM"
+    },
+    {
+      "id": "bios:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=false with 6144 MiB (limit 4096 MiB, expected active=false)"
+    },
+    {
+      "id": "bios:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "per-user stamp: reduced: no GPU render node (software rendering)"
+    },
+    {
+      "id": "uefi:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 571s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)"
+    },
+    {
+      "id": "uefi:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active"
+    },
+    {
+      "id": "uefi:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal"
+    },
+    {
+      "id": "uefi:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark"
+    },
+    {
+      "id": "uefi:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=WhiteSur-dark"
+    },
+    {
+      "id": "uefi:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors"
+    },
+    {
+      "id": "uefi:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark"
+    },
+    {
+      "id": "uefi:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM"
+    },
+    {
+      "id": "uefi:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']"
+    },
+    {
+      "id": "uefi:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com"
+    },
+    {
+      "id": "uefi:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46"
+    },
+    {
+      "id": "uefi:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51"
+    },
+    {
+      "id": "uefi:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present"
+    },
+    {
+      "id": "uefi:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines"
+    },
+    {
+      "id": "uefi:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs"
+    },
+    {
+      "id": "uefi:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full"
+    },
+    {
+      "id": "uefi:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1"
+    },
+    {
+      "id": "uefi:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare"
+    },
+    {
+      "id": "uefi:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95"
+    },
+    {
+      "id": "uefi:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited"
+    },
+    {
+      "id": "uefi:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 10"
+    },
+    {
+      "id": "uefi:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware"
+    },
+    {
+      "id": "uefi:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware"
+    },
+    {
+      "id": "uefi:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled"
+    },
+    {
+      "id": "uefi:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ \u001b[32mOK\u001b[00m ] Not running as root.  Group Limits ============ [ \u001b[32mOK\u001b[00m ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ \u001b[32mOK\u001b[00m ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading ===========================…"
+    },
+    {
+      "id": "uefi:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM"
+    },
+    {
+      "id": "uefi:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=false with 6144 MiB (limit 4096 MiB, expected active=false)"
+    },
+    {
+      "id": "uefi:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "per-user stamp: reduced: no GPU render node (software rendering)"
+    },
+    {
+      "id": "bios-floor:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 791s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB)"
+    },
+    {
+      "id": "bios-floor:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active"
+    },
+    {
+      "id": "bios-floor:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal"
+    },
+    {
+      "id": "bios-floor:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark"
+    },
+    {
+      "id": "bios-floor:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=WhiteSur-dark"
+    },
+    {
+      "id": "bios-floor:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors"
+    },
+    {
+      "id": "bios-floor:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark"
+    },
+    {
+      "id": "bios-floor:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM"
+    },
+    {
+      "id": "bios-floor:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']"
+    },
+    {
+      "id": "bios-floor:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com"
+    },
+    {
+      "id": "bios-floor:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46"
+    },
+    {
+      "id": "bios-floor:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51"
+    },
+    {
+      "id": "bios-floor:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present"
+    },
+    {
+      "id": "bios-floor:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines"
+    },
+    {
+      "id": "bios-floor:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs"
+    },
+    {
+      "id": "bios-floor:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full"
+    },
+    {
+      "id": "bios-floor:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1"
+    },
+    {
+      "id": "bios-floor:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare"
+    },
+    {
+      "id": "bios-floor:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95"
+    },
+    {
+      "id": "bios-floor:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited"
+    },
+    {
+      "id": "bios-floor:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 100 (zram active)"
+    },
+    {
+      "id": "bios-floor:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware"
+    },
+    {
+      "id": "bios-floor:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware"
+    },
+    {
+      "id": "bios-floor:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled"
+    },
+    {
+      "id": "bios-floor:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ \u001b[32mOK\u001b[00m ] Not running as root.  Group Limits ============ [ \u001b[32mOK\u001b[00m ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ \u001b[32mOK\u001b[00m ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading ===========================…"
+    },
+    {
+      "id": "bios-floor:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM"
+    },
+    {
+      "id": "bios-floor:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=true with 4096 MiB (limit 4096 MiB, expected active=true)"
+    },
+    {
+      "id": "bios-floor:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "4096 MiB is at or below 4096 MiB, effects must be reduced: reduced: RAM below 4096 MiB, no GPU render node (software rendering)"
+    },
+    {
+      "id": "uefi-floor:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 801s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB)"
+    },
+    {
+      "id": "uefi-floor:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active"
+    },
+    {
+      "id": "uefi-floor:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal"
+    },
+    {
+      "id": "uefi-floor:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark"
+    },
+    {
+      "id": "uefi-floor:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=WhiteSur-dark"
+    },
+    {
+      "id": "uefi-floor:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors"
+    },
+    {
+      "id": "uefi-floor:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark"
+    },
+    {
+      "id": "uefi-floor:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM"
+    },
+    {
+      "id": "uefi-floor:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']"
+    },
+    {
+      "id": "uefi-floor:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com"
+    },
+    {
+      "id": "uefi-floor:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46"
+    },
+    {
+      "id": "uefi-floor:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51"
+    },
+    {
+      "id": "uefi-floor:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present"
+    },
+    {
+      "id": "uefi-floor:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines"
+    },
+    {
+      "id": "uefi-floor:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs"
+    },
+    {
+      "id": "uefi-floor:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full"
+    },
+    {
+      "id": "uefi-floor:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1"
+    },
+    {
+      "id": "uefi-floor:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare"
+    },
+    {
+      "id": "uefi-floor:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95"
+    },
+    {
+      "id": "uefi-floor:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited"
+    },
+    {
+      "id": "uefi-floor:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 100 (zram active)"
+    },
+    {
+      "id": "uefi-floor:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware"
+    },
+    {
+      "id": "uefi-floor:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware"
+    },
+    {
+      "id": "uefi-floor:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled"
+    },
+    {
+      "id": "uefi-floor:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ \u001b[32mOK\u001b[00m ] Not running as root.  Group Limits ============ [ \u001b[32mOK\u001b[00m ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ \u001b[32mOK\u001b[00m ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading ===========================…"
+    },
+    {
+      "id": "uefi-floor:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM"
+    },
+    {
+      "id": "uefi-floor:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=true with 4096 MiB (limit 4096 MiB, expected active=true)"
+    },
+    {
+      "id": "uefi-floor:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "4096 MiB is at or below 4096 MiB, effects must be reduced: reduced: RAM below 4096 MiB, no GPU render node (software rendering)"
+    },
+    {
+      "id": "install",
+      "group": "install",
+      "status": "not run",
+      "detail": "the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result"
+    }
+  ]
+}

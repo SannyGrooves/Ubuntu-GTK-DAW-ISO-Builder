@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ISO Builder
+Comment=Remaster a stock Ubuntu Desktop ISO
+Exec=isobuilder
+Icon=isobuilder
+Categories=Development;System;
+Terminal=false

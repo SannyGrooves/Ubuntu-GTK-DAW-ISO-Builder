@@ -1,0 +1,5 @@
+{
+  "shell_major": "46",
+  "gtk_theme": "WhiteSur-Dark",
+  "enabled_extensions": "['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx']"
+}

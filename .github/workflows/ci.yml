@@ -53,6 +53,24 @@ jobs:
           # The race detector needs cgo, which the Linux runner has.
           if [ "$RUNNER_OS" = "Linux" ]; then go test -race -count=1 ./...; else go test -count=1 ./...; fi
 
+      - name: Engine scripts (shellcheck)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends shellcheck
+          cd engine && shellcheck -x -P . *.sh lib/*.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Wizard UI test against the fake engine
+        shell: bash
+        working-directory: frontend/test
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node wizard-e2e.mjs
+
       - name: Build CLI
         shell: bash
         run: go build -trimpath -o build/bin/ ./cmd/isobuilder-cli
