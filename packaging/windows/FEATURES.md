@@ -1,0 +1,110 @@
+# ISO Builder for Windows: features
+
+What `isobuilder.exe`, `isobuilder-cli.exe` and `Build-Iso.ps1` do. Where a feature has not been proven on a real
+machine yet, the line says so. The full engineering list, with IDs and evidence, is `features.md` in the repository.
+
+## The app on Windows
+
+- **Ten-step desktop wizard** (`isobuilder.exe`): one window, Back and Next, from a stock ISO to a verified ISO.
+  Light and dark follow Windows.
+- **Build environment check**: WSL2 reachable, Ubuntu distro running, work folder on the WSL ext4 disk (never
+  `/mnt/c`), required tools, QEMU and OVMF, free disk, RAM, CPU, KVM and DNS. Anything missing comes with the
+  command that installs it; the app never installs WSL or packages on its own.
+- **Builds run inside WSL2**: Windows paths are converted for you, and the engine runs as root inside the distro.
+  The WSL2 path has not yet been run end to end on a real Windows machine.
+- **Projects you can close and reopen**: every step saves a versioned project file; reopening the folder resumes
+  on the page you left.
+- **Windows-safe output**: file names, case collisions, long paths and the 32-character ISO volume label are
+  checked before anything is written.
+- **Portable**: unzip and run. No installer and no admin rights; needs the WebView2 runtime (built into Windows 11).
+
+## The wizard, step by step
+
+1. **Project and source ISO**: picks a stock Ubuntu Desktop 24.04 LTS (tier 1) or 26.04 LTS (tier 2) ISO, checks
+   its size, its SHA-256 against `SHA256SUMS` and the `gpgv` signature, then reads the release, Shell version and
+   layers from the image.
+2. **Sources**: the three official Ubuntu lines (release, updates, security), shown and locked.
+3. **Official Ubuntu apps**: offline search of the signed Ubuntu archive index (prefix and fuzzy), with component
+   and size, into one Selected apps box.
+4. **GitHub apps**: repository search with rate-limit handling; each pick is pinned to a commit, zipped at that
+   commit with its SHA-256 and placed on each new user's desktop. Warns about archived repos, missing licences
+   and repos over 200 MB. An optional token is kept in Windows Credential Manager only.
+5. **Included and options**: theme and legacy support always on; audio and Wine on by default; opt-ins show why
+   they are off.
+6. **Customize**: theme, audio, legacy, Wine and removals (below), with a live theme preview.
+7. **Review**: 13 compatibility checks, each with a message and a fix; errors block Next and most have an
+   **Apply fix** button. **Simulate with apt** tries the install in a copy of the stock image.
+8. **Confirm recipe**: shows `build-recipe.yml` and every file that will be written into the image; nothing is
+   written until you tick **I have checked this recipe**.
+9. **Build**: live stages and log, **Cancel** at any time (mounts are released first), and building again resumes
+   from the last finished stage.
+10. **Result**: ISO path, SHA-256, and every check as passed, failed or not run, with the reason.
+
+**Copy diagnostics bundle** is on every page: a zip of logs and reports with secrets, e-mail addresses and user
+names masked.
+
+## What goes into the ISO
+
+**WhiteSur look**
+- WhiteSur GTK and Shell theme, icons and cursors, installed system-wide from pinned upstream commits.
+- Colour, accent, opacity, colour scheme, Files style and Activities icon; libadwaita/GTK4 apps themed.
+- Ubuntu Dock tuned: position, icon size, intellihide.
+- Blur my Shell (24.04; off on 26.04 until verified), User Themes, extension versions matched to the ISO's Shell.
+- Login-screen theming is offered but off until verified.
+
+**Low-latency audio**
+- `threadirqs` and `preempt=full` in the boot menu and GRUB defaults.
+- Real-time limits for the `audio` group; the live user and the first installed user are added to it.
+- PipeWire JACK with your quantum and sample rate; rtirq; performance CPU governor; USB autosuspend off.
+- rtcqs (pinned) with a launcher to check the system.
+- `mitigations=off` available, off by default, with a warning.
+
+**Older hardware**
+- BIOS and UEFI boot.
+- Effects that adapt at first login (blur off without a GPU), zram swap, compression and block-size choice.
+- Optional lean build from the minimal layer.
+
+**Windows programs and plug-ins**
+- WineHQ staging or stable, key fingerprint pinned, version held; winetricks and `.exe`/`.msi` associations.
+- yabridge 5.1.1 for Windows VST plug-ins (24.04).
+- iLok first-login flow, opt-in and experimental.
+- The Wine part has not yet been checked in a booted ISO.
+
+**Your choices**
+- Apps from the Ubuntu archive and pinned GitHub apps, removals of snaps and packages, extra files and shell
+  steps, all shown on the confirm page.
+
+## Build and verification
+
+- Source ISO verified against Ubuntu's signed checksums before anything else.
+- Extraction without loop mounts, chroot with cleanup on every exit, zstd squashfs, the source boot setup
+  replayed, new `md5sum.txt` and checksums.
+- Stage graph with checkpoints and input hashes: resume skips stages whose inputs did not change.
+- 12 structure checks on the finished ISO.
+- Boot test in QEMU under SeaBIOS and OVMF, and again at the legacy RAM floor (four boots by default).
+- Theme, audio and legacy settings checked in the booted system. Installing from the ISO is a manual checklist
+  for now.
+- Output: `<id>-<version>-amd64.iso`, its `.sha256`, `verify.json` and reports.
+
+## Command line and PowerShell
+
+- `isobuilder-cli.exe`: `version`, `preflight`, `new`, `generate [--confirm]`, `check [--simulate]`, `dry-run`,
+  `build [--boot-test=false] [--floor-boot=false]`, `verify`, `diag`, `exit-codes`. Same engine and project
+  folder as the app.
+- Stable exit codes for scripts (`isobuilder-cli exit-codes`).
+- `dry-run` lists every step, pin and file of a build without writing anything.
+- `Build-Iso.ps1`: preflight, new project, recipe (written only with `-Confirm`), check and build in one call;
+  `-NoBootTest`, `-Simulate`, `-Distro` to pick a WSL distro.
+
+## Errors and support
+
+- Every error names the stage, a code, the cause and what to do; network calls retry with backoff and fall back
+  to the cached archive index.
+- Leftover mounts from a crashed run are found and released at the next start.
+- Diagnostics bundle with redaction, from the app or `isobuilder-cli diag`.
+
+## Not in this version
+
+- Code signing (SmartScreen asks once), an auto-updater and an installer in this zip (the release workflow also
+  builds an NSIS installer).
+- Antivirus and WSL disk-growth warnings, 32-bit UEFI, a lowlatency kernel option on 24.04.

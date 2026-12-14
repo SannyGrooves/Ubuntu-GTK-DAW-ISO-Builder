@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Windows app package: isobuilder.exe (desktop wizard), isobuilder-cli.exe,
-# Build-Iso.ps1, README.md, the wizard screenshots and SHA-256 checksums, zipped.
+# Build-Iso.ps1, README.md, FEATURES.md, the wizard screenshots and SHA-256 checksums, zipped.
 #
 #   packaging/windows/build-package.sh [version]
 #
@@ -44,6 +44,7 @@ unset GOOS GOARCH CGO_ENABLED
 
 cp Build-Iso.ps1 "$out/"
 cp packaging/windows/README.md "$out/README.md"
+cp packaging/windows/FEATURES.md "$out/FEATURES.md"
 cp docs/licences.md "$out/LICENCES.md"
 cp marketing/screenshots/*.png "$out/screenshots/"
 
