@@ -28,13 +28,23 @@ for layer in minimal minimal.standard minimal.standard.live; do
 done
 progress running "unsquashfs minimal"
 unsquashfs -q -no-progress -d "${ROOT}" "${WORK}/layers/minimal.squashfs"
-progress running "unsquashfs minimal.standard and merge"
 unsquashfs -q -no-progress -d "${WORK}/layers/standard" "${WORK}/layers/minimal.standard.squashfs"
-python3 -I "${ENGINE_DIR}/lib/merge_layer.py" "${ROOT}" "${WORK}/layers/standard" > "${REPORT}/merge.txt"
+if [ "$(jget legacy.options.lean)" = true ]; then
+  # Lean build (section 9): keep Ubuntu's own "Default installation" (the minimal layer) and
+  # leave out what the standard ("Extended selection") layer adds. The standard layer's dpkg
+  # status is still the base the live layer was built on, so 65-live-layer.sh diffs against it.
+  progress running "lean: minimal layer only, standard layer left out"
+  mkdir -p "${STATE}"
+  cp -a "${WORK}/layers/standard/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
+  printf 'lean build: standard layer not merged\n' > "${REPORT}/merge.txt"
+else
+  progress running "merge minimal.standard"
+  python3 -I "${ENGINE_DIR}/lib/merge_layer.py" "${ROOT}" "${WORK}/layers/standard" > "${REPORT}/merge.txt"
+  cp -a "${ROOT}/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
+fi
 rm -rf "${WORK}/layers/standard"
 progress running "unsquashfs live layer (kept separate)"
 unsquashfs -q -no-progress -d "${LIVE}" "${WORK}/layers/minimal.standard.live.squashfs"
 rm -rf "${WORK}/layers"
-cp -a "${ROOT}/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
 python3 -I "${ENGINE_DIR}/lib/analyze.py" root "${REPORT}/analysis.json" "${ROOT}" "${LIVE}"
 progress passed "root $(du -sh "${ROOT}" | cut -f1), live $(du -sh "${LIVE}" | cut -f1)"

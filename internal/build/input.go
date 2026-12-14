@@ -79,8 +79,9 @@ type InputAudio struct {
 
 // InputLegacy for 45-legacy.sh and 80-squash.sh.
 type InputLegacy struct {
-	Packages []string       `json:"packages"`
-	Options  map[string]any `json:"options"`
+	Packages    []string       `json:"packages"`
+	Options     map[string]any `json:"options"`
+	FloorRAMMiB int            `json:"floor_ram_mib"` // memory of the constrained boot test (97-boot-test.sh floor)
 }
 
 // InputWine for 50-wine.sh and 55-yabridge-ilok.sh.
@@ -131,7 +132,7 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			LibadwaitaArgs: theme.LibadwaitaArgs(p.Theme), IconArgs: theme.IconArgs(p.Theme, "STAGE_OUT/usr/share/icons"),
 			UserThemesPkg: pl.UserThemesPkg, BlurInstalled: pl.BlurInstalled, ExtraExtensions: pl.ExtraExtensions},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages},
-		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options)},
+		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, I386: r.Wine.I386, Options: toMap(p.Wine)},
 		Apps:   InputApps{Ubuntu: r.Apps.Ubuntu}, Bundles: bundles,
 		RemoveSnaps: r.RemoveSnaps, RemovePackages: r.RemovePackages, ShellSteps: r.ShellSteps,

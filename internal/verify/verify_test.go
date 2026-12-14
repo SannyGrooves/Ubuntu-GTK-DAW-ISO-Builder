@@ -52,7 +52,7 @@ ISOBUILDER-CHECK|end|now
 
 func TestEvaluateGood(t *testing.T) {
 	r := rec(t)
-	cs := Evaluate("bios", &BootResult{Result: "finished", Seconds: 500, Accel: "tcg"}, ParseSerial(goodSerial), r)
+	cs := Evaluate("bios", &BootResult{Result: "finished", Seconds: 500, Accel: "tcg", MemoryMiB: 6144}, ParseSerial(goodSerial), r)
 	for _, c := range cs {
 		if c.Status == Failed {
 			t.Errorf("%s failed: %s", c.ID, c.Detail)
@@ -98,5 +98,28 @@ func TestParseStructure(t *testing.T) {
 	cs := ParseStructure([]byte("iso-sha256|passed|ok\nboot-structure|failed|differs\nsize|info|6 GB\n"))
 	if len(cs) != 3 || cs[1].Status != Failed || cs[2].Status != Info {
 		t.Fatalf("%+v", cs)
+	}
+}
+
+// TestEvaluateFloor: at the legacy floor zram must be active (swappiness 100) and effects reduced.
+func TestEvaluateFloor(t *testing.T) {
+	r := rec(t)
+	floor := &BootResult{Result: "finished", Seconds: 900, Accel: "tcg", MemoryMiB: 4096}
+	good := strings.Replace(strings.Replace(goodSerial, "zram|0", "zram|1", 1), "swappiness|10", "swappiness|100", 1)
+	status := map[string]Status{}
+	for _, c := range Evaluate("bios-floor", floor, ParseSerial(good), r) {
+		status[c.ID] = c.Status
+	}
+	if status["bios-floor:zram"] != Passed || status["bios-floor:swappiness"] != Passed || status["bios-floor:adaptive-effects"] != Passed {
+		t.Fatalf("%v", status)
+	}
+	// zram missing at the floor, or effects not reduced, must fail.
+	bad := strings.Replace(goodSerial, "reduced: no GPU render node (software rendering)", "full effects", 1)
+	status = map[string]Status{}
+	for _, c := range Evaluate("bios-floor", floor, ParseSerial(bad), r) {
+		status[c.ID] = c.Status
+	}
+	if status["bios-floor:zram"] != Failed || status["bios-floor:adaptive-effects"] != Failed {
+		t.Fatalf("%v", status)
 	}
 }

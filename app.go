@@ -282,7 +282,7 @@ func (a *App) StartBuild(dir string, resume, bootTest bool) error {
 	a.cancel = cancel
 	a.mu.Unlock()
 	go func() {
-		rep, err := workflow.Build(ctx, h, dir, workflow.BuildOptions{Resume: resume, BootTest: bootTest, OnEvent: a.event})
+		rep, err := workflow.Build(ctx, h, dir, workflow.BuildOptions{Resume: resume, BootTest: bootTest, FloorBoot: bootTest, OnEvent: a.event})
 		a.mu.Lock()
 		a.cancel = nil
 		a.mu.Unlock()

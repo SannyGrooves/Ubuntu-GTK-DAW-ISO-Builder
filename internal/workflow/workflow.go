@@ -236,8 +236,10 @@ func Paths(a host.Adapter, p project.Project) (build.Paths, error) {
 // BuildOptions for Build.
 type BuildOptions struct {
 	Resume, BootTest bool
-	OnEvent          func(build.Event)
-	Bundles          func(ctx context.Context, p project.Project) ([]build.Bundle, string, error) // tests replace it
+	// FloorBoot adds the constrained boot pair at the legacy hardware floor (section 9).
+	FloorBoot bool
+	OnEvent   func(build.Event)
+	Bundles   func(ctx context.Context, p project.Project) ([]build.Bundle, string, error) // tests replace it
 }
 
 // Build runs the stage graph for a confirmed recipe, copies the ISO out and verifies it.
@@ -280,7 +282,7 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	if err != nil {
 		return rep, fail(exitcode.BuildFailed, err)
 	}
-	if err := r.Run(ctx, prep, build.Stages(o.BootTest)); err != nil {
+	if err := r.Run(ctx, prep, build.Stages(o.BootTest, o.FloorBoot)); err != nil {
 		return rep, fail(buildExit(err), err)
 	}
 	dst := filepath.Join(p.OutputDir, path.Base(paths.OutputISO))
@@ -288,7 +290,7 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 		return rep, fail(exitcode.BuildFailed, fmt.Errorf("copy out: %w", err))
 	}
 	_ = a.CopyOut(ctx, paths.OutputISO+".sha256", dst+".sha256")
-	rep = Verify(ctx, a, p, res.Recipe, dir, o.BootTest)
+	rep = Verify(ctx, a, p, res.Recipe, dir, o.BootTest, o.FloorBoot)
 	if c := ReportCode(rep); c != exitcode.OK {
 		return rep, fail(c, errors.New(ReportSummary(rep)))
 	}
@@ -309,7 +311,7 @@ func buildExit(err error) int {
 }
 
 // Verify evaluates the reports of the last build and writes <project>/<os-id>/verify.json.
-func Verify(ctx context.Context, a host.Adapter, p project.Project, r recipe.Recipe, dir string, boot bool) verify.Report {
+func Verify(ctx context.Context, a host.Adapter, p project.Project, r recipe.Recipe, dir string, boot, floor bool) verify.Report {
 	var rep verify.Report
 	work := p.WorkDir
 	sb, err := build.ReadReport(ctx, a, work, "verify-structure.txt")
@@ -319,7 +321,11 @@ func Verify(ctx context.Context, a host.Adapter, p project.Project, r recipe.Rec
 	for _, c := range verify.ParseStructure(sb) {
 		rep.Add(c)
 	}
-	for _, fw := range []string{"bios", "uefi"} {
+	fws := []string{"bios", "uefi"}
+	if floor {
+		fws = append(fws, "bios-floor", "uefi-floor")
+	}
+	for _, fw := range fws {
 		if !boot {
 			rep.Add(verify.Check{ID: fw + ":boot", Group: "boot", Status: verify.NotRun, Detail: "boot test switched off"})
 			continue

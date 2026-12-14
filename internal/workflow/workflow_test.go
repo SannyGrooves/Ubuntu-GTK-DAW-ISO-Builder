@@ -100,7 +100,7 @@ func TestGateConfirmBuildVerify(t *testing.T) {
 	}
 	// Changing the project after confirming invalidates the recipe.
 	p, _ := project.Load(dir)
-	p.Version = "2026.12.14"
+	p.Version = p.Version + ".7"
 	project.Save(dir, p, p.Updated)
 	if _, err := Build(context.Background(), e, dir, BuildOptions{Bundles: noBundles}); Code(err) != exitcode.NotConfirmed {
 		t.Fatalf("changed project: %v", err)

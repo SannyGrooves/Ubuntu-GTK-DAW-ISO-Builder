@@ -218,7 +218,17 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		nr("audio", "latency", "real latency and xrun tests need audio hardware; not run in a VM")
 	}
-	if a := s.Values["adaptive-effects"]; a != "" {
+	if lo := r.Legacy.Options; lo.Zram && boot.MemoryMiB == 0 {
+		nr("legacy", "zram", "the boot report has no memory size")
+	} else if lo.Zram {
+		// zram-generator starts zram only when the machine has at most host-memory-limit MiB.
+		want := boot.MemoryMiB <= lo.ZramMemLimitMiB
+		on := s.Values["zram"] != "" && s.Values["zram"] != "0"
+		g("legacy", "zram", on == want, fmt.Sprintf("zram swap active=%v with %d MiB (limit %d MiB, expected active=%v)", on, boot.MemoryMiB, lo.ZramMemLimitMiB, want))
+	}
+	if a := s.Values["adaptive-effects"]; a != "" && boot.MemoryMiB > 0 && boot.MemoryMiB <= r.Legacy.Floor.ReducedRAMMiB && r.Legacy.Floor.ReducedRAMMiB > 0 {
+		g("legacy", "adaptive-effects", strings.HasPrefix(a, "reduced"), fmt.Sprintf("%d MiB is at or below %d MiB, effects must be reduced: %s", boot.MemoryMiB, r.Legacy.Floor.ReducedRAMMiB, a))
+	} else if a != "" {
 		g("legacy", "adaptive-effects", a != "not run yet", "per-user stamp: "+a)
 	} else {
 		nr("legacy", "adaptive-effects", "no live user")

@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Headless boot test (section 11, S29, S56). It boots a TEST COPY of the built ISO that differs
 # only by a check unit in the live layer and a serial console on the kernel command line; the
-# product ISO is not changed. Usage: 97-boot-test.sh build.json bios|uefi
+# product ISO is not changed. Usage: 97-boot-test.sh build.json bios|uefi [floor]
+# "floor" boots at the legacy hardware floor (legacy.floor_ram_mib, 2 vCPU) and writes its
+# reports with a "-floor" suffix (section 9: constrained QEMU machine under both firmwares).
 STAGE=boot-test
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 fw="${2:?bios or uefi}"
-STAGE="boot-${fw}"
+profile="${3:-full}"
+case "${profile}" in full) id="${fw}" ;; floor) id="${fw}-floor" ;; *) die "unknown boot profile ${profile}" ;; esac
+STAGE="boot-${id}"
 command -v qemu-system-x86_64 >/dev/null || { progress not-run "QEMU is not installed"; exit 0; }
 test_iso="${WORK}/boot-test.iso"
 if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ]; then
@@ -46,6 +50,7 @@ fi
 accel=tcg; cpu="${ISOBUILDER_BOOT_CPU:-qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16}"
 if [ -w /dev/kvm ]; then accel=kvm; cpu=host; fi
 mem="${ISOBUILDER_BOOT_MEM:-6144}"; smp="${ISOBUILDER_BOOT_SMP:-4}"
+if [ "${profile}" = floor ]; then mem=$(jget legacy.floor_ram_mib --required); smp=2; fi
 timeout="${ISOBUILDER_BOOT_TIMEOUT:-1500}"
 fwargs=()
 if [ "${fw}" = uefi ]; then
@@ -54,13 +59,13 @@ if [ "${fw}" = uefi ]; then
   [ -n "${code}" ] || { progress not-run "OVMF firmware is not installed"; exit 0; }
   vars_src="${code/CODE/VARS}"; [ -f "${vars_src}" ] || vars_src=""
   if [ -n "${vars_src}" ]; then
-    cp "${vars_src}" "${WORK}/ovmf-vars.fd"
-    fwargs=(-drive "if=pflash,format=raw,readonly=on,file=${code}" -drive "if=pflash,format=raw,file=${WORK}/ovmf-vars.fd")
+    cp "${vars_src}" "${WORK}/ovmf-vars-${id}.fd"
+    fwargs=(-drive "if=pflash,format=raw,readonly=on,file=${code}" -drive "if=pflash,format=raw,file=${WORK}/ovmf-vars-${id}.fd")
   else
     fwargs=(-bios "${code}")
   fi
 fi
-log="${REPORT}/serial-${fw}.log"; mon="${WORK}/qemu-${fw}.sock"; : > "${log}"; rm -f "${mon}"
+log="${REPORT}/serial-${id}.log"; mon="${WORK}/qemu-${id}.sock"; : > "${log}"; rm -f "${mon}"
 progress running "QEMU ${accel}, ${smp} vCPU, ${mem} MiB, timeout ${timeout}s"
 start=$(date +%s)
 qemu-system-x86_64 -machine q35,accel="${accel}" -cpu "${cpu}" -smp "${smp}" -m "${mem}" "${fwargs[@]}" \
@@ -75,7 +80,7 @@ while kill -0 "${qpid}" 2>/dev/null; do
 done
 secs=$(( $(date +%s) - start ))
 if [ -S "${mon}" ]; then
-  printf 'screendump %s\n' "${REPORT}/screen-${fw}.ppm" | python3 -I -c '
+  printf 'screendump %s\n' "${REPORT}/screen-${id}.ppm" | python3 -I -c '
 import socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.5); s.recv(4096)
 s.sendall(sys.stdin.read().encode()); time.sleep(3); s.sendall(b"quit\n"); time.sleep(1)' "${mon}" 2>/dev/null || true
@@ -83,6 +88,6 @@ fi
 kill "${qpid}" 2>/dev/null || true; wait "${qpid}" 2>/dev/null || true
 tr -d '\r' < "${log}" > "${log}.tmp" && mv "${log}.tmp" "${log}"
 printf '{"firmware":"%s","accel":"%s","cpu":"%s","memory_mib":%s,"seconds":%s,"result":"%s"}\n' \
-  "${fw}" "${accel}" "${cpu}" "${mem}" "${secs}" "${result}" > "${REPORT}/boot-${fw}.json"
-[ "${result}" = finished ] || die "no check output within ${timeout}s (see serial-${fw}.log)"
+  "${id}" "${accel}" "${cpu}" "${mem}" "${secs}" "${result}" > "${REPORT}/boot-${id}.json"
+[ "${result}" = finished ] || die "no check output within ${timeout}s (see serial-${id}.log)"
 progress passed "booted in ${secs}s (${accel})"
