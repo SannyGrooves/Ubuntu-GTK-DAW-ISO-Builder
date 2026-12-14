@@ -1,0 +1,253 @@
+/* ISO Builder marketing page, styled after the WhiteSur GTK theme on GNOME. */
+:root {
+  --accent: #0860f2;
+  --accent-soft: #e5f0ff;
+  --text: #2a2a2d;
+  --muted: #707075;
+  --window: #ffffff;
+  --sidebar: #ececee;
+  --headerbar: #f6f6f8;
+  --line: #dcdce0;
+  --panel: rgba(255, 255, 255, 0.72);
+  --shadow: 0 22px 70px rgba(20, 30, 60, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --red: #fd5f57;
+  --yellow: #fdbc2e;
+  --green: #27c840;
+  --code-bg: #1e1e22;
+  --code-text: #e8e8ec;
+  --wall-1: #6aa4f8;
+  --wall-2: #b7a4f3;
+  --wall-3: #f6b3c8;
+  --wall-4: #ffd9a8;
+  --radius-window: 12px;
+  --radius-control: 7px;
+  --sans: "Inter", "Cantarell", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --display: "Inter Display", "Inter", "Cantarell", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", "DejaVu Sans Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #3c84f7;
+    --accent-soft: #1f2c44;
+    --text: #f0f0f3;
+    --muted: #a3a3aa;
+    --window: #2a2a2e;
+    --sidebar: #232326;
+    --headerbar: #333337;
+    --line: #424248;
+    --panel: rgba(36, 36, 40, 0.72);
+    --shadow: 0 22px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --code-bg: #141417;
+    --wall-1: #1b2f63;
+    --wall-2: #3b2a6b;
+    --wall-3: #6b2f57;
+    --wall-4: #8a4b35;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 48px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+body {
+  margin: 0;
+  font: 16px/1.55 var(--sans);
+  color: var(--text);
+  background: var(--sidebar);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; border-radius: 4px; }
+img { max-width: 100%; display: block; }
+code, pre, kbd { font-family: var(--mono); font-size: 0.88em; }
+:not(pre) > code { background: color-mix(in srgb, var(--text) 8%, transparent); padding: 0.1em 0.35em; border-radius: 4px; }
+
+/* ---------- Top bar (GNOME Shell with WhiteSur) ---------- */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 20; height: 32px;
+  display: flex; align-items: center; gap: 22px; padding: 0 16px;
+  background: var(--panel); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  font-size: 13.5px;
+}
+.topbar .logo { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--text); }
+.topbar .logo img { width: 18px; height: 18px; }
+.topbar nav { display: flex; gap: 18px; }
+.topbar nav a { color: var(--text); }
+.topbar .clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text); }
+@media (max-width: 720px) { .topbar nav { display: none; } }
+
+/* ---------- Desktop wallpaper hero ---------- */
+.desktop {
+  position: relative; overflow: hidden; padding: 112px 24px 96px;
+  background:
+    radial-gradient(120% 90% at 15% 110%, var(--wall-4) 0 22%, transparent 48%),
+    radial-gradient(90% 80% at 95% 100%, var(--wall-3) 0 20%, transparent 55%),
+    radial-gradient(110% 100% at 60% -10%, var(--wall-2) 0 25%, transparent 60%),
+    var(--wall-1);
+}
+/* Rolling hills, drawn once, in the soft style of the WhiteSur wallpapers */
+.desktop::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none;
+  background:
+    radial-gradient(70% 120% at 20% 120%, color-mix(in srgb, var(--wall-1) 70%, #000 10%) 0 55%, transparent 56%),
+    radial-gradient(80% 110% at 85% 130%, color-mix(in srgb, var(--wall-2) 70%, #000 12%) 0 55%, transparent 56%);
+  opacity: 0.55;
+}
+.hero { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.hero h1 {
+  font: 800 clamp(2.4rem, 4.4vw, 3.7rem)/1.04 var(--display); letter-spacing: -0.028em; margin: 0 0 22px;
+  color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.18);
+}
+.hero p.lede { font-size: 1.2rem; line-height: 1.5; color: rgba(255, 255, 255, 0.92); margin: 0 0 30px; max-width: 34ch; }
+.hero .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .meta { margin-top: 22px; color: rgba(255, 255, 255, 0.85); font-size: 0.92rem; }
+@media (max-width: 920px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
+
+/* ---------- Buttons (WhiteSur suggested-action and flat) ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-control);
+  font: 600 15px/1.2 var(--sans); border: 1px solid transparent; cursor: pointer; text-decoration: none !important;
+}
+.btn.primary { background: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn.glass { background: rgba(20, 30, 70, 0.28); color: #fff; border-color: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); }
+.btn.glass:hover { background: rgba(255, 255, 255, 0.34); }
+.btn.flat { background: var(--headerbar); color: var(--text); border-color: var(--line); }
+
+/* ---------- Windows ---------- */
+.window { background: var(--window); border-radius: var(--radius-window); box-shadow: var(--shadow); overflow: hidden; }
+.titlebar {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; height: 40px; padding: 0 14px;
+  background: var(--headerbar); border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 600;
+}
+.titlebar .title { text-align: center; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.titlebar .spacer { width: 52px; }
+.lights { display: flex; gap: 8px; width: 52px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18); }
+.lights i:nth-child(1) { background: var(--red); }
+.lights i:nth-child(2) { background: var(--yellow); }
+.lights i:nth-child(3) { background: var(--green); }
+.hero .window img { width: 100%; height: auto; aspect-ratio: 1180 / 800; }
+
+/* ---------- Sections ---------- */
+main > section { padding: 96px 24px; }
+main > section:nth-of-type(even) { background: var(--window); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.section-head { max-width: 62ch; margin-bottom: 40px; }
+.section-head h2 { font: 750 clamp(1.9rem, 3.4vw, 2.6rem)/1.1 var(--display); letter-spacing: -0.025em; margin: 0 0 12px; }
+.section-head p { color: var(--muted); font-size: 1.08rem; margin: 0; }
+
+/* ---------- Wizard tour: a Files-style window with a step sidebar ---------- */
+.tour .side { background: var(--sidebar); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+.tour ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.tour li button {
+  display: inline-flex; gap: 5px; align-items: baseline; padding: 6px 11px; border: 0; border-radius: var(--radius-control);
+  background: none; color: var(--text); font: 13.5px/1.3 var(--sans); cursor: pointer; white-space: nowrap;
+}
+.tour li button span:first-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tour li button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.tour li button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.tour li button[aria-selected="true"] span:first-child { color: rgba(255, 255, 255, 0.8); }
+.tour .stage { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 28px; padding: 24px; align-items: start; }
+.tour .stage figure { margin: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.tour .stage img { width: 100%; height: auto; aspect-ratio: 1180 / 800; }
+.tour .stage aside { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 60px; }
+.tour .stage h3 { margin: 0; font: 700 1.35rem/1.25 var(--display); letter-spacing: -0.01em; }
+.tour .stage p { margin: 8px 0 0; color: var(--muted); }
+.tour .pager { display: flex; gap: 10px; }
+@media (max-width: 900px) {
+  .tour .stage { grid-template-columns: 1fr; padding: 14px; }
+  .tour ol { flex-wrap: nowrap; overflow-x: auto; }
+}
+
+/* ---------- What goes in the ISO: GNOME Settings boxed list ---------- */
+.boxed { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-window); background: var(--window); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+main > section:nth-of-type(even) .boxed { background: var(--sidebar); }
+.boxed li { display: grid; grid-template-columns: 44px minmax(0, 15rem) 1fr; gap: 18px; align-items: center; padding: 18px 22px; }
+.boxed li + li { border-top: 1px solid var(--line); }
+.boxed .ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-size: 22px; }
+.boxed h3 { margin: 0; font: 650 1.05rem/1.3 var(--sans); }
+.boxed p { margin: 0; color: var(--muted); }
+@media (max-width: 720px) { .boxed li { grid-template-columns: 44px 1fr; } .boxed li p { grid-column: 2; } }
+
+/* ---------- Install: terminal windows ---------- */
+.install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+@media (max-width: 920px) { .install { grid-template-columns: minmax(0, 1fr); } }
+.install .window { display: flex; flex-direction: column; align-self: start; }
+.steps-list { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps-list > li { counter-increment: s; position: relative; padding: 0 0 22px 46px; }
+.steps-list > li::before {
+  content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+}
+.steps-list h3 { margin: 2px 0 6px; font: 650 1.05rem/1.3 var(--sans); }
+.steps-list p { margin: 0 0 8px; color: var(--muted); }
+pre.term { margin: 0; padding: 14px 16px; background: var(--code-bg); color: var(--code-text); border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+pre.term .p { color: #7fb3ff; user-select: none; }
+pre.term .c { color: #8a8a93; }
+.term-window pre.term { border-radius: 0; flex: 1; }
+.term-window .titlebar { background: #2c2c30; color: #e8e8ec; border-bottom-color: #3a3a3f; }
+.term-window .titlebar .title { color: #e8e8ec; }
+
+/* ---------- README: a text editor window ---------- */
+.readme .doc { padding: 34px clamp(20px, 5vw, 56px) 40px; max-width: 900px; margin: 0 auto; }
+.readme .doc h3 { font: 750 1.6rem/1.2 var(--display); margin: 0 0 10px; letter-spacing: -0.02em; }
+.readme .doc h4 { font: 700 1.12rem/1.3 var(--sans); margin: 30px 0 8px; }
+.readme .doc p, .readme .doc li { max-width: 75ch; }
+.readme .doc table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin: 8px 0; }
+.readme .doc th, .readme .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.readme .doc td:first-child code { white-space: nowrap; }
+.readme .doc th { color: var(--muted); font-weight: 600; }
+.readme .scroll { max-height: 720px; overflow-y: auto; }
+
+/* ---------- Schematic tree ---------- */
+.schematic .toolbar { display: flex; gap: 8px; align-items: center; }
+.schematic .toolbar button {
+  width: 30px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--window); color: var(--text);
+  font: 600 15px/1 var(--sans); cursor: pointer;
+}
+.schematic .toolbar output { min-width: 3.5em; text-align: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.schematic .canvas { height: 640px; overflow: auto; background: var(--window); cursor: grab; }
+.schematic .canvas:active { cursor: grabbing; }
+.schematic .canvas img { max-width: none; transform-origin: 0 0; }
+@media (prefers-color-scheme: dark) { .schematic .canvas { background: #f4f4f6; } }
+.schematic .legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; color: var(--muted); font-size: 0.95rem; }
+.schematic .legend b { color: var(--text); }
+
+/* ---------- Dock ---------- */
+.dock-wrap { position: sticky; bottom: 14px; z-index: 15; display: flex; justify-content: center; pointer-events: none; margin-top: -78px; }
+.dock {
+  pointer-events: auto; display: flex; gap: 6px; padding: 7px; border-radius: 18px;
+  background: var(--panel); backdrop-filter: blur(24px) saturate(1.7); -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22), 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.dock a {
+  position: relative; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  font-size: 23px; text-decoration: none !important; transition: transform 0.16s ease;
+}
+.dock a:hover, .dock a:focus-visible { transform: translateY(-6px) scale(1.12); }
+.dock a .tip {
+  position: absolute; bottom: 64px; left: 50%; translate: -50% 0; white-space: nowrap; padding: 4px 9px; border-radius: 6px;
+  background: var(--panel); backdrop-filter: blur(16px); color: var(--text); font-size: 12.5px; opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.dock a:hover .tip, .dock a:focus-visible .tip { opacity: 1; }
+.dock .sep { width: 1px; margin: 6px 3px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+@media (max-width: 560px) { .dock a { width: 40px; height: 40px; font-size: 19px; } }
+
+/* App-icon tiles, also used in the boxed list */
+.t-blue { background: linear-gradient(180deg, #4b95ff, #0860f2); }
+.t-purple { background: linear-gradient(180deg, #b48cff, #7a4ee8); }
+.t-orange { background: linear-gradient(180deg, #ffb340, #ff8a00); }
+.t-green { background: linear-gradient(180deg, #4cd964, #1fa83a); }
+.t-red { background: linear-gradient(180deg, #ff7a70, #e5372c); }
+.t-grey { background: linear-gradient(180deg, #8e8e96, #5c5c63); }
+.t-teal { background: linear-gradient(180deg, #5ad1e6, #1a9db5); }
+
+footer { padding: 40px 24px 120px; text-align: center; color: var(--muted); font-size: 0.92rem; background: var(--sidebar); }
+footer p { margin: 4px 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

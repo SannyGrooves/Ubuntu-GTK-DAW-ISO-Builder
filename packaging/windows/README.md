@@ -1,0 +1,108 @@
+# ISO Builder for Windows
+
+ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS** (tier 2) ISO into your own
+bootable ISO with the **WhiteSur** look with a translucent top bar and dock, a **low-latency audio** setup, **legacy-hardware** support and,
+optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows; the build itself runs inside WSL2.
+
+![The ISO Builder wizard](screenshots/00-start-light.png)
+
+## What is in this package
+
+| File | What it is |
+|---|---|
+| `isobuilder.exe` | The desktop wizard (10 steps, from stock ISO to verified ISO) |
+| `isobuilder-cli.exe` | The same engine without a window: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
+| `Build-Iso.ps1` | PowerShell wrapper over the CLI: preflight, generate, check, build in one go |
+| `screenshots/` | One picture per wizard step, light and dark (`NN-step-light.png`, `NN-step-dark.png`) |
+| `LICENCES.md` | Licences of the components that end up in your ISO |
+| `SHA256SUMS.txt` | Checksums of the programs above |
+
+## What you need
+
+- **Windows 11 x64** (Windows 10 22H2 works too) with **WSL2** and an Ubuntu distro.
+- The **Microsoft Edge WebView2 Runtime**. It ships with Windows 11; on Windows 10 install it from Microsoft if the
+  window stays blank.
+- About **40 GB free** on the WSL disk and **8 GB RAM**.
+- A stock Ubuntu Desktop ISO plus its `SHA256SUMS` and `SHA256SUMS.gpg` from releases.ubuntu.com, in one folder.
+
+## Install
+
+1. **Install WSL2 and Ubuntu** (PowerShell as Administrator, then restart when asked):
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. **Install the build tools inside Ubuntu** (open "Ubuntu 24.04" from the Start menu):
+
+   ```bash
+   sudo apt update
+   sudo apt install -y xorriso squashfs-tools python3 python3-yaml gpgv curl git sassc \
+     libglib2.0-dev-bin libxml2-utils util-linux qemu-system-x86 ovmf
+   ```
+
+3. **Unzip this package** to a normal folder such as `C:\Tools\ISO Builder`. Keep it out of OneDrive-synced folders.
+
+4. **Check the download** (optional, PowerShell in that folder):
+
+   ```powershell
+   Get-FileHash .\isobuilder.exe -Algorithm SHA256
+   ```
+
+   Compare the hash with the line in `SHA256SUMS.txt`.
+
+5. **Start `isobuilder.exe`.** The program is not code-signed yet, so Windows SmartScreen may say "Windows protected
+   your PC". Choose **More info**, then **Run anyway**.
+
+6. Click **Check build environment**. Everything should say `pass`; anything missing comes with the command that
+   installs it.
+
+## Build your ISO with the wizard
+
+| Step | What happens |
+|---|---|
+| 1. Project and source ISO | Pick the ISO, a project folder, the OS name and id. The ISO is checked against Ubuntu's signed checksums first. |
+| 2. Sources | The three official Ubuntu lines are shown and locked. |
+| 3. Official Ubuntu apps | Search the Ubuntu archive and add apps to the Selected apps box. |
+| 4. GitHub apps | Search GitHub; each pick is pinned to a commit. |
+| 5. Included and options | Theme and legacy support are always on; audio and Wine are on by default. |
+| 6. Customize | WhiteSur colour, accent, dock; PipeWire quantum and sample rate; zram; Wine branch; removals. |
+| 7. Review | Compatibility check. Errors block the next step; most have an **Apply fix** button. |
+| 8. Confirm recipe | Read the recipe and every generated file, tick **I have checked this recipe**, write it. |
+| 9. Build | Live stages and log, **Cancel** any time; building again resumes where it stopped. |
+| 10. Result | ISO path, SHA-256 and every check as passed, failed or not run, with the reason. |
+
+## Build from PowerShell instead
+
+```powershell
+# New project from a stock ISO
+.\Build-Iso.ps1 -Project C:\Projects\studio -New -Iso D:\isos\ubuntu-24.04.5-desktop-amd64.iso -Name "Studio Desk" -Id studio-desk
+
+# Show the recipe, write it, check it and build
+.\Build-Iso.ps1 -Project C:\Projects\studio -Confirm
+```
+
+Or call the CLI directly: `.\isobuilder-cli.exe build --project C:\Projects\studio`. By default `build` boots the new
+ISO four times in QEMU (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor
+pair and `--boot-test=false` skips all boots.
+
+## Troubleshooting
+
+- **The WSL distro will not start:** `wsl --shutdown`, open it again; then `wsl --update` and restart Windows.
+- **A build stopped:** the message names the stage, the error code and what to do. Fix it and build again.
+- **Leftover mounts:** the next build unmounts them first; if that fails, run `wsl --shutdown`.
+- **GitHub search rate limit:** wait until the time shown, or save a personal access token (kept in the Windows
+  Credential Manager only).
+- **Need help:** **Copy diagnostics bundle** in the wizard (or `isobuilder-cli diag`) writes a zip with secrets,
+  e-mail addresses and user names masked.
+
+## Uninstall
+
+Delete the folder. Projects stay where you created them; the build work tree lives in WSL and goes away with
+`wsl --unregister <distro>` if you no longer need that distro.
+
+## Sharing your ISO
+
+If you plan to share the ISO, read the redistribution notice in the recipe: Ubuntu's trademark policy applies to
+remixes, and some components (WhiteSur, Blur my Shell) carry their own licences, listed in `LICENCES.md` and inside
+the image.

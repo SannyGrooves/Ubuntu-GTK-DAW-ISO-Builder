@@ -111,7 +111,8 @@ async function go(page) {
 
 function renderSteps() {
   const nav = document.getElementById("steps");
-  nav.replaceChildren(
+  // replaceChildren turns null into the text "null", so drop the absent items first.
+  nav.replaceChildren(...[
     el("h1", {}, "ISO Builder"),
     el("ol", {}, pages.map((p) =>
       el("li", {}, el("button", {
@@ -122,7 +123,7 @@ function renderSteps() {
       }, `${p.n}. ${p.title}`)))),
     state.project ? el("p", { class: "muted small" }, `Project: ${state.dir}`) : null,
     state.project ? el("button", { type: "button", class: "link", onclick: copyDiagnostics }, "Copy diagnostics bundle") : null,
-  );
+  ].filter(Boolean));
 }
 
 async function copyDiagnostics() {
