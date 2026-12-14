@@ -12,3 +12,6 @@ spike-report.txt
 /isos/
 *.iso
 *.squashfs
+# UI test dependencies (npm install in frontend/test)
+/frontend/test/node_modules/
+/frontend/test/package-lock.json
