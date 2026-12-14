@@ -23,7 +23,7 @@ Turn the Phase 0 spike into product engine scripts that remaster a stock Ubuntu 
 - Language layers are dropped (C1-1); the installer then offers no language-pack download from the ISO.
 
 ## Open items
-- 26.04 product build not run in this session (the spike covered its layout).
+- 26.04.1 product build run (build 5): ISO built, both firmwares boot. Layout differences D-021 and D-022 were found and fixed on the way.
 
 ## Test evidence
 - Product build 3 of `ubuntu-24.04.5.1-desktop-amd64.iso` (2026-12-13): every stage passed, `95-verify.sh` 12 structure checks passed. See `docs/test-report.md`.

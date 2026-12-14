@@ -8,7 +8,7 @@ STAGE=extract
 if mountpoint -q "${ROOT}/proc" 2>/dev/null || grep -q " ${ROOT}/" /proc/mounts; then
   die "binds are still mounted under ${ROOT}; run 59-chroot-down.sh first"
 fi
-rm -rf "${ISO_TREE}" "${ROOT}" "${LIVE}" "${WORK}/layers/standard" "${WORK}/layers/minimal.squashfs" "${WORK}/layers/minimal.standard.squashfs"
+rm -rf "${ISO_TREE}" "${ROOT}" "${LIVE}" "${WORK}/layers/standard" "${WORK}/layers/minimal.standard.squashfs"
 mkdir -p "${ISO_TREE}" "${WORK}/layers"
 strip_quotes() { sed "s/^'//; s/'$//"; }
 xorriso -indev "${ISO}" -find / -type d 2>/dev/null | strip_quotes > "${WORK}/iso-dirs.txt"
@@ -21,7 +21,9 @@ progress running "ISO tree"
 xorriso -osirrox on -indev "${ISO}" "${args[@]}" 2>/dev/null || die "xorriso extract failed"
 chmod -R u+w "${ISO_TREE}"
 for layer in minimal minimal.standard minimal.standard.live; do
-  if [ "${layer}" = minimal.standard.live ] && [ -s "${WORK}/layers/${layer}.squashfs" ]; then continue; fi  # kept by 00-analyze
+  # 00-analyze.sh keeps the layers it read the kernel config from; reuse them if complete.
+  if [ "${layer}" != minimal.standard ] && [ -s "${WORK}/layers/${layer}.squashfs" ] \
+     && unsquashfs -s "${WORK}/layers/${layer}.squashfs" >/dev/null 2>&1; then continue; fi
   progress running "extract ${layer}.squashfs"
   xorriso -osirrox on -indev "${ISO}" -extract "/casper/${layer}.squashfs" "${WORK}/layers/${layer}.squashfs" 2>/dev/null \
     || die "missing layer ${layer}.squashfs"

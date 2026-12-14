@@ -162,6 +162,58 @@ Created with `isobuilder-cli new`, recipe written with `generate --confirm`.
 Also observed: `gnome-extensions list --enabled` for the live user shows four extensions; Blur my Shell is switched off
 by the adaptive-effects script (no GPU), and the desktop-icons extension (`ding`) is not loaded in the live session.
 
+## Build 4: lean build with floor boots, Ubuntu 24.04.5.1 — 2026-12-14
+
+**Project:** `studio`, legacy `lean` on (D-019), Wine off (D-014), `qjackctl` and one shell step. Same container (4 vCPUs, no KVM).
+
+**Output:** 5,709,985,792 bytes (build 3: 6,212,712,448), SHA-256
+`c4b921288025255e58b22674efd5f0e932e03caf7a755a365db48a28ff45d814`. Extracted root 4.5 GB, live layer 1.8 GB.
+Extract 90 s, squash about 2.6 min, ISO 35 s.
+
+| Boot | Machine | Result | Time |
+|---|---|---|---|
+| BIOS | 6144 MiB, 4 vCPU | live desktop | 562 s |
+| UEFI | 6144 MiB, 4 vCPU | live desktop | 571 s |
+| BIOS floor | 4096 MiB, 2 vCPU | live desktop | 791 s |
+| UEFI floor, first run | 4096 MiB, 2 vCPU | **failed** `one-dock`: "Failed to connect to GNOME Shell" | 780 s |
+| UEFI floor, rerun | 4096 MiB, 2 vCPU | live desktop, 4 extensions listed | 801 s |
+
+The first UEFI floor failure was the check itself: it asked GNOME Shell for its extensions before the Shell answered on
+2 vCPUs (`docs/evidence/build4/serial-uefi-floor-first.log`). `boot-check.sh` now retries for up to 5 minutes while the
+answer is "Failed to connect". Only that boot was run again.
+
+**Verification (`docs/evidence/build4/verify.json`): 112 passed, 0 failed, 13 not run.** At the floor zram is active,
+swappiness is 100 and adaptive effects report "reduced: RAM below 4096 MiB, no GPU render node"; rtcqs warns that
+swappiness 100 is high, which is expected with zram (D-010). Not run: governor, PipeWire quantum and latency on each of the
+4 boots (reasons as in build 3), and the install test (U14).
+
+Observed, not judged: the UEFI floor screenshot (`docs/evidence/build4-uefi-floor-live.png`) shows the installer window in
+a light style and an "Unable to lock" notice; build 3 showed it dark.
+
+## Build 5: Ubuntu 26.04.1 — 2026-12-14
+
+**Source:** `ubuntu-26.04.1-desktop-amd64.iso`, `sha256sum -c` against `SHA256SUMS` OK, signature passed.
+**Project:** `studio26`, defaults plus `qjackctl`; Wine and yabridge off (D-014). Floor boots skipped (`--floor-boot=false`)
+to save time; they were run on build 4.
+
+| Run | Result | Cause | Fix |
+|---|---|---|---|
+| `new` | empty GNOME Shell version and kernel config | 26.04 layout (D-021) | read both layers and both manifest styles |
+| 1 | failed at `chroot-up` | the root's `cdrom.sources` (`file:///cdrom`) breaks `apt-get update` | park it during the build (D-022) |
+| 2 | **ISO built**; BIOS and UEFI reached the live desktop | — | — |
+
+Analysis: Ubuntu 26.04 (resolute), GNOME Shell 50 (50.1 in the boot), kernel with dynamic preemption, `install-sources.yaml`
+in dict form (kept, "one source, dict form kept"). There is no WhiteSur Shell theme for Shell 50, so the Shell keeps
+Ubuntu's own theme (finding `CMP-THM-SHELL-NATIVE`); GTK, icons and cursors are WhiteSur.
+
+**Output:** `studio26-2026.12.14-amd64.iso`, 6,390,632,448 bytes, SHA-256
+`9ddf213260157438637cb6379ba627ba5cfc898f807b7dc3d6609e30a3d546d7`. Extracted root 8.0 GB, live layer 854 MB.
+Extract to ISO about 7 min (squash 3.6 min); boots BIOS 670 s, UEFI 690 s (6144 MiB, 4 vCPU, TCG).
+
+**Verification (`docs/evidence/build5-26.04/verify.json`): 60 passed, 0 failed, 7 not run** (exit code 22, "a check could
+not run"). The same checks as build 3 are not run, for the same reasons. Screenshots: `docs/evidence/build5-26.04-bios-live.png`,
+`build5-26.04-uefi-live.png` (the "Welcome to Ubuntu" installer over the desktop; the dock is not visible behind it).
+
 ### Other test runs
 
 - `go test ./...`: 30 packages pass on Linux (Go 1.27.5). `GOOS=windows go vet` of `internal/` and `cmd/` and a

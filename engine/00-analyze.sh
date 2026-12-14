@@ -17,14 +17,20 @@ for m in minimal.manifest minimal.standard.manifest minimal.standard.live.manife
   if grep -qx "'/casper/${m}'" "${peek}/files.txt"; then args+=(-extract "/casper/${m}" "${peek}/casper/${m}"); fi
 done
 xorriso -osirrox on -indev "${ISO}" "${args[@]}" 2>/dev/null || die "cannot extract the ISO's small files"
-# The kernel and its config live only in the live layer (U4); read the config for
-# CONFIG_PREEMPT_DYNAMIC (preempt=full) without unpacking the whole layer.
+# The kernel config is in the live layer on 24.04 (U4) and in the minimal layer on 26.04; read
+# it for CONFIG_PREEMPT_DYNAMIC (preempt=full). The layers fetched here are kept for 10-extract.sh.
 mkdir -p "${WORK}/layers"
-progress running "kernel config from the live layer"
-xorriso -osirrox on -indev "${ISO}" -extract /casper/minimal.standard.live.squashfs "${WORK}/layers/minimal.standard.live.squashfs" 2>/dev/null \
-  || die "cannot extract the live layer"
-cfg=$(unsquashfs -l "${WORK}/layers/minimal.standard.live.squashfs" 2>/dev/null | sed -n 's|^squashfs-root/\(boot/config-.*\)$|\1|p' | head -1)
-if [ -n "${cfg}" ]; then unsquashfs -cat "${WORK}/layers/minimal.standard.live.squashfs" "${cfg}" > "${peek}/kernel-config" 2>/dev/null || true; fi
+: > "${peek}/kernel-config"
+for layer in minimal.standard.live minimal; do
+  progress running "kernel config from the ${layer} layer"
+  xorriso -osirrox on -indev "${ISO}" -extract "/casper/${layer}.squashfs" "${WORK}/layers/${layer}.squashfs" 2>/dev/null \
+    || die "cannot extract the ${layer} layer"
+  cfg=$(unsquashfs -l "${WORK}/layers/${layer}.squashfs" 2>/dev/null | sed -n 's|^squashfs-root/\(boot/config-.*\)$|\1|p' | head -1)
+  if [ -n "${cfg}" ]; then
+    unsquashfs -cat "${WORK}/layers/${layer}.squashfs" "${cfg}" > "${peek}/kernel-config" 2>/dev/null || true
+    break
+  fi
+done
 python3 -I "${ENGINE_DIR}/lib/analyze.py" iso "${peek}" "${REPORT}" > "${REPORT}/analysis.json"
 release=$(python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" release)
 shell=$(python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" gnome_shell_major)

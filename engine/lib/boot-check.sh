@@ -33,7 +33,13 @@ if [ -n "${live}" ]; then
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
   if [ -S "/run/user/${uid}/bus" ]; then
-    c user-enabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')"
+    # On a slow machine (2 vCPU without KVM) GNOME Shell may not answer on the bus yet when the
+    # session starts; wait up to 5 minutes before asking for the extension list.
+    for _ in $(seq 1 30); do
+      exts=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')
+      case "${exts}" in *"Failed to connect"*) sleep 10 ;; *) break ;; esac
+    done
+    c user-enabled-extensions "${exts}"
     c user-extension-errors "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1 | grep -ci 'error' )"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"

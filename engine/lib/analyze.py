@@ -21,6 +21,10 @@ def read(path, default=""):
 def manifest(text):
     out = {}
     for line in text.splitlines():
+        # 26.04 manifests are unified diffs ("+name<TAB>version"); skip headers and removals.
+        if line.startswith(("---", "+++", "-", "@@")):
+            continue
+        line = line[1:] if line.startswith("+") else line
         parts = line.split()
         if len(parts) >= 2:
             out[parts[0].split(":")[0]] = parts[1]

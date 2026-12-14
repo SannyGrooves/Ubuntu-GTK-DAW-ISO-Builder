@@ -19,6 +19,9 @@ if [ -e "${ROOT}/etc/resolv.conf.isobuilder" ] || [ -L "${ROOT}/etc/resolv.conf.
   rm -f "${ROOT}/etc/resolv.conf"
   mv "${ROOT}/etc/resolv.conf.isobuilder" "${ROOT}/etc/resolv.conf"
 fi
+for f in "${ROOT}"/etc/apt/sources.list.d/*.isobuilder-parked; do
+  if [ -f "${f}" ]; then mv "${f}" "${f%.isobuilder-parked}"; fi
+done
 rm -rf "${ROOT}/tmp/isobuilder" "${ROOT}/root/.cache"
 if [ "${ISOBUILDER_FINAL:-1}" = 1 ] && [ -d "${ROOT}/var/lib/apt/lists" ]; then
   rm -rf "${ROOT}/var/cache/apt/archives/"*.deb "${ROOT}/var/lib/apt/lists/"*
