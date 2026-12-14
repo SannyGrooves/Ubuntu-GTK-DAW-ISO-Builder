@@ -13,6 +13,7 @@ import (
 	"isobuilder/internal/audio"
 	"isobuilder/internal/legacy"
 	"isobuilder/internal/theme"
+	"isobuilder/internal/updates"
 	"isobuilder/internal/wine"
 )
 
@@ -75,36 +76,37 @@ type ShellStep struct {
 
 // Project is everything the wizard collects.
 type Project struct {
-	Schema         int            `json:"schema"`
-	Name           string         `json:"name"`
-	ID             string         `json:"id"`
-	Version        string         `json:"version"`
-	ISOLabel       string         `json:"isoLabel"`
-	OutputDir      string         `json:"outputDir"`
-	WorkDir        string         `json:"workDir"` // Linux path inside the build environment
-	Source         Source         `json:"source"`
-	CustomSources  []AptSource    `json:"customSources"`
-	UbuntuApps     []UbuntuApp    `json:"ubuntuApps"`
-	GitHubApps     []GitHubApp    `json:"githubApps"`
-	Theme          theme.Options  `json:"theme"`
-	Audio          audio.Options  `json:"audio"`
-	Legacy         legacy.Options `json:"legacy"`
-	Wine           wine.Options   `json:"wine"`
-	PenguinsEggs   bool           `json:"penguinsEggs"`
-	RemoveSnaps    []string       `json:"removeSnaps"`
-	RemovePackages []string       `json:"removePackages"`
-	ExtraFiles     []ExtraFile    `json:"extraFiles"`
-	ShellSteps     []ShellStep    `json:"shellSteps"`
-	Redistribute   bool           `json:"redistribute"` // the user plans to share the ISO (S41 notice shown)
-	Page           int            `json:"page"`         // last wizard page, for resume
-	Updated        time.Time      `json:"updated"`
+	Schema         int             `json:"schema"`
+	Name           string          `json:"name"`
+	ID             string          `json:"id"`
+	Version        string          `json:"version"`
+	ISOLabel       string          `json:"isoLabel"`
+	OutputDir      string          `json:"outputDir"`
+	WorkDir        string          `json:"workDir"` // Linux path inside the build environment
+	Source         Source          `json:"source"`
+	CustomSources  []AptSource     `json:"customSources"`
+	UbuntuApps     []UbuntuApp     `json:"ubuntuApps"`
+	GitHubApps     []GitHubApp     `json:"githubApps"`
+	Theme          theme.Options   `json:"theme"`
+	Audio          audio.Options   `json:"audio"`
+	Legacy         legacy.Options  `json:"legacy"`
+	Wine           wine.Options    `json:"wine"`
+	Updates        updates.Options `json:"updates"`
+	PenguinsEggs   bool            `json:"penguinsEggs"`
+	RemoveSnaps    []string        `json:"removeSnaps"`
+	RemovePackages []string        `json:"removePackages"`
+	ExtraFiles     []ExtraFile     `json:"extraFiles"`
+	ShellSteps     []ShellStep     `json:"shellSteps"`
+	Redistribute   bool            `json:"redistribute"` // the user plans to share the ISO (S41 notice shown)
+	Page           int             `json:"page"`         // last wizard page, for resume
+	Updated        time.Time       `json:"updated"`
 }
 
 // New returns a project with the section 2 defaults for a release.
 func New(name, id, release string, now time.Time) Project {
 	return Project{Schema: Schema, Name: name, ID: id, Version: now.Format("2006.01.02"),
 		Source: Source{Release: release}, Theme: theme.DefaultOptions(), Audio: audio.Defaults(),
-		Legacy: legacy.Defaults(), Wine: wine.Defaults(release), Page: 1}
+		Legacy: legacy.Defaults(), Wine: wine.Defaults(release), Updates: updates.Defaults(), Page: 1}
 }
 
 // Save writes the project atomically (temp file, rename) and keeps the previous file as .bak.
@@ -121,7 +123,8 @@ func Save(dir string, p Project, now time.Time) error {
 
 // Load reads a project file.
 func Load(dir string) (Project, error) {
-	var p Project
+	// Options added after a project was saved take their defaults; saved values still win.
+	p := Project{Theme: theme.DefaultOptions(), Updates: updates.Defaults()}
 	b, err := os.ReadFile(filepath.Join(dir, FileName))
 	if err != nil {
 		return p, err

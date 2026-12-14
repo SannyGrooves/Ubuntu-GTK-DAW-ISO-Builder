@@ -286,6 +286,13 @@ All of these are recorded in `docs/phases/v2-u1-safe-runs.md`. WSL2 behaviour (V
 
 ## Environment notes (this session)
 
+### D-024 WhiteSur add-ons and automatic updates off (2026-12-14)
+Owner's request: add the add-ons from `docs/whitesur-addons-report.md` and turn Ubuntu's automatic updates off by default, with a wizard switch.
+- **Updates (UPD-01)**: on by default, page 5 checkbox "Disable automatic Ubuntu updates" with the note "recommended for WhiteSur & Audio Workstations". It writes `/etc/apt/apt.conf.d/99<os-id>-no-auto-updates` (all `APT::Periodic` values 0, after Ubuntu's `20auto-upgrades`), hides the update notifier for new users through `/etc/skel/.config/autostart`, and holds snap refreshes with a boot unit (`snap refresh --hold`). Manual updates still work. Packages are **not** held, so security fixes install whenever the user updates.
+- **26.04 Shell theme and Blur my Shell on**: the pinned WhiteSur commit builds `gnome-shell.css` for Shell 50 (checked 2026-12-14 by running its `install.sh` with the Shell shim at 50; it uses its 48 styles plus the "Gnome50 compat" fixes). `native_shell_majors` now lists 49 and 50, and the 26.04 blur gate is removed. **Not yet booted on 26.04.**
+- **Archive add-ons**: `fonts-inter` (universe: 4.0 noble, 4.1 resolute; family "Inter") with `font-name`, `document-font-name`, `font-antialiasing='grayscale'`, `font-hinting='slight'`; `gnome-sushi` (universe; 46.0 noble, 50.0 in resolute-updates). `accent-color` is written only for Shell 47+ (GNOME's enum; grey maps to slate). The override was compiled with `--strict` against `gsettings-desktop-schemas` 46.0 and 50.0.
+- **Pinned extensions** (git commit pins, copied like Blur my Shell, schemas compiled): Compiz alike magic lamp effect `69f0a5a` (Shell 45–51), Logo Menu v24.6 `e2a2034` (46–50, default icon `start-here-symbolic`, no vendor logos in its icon set), Search Light `591cadb` (gnome-47 branch, 45–47) and `4e93e0e` (main, 48–50), shortcut Ctrl+Space. The adaptive-effects script also turns the magic lamp off on weak machines.
+- **Deferred**: Rounded Window Corners Reborn needs a TypeScript build and its only tagged release lists Shell 46–48; GDM theme, Firefox theme, GRUB/Plymouth, wallpaper art stay as in the report.
 ### E-003 Cloud Linux session (2026-12-13)
 - Phase 0 ran in a cloud Linux container (Ubuntu 24.04, root, 4 vCPUs, 15 GiB, 61 GB free, **no KVM**), not on the owner's Windows machine. E-001 still blocks the WSL2 run.
 - Network allowlist: `releases.ubuntu.com`, `archive.ubuntu.com`, GitHub, PyPI and proxy.golang.org reachable; **`dl.winehq.org` and `ubuntu.com` blocked**, so WineHQ (U11) and the IP policy (U13) were not re-read.

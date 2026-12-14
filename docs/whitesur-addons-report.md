@@ -25,7 +25,32 @@ first-login hook, one to two days. **L** = touches system resources or the boot 
 >    vendor's artwork or names, Ubuntu Dock kept, adaptive effects on weak GPUs), a recommendation (add / opt-in / skip) and an
 >    effort estimate. Do not implement anything and do not change builder code.
 
-## 2. What the builder ships today
+## 1b. Implementation status (2026-12-14, D-024)
+
+Second prompt, as optimized and carried out:
+
+> Implement the report's recommended add-ons in the builder (items 1–10; item 8, rounded corners, only if it can be
+> pinned without a build step), each a page 6 option that is on by default and pinned per rule 4. Add a page 5
+> checkbox "Disable automatic Ubuntu updates", on by default, with the note "recommended for WhiteSur & Audio
+> Workstations", that stops unattended apt upgrades, the update notifier and automatic snap refreshes without blocking
+> manual updates. Update tests, golden recipes, `features.md` and `docs/decisions.md`.
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Shell theme on 26.04 | done: pinned `install.sh` builds Shell 50; 49 and 50 added (THM-18) |
+| 2 | Blur my Shell on 26.04 | done: release gate removed (THM-07) |
+| 3–4 | Inter + font rendering | done, option "Inter interface font and smooth text" (THM-19) |
+| 5 | accent-color | done, automatic on Shell 47+ (THM-20) |
+| 6 | GNOME Sushi | done, option "Space bar file preview" (THM-21) |
+| 7 | Magic lamp | done, pinned commit, option (THM-22) |
+| 8 | Rounded corners | deferred: needs a TypeScript build, tagged release covers 46–48 only (THM-25) |
+| 9 | Logo Menu | done, pinned v24.6 for Shell 46–50, option (THM-23) |
+| 10 | Search launcher | done with Search Light (GPL-3.0), per-Shell commits, Ctrl+Space, option (THM-24) |
+| — | Automatic updates off | done, page 5 switch (UPD-01) |
+
+None of this has been booted yet; every row is "done, unverified" in `features.md` until a booted 24.04 and 26.04 check.
+
+## 2. What the builder ships today (before the add-ons)
 
 | Area | State on `main` | Feature |
 |---|---|---|

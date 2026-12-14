@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -30,6 +31,10 @@ type Component struct {
 	UUID              string   `json:"uuid,omitempty"`
 	ShellVersions     []string `json:"shell_versions,omitempty"`
 	NativeShellMajors []string `json:"native_shell_majors,omitempty"`
+	// Option names the Options field that turns a GNOME Shell extension pin on ("magicLamp",
+	// "logoMenu", "searchLauncher"). Several pins may share an option and a UUID: Resolve picks
+	// the one whose shell_versions list the image's Shell.
+	Option string `json:"option,omitempty"`
 }
 
 // Pins is the versioned pins file.
@@ -128,13 +133,25 @@ type Options struct {
 	DockPosition    string `yaml:"dock_position" json:"dockPosition"`
 	DockIconSize    int    `yaml:"dock_icon_size" json:"dockIconSize"`
 	DockIntellihide bool   `yaml:"dock_intellihide" json:"dockIntellihide"`
+	// Add-ons (docs/whitesur-addons-report.md). InterFont installs Inter from the Ubuntu archive,
+	// makes it the interface font and sets greyscale antialiasing with slight hinting.
+	InterFont bool `yaml:"inter_font" json:"interFont"`
+	// FilePreview installs GNOME Sushi: the space bar previews a file in Files.
+	FilePreview bool `yaml:"file_preview" json:"filePreview"`
+	// MagicLamp: the "magic lamp" minimise animation into the dock (pinned extension).
+	MagicLamp bool `yaml:"magic_lamp" json:"magicLamp"`
+	// LogoMenu: a system menu at the left of the top bar (pinned extension, neutral icon).
+	LogoMenu bool `yaml:"logo_menu" json:"logoMenu"`
+	// SearchLauncher: a centred search pop-up on Ctrl+Space (pinned extension).
+	SearchLauncher bool `yaml:"search_launcher" json:"searchLauncher"`
 }
 
 // DefaultOptions are the section 2 defaults: Dark, default accent, normal opacity.
 func DefaultOptions() Options {
 	return Options{Color: "dark", Accent: "default", Opacity: "normal", Scheme: "standard",
 		NautilusStyle: "stable", ActivitiesIcon: "simple", Libadwaita: true, Blur: true,
-		DockPosition: "BOTTOM", DockIconSize: 48, DockIntellihide: true}
+		DockPosition: "BOTTOM", DockIconSize: 48, DockIntellihide: true,
+		InterFont: true, FilePreview: true, MagicLamp: true, LogoMenu: true, SearchLauncher: true}
 }
 
 func oneOf(field, v string, allowed []string) error {
@@ -219,17 +236,40 @@ type Finding struct {
 	Fixes    []string `json:"fixes,omitempty"`
 }
 
+// optionOn reports whether the add-on option named by a pin is chosen.
+func (o Options) optionOn(name string) bool {
+	switch name {
+	case "magicLamp":
+		return o.MagicLamp
+	case "logoMenu":
+		return o.LogoMenu
+	case "searchLauncher":
+		return o.SearchLauncher
+	}
+	return false
+}
+
+// Extension is a pinned GNOME Shell extension chosen for the image.
+type Extension struct {
+	ID   string `json:"id"`   // pin id (cache directory name)
+	UUID string `json:"uuid"` // install directory under /usr/share/gnome-shell/extensions
+	Tag  string `json:"tag,omitempty"`
+}
+
 // Plan is the resolved theme stack for one image.
 type Plan struct {
-	ShellMajor      string    `json:"shellMajor"`
-	Names           Names     `json:"names"`
-	ShellTheme      bool      `json:"shellTheme"` // WhiteSur Shell theme installed and enabled (SC3)
-	BlurInstalled   bool      `json:"blurInstalled"`
-	BlurEnabled     bool      `json:"blurEnabled"`
-	BlurReason      string    `json:"blurReason,omitempty"`
-	ExtraExtensions []string  `json:"extraExtensions"` // added to Ubuntu's own enabled list
-	UserThemesPkg   string    `json:"userThemesPackage"`
-	Findings        []Finding `json:"findings,omitempty"`
+	ShellMajor      string      `json:"shellMajor"`
+	Names           Names       `json:"names"`
+	ShellTheme      bool        `json:"shellTheme"` // WhiteSur Shell theme installed and enabled (SC3)
+	BlurInstalled   bool        `json:"blurInstalled"`
+	BlurEnabled     bool        `json:"blurEnabled"`
+	BlurReason      string      `json:"blurReason,omitempty"`
+	ExtraExtensions []string    `json:"extraExtensions"` // added to Ubuntu's own enabled list
+	UserThemesPkg   string      `json:"userThemesPackage"`
+	Extensions      []Extension `json:"extensions,omitempty"`  // pinned add-on extensions, all enabled
+	Packages        []string    `json:"packages,omitempty"`    // add-on packages from the Ubuntu archive
+	AccentColor     string      `json:"accentColor,omitempty"` // org.gnome.desktop.interface accent-color (Shell 47+)
+	Findings        []Finding   `json:"findings,omitempty"`
 }
 
 // UserThemesUUID is the User Themes extension UUID (S18, decision H6).
@@ -264,14 +304,43 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 	default:
 		pl.BlurInstalled = true
 		switch {
-		case release != "24.04":
-			pl.BlurReason = "installed but disabled on this release until a booted-ISO check passes (SC4)"
 		case !o.Blur:
 			pl.BlurReason = "installed, disabled by the user's choice"
 		default:
 			pl.BlurEnabled = true
 			pl.ExtraExtensions = append(pl.ExtraExtensions, blur.UUID)
 		}
+	}
+	for _, c := range p.Components {
+		if c.Option == "" || !o.optionOn(c.Option) || !contains(c.ShellVersions, shellMajor) || hasUUID(pl.Extensions, c.UUID) {
+			continue
+		}
+		pl.Extensions = append(pl.Extensions, Extension{ID: c.ID, UUID: c.UUID, Tag: c.Tag})
+		pl.ExtraExtensions = append(pl.ExtraExtensions, c.UUID)
+	}
+	for _, opt := range []string{"magicLamp", "logoMenu", "searchLauncher"} {
+		if !o.optionOn(opt) {
+			continue
+		}
+		found := false
+		for _, c := range p.Components {
+			if c.Option == opt && contains(c.ShellVersions, shellMajor) {
+				found = true
+			}
+		}
+		if !found {
+			pl.Findings = append(pl.Findings, Finding{ID: "THM-ADDON-SHELL", Severity: Warning,
+				Message: fmt.Sprintf("No pinned release of the %s add-on lists GNOME Shell %s, so it is left out of this image.", opt, shellMajor)})
+		}
+	}
+	if o.InterFont {
+		pl.Packages = append(pl.Packages, "fonts-inter")
+	}
+	if o.FilePreview {
+		pl.Packages = append(pl.Packages, "gnome-sushi")
+	}
+	if n, err := strconv.Atoi(shellMajor); err == nil && n >= 47 {
+		pl.AccentColor = AccentColor(o)
 	}
 	if o.LoginScreen {
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
@@ -280,6 +349,36 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 	}
 	return pl
 }
+
+func hasUUID(l []Extension, uuid string) bool {
+	for _, e := range l {
+		if e.UUID == uuid {
+			return true
+		}
+	}
+	return false
+}
+
+// AccentColor maps the WhiteSur accent to GNOME's accent-color enum (blue, teal, green, yellow,
+// orange, red, pink, purple, slate; org.gnome.desktop.interface, GNOME 47+), so libadwaita apps
+// use the same accent as the theme. Nord has no matching accent and keeps blue.
+func AccentColor(o Options) string {
+	switch o.Accent {
+	case "purple", "pink", "red", "orange", "yellow", "green":
+		return o.Accent
+	case "grey":
+		return "slate"
+	}
+	return "blue"
+}
+
+// SearchShortcut opens the search launcher; Super+Space stays GNOME's input-source switch.
+const SearchShortcut = "<Control>space"
+
+// Extension settings schemas, from each pinned release's schemas/*.gschema.xml.
+const (
+	searchLightSchema = "org.gnome.shell.extensions.search-light"
+)
 
 func contains(list []string, v string) bool {
 	for _, x := range list {
@@ -312,6 +411,13 @@ func Override(osID string, pl Plan, o Options) string {
 	for _, sec := range []string{"", ":ubuntu"} {
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.interface%s]\n", sec)
 		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, pl.Names.Icons, pl.Names.Cursor, scheme)
+		if o.InterFont {
+			// Inter 4.0 from fonts-inter registers the family "Inter". Keys exist since GNOME 41.
+			b.WriteString("font-name='Inter 11'\ndocument-font-name='Inter 11'\nfont-antialiasing='grayscale'\nfont-hinting='slight'\n")
+		}
+		if pl.AccentColor != "" {
+			fmt.Fprintf(&b, "accent-color='%s'\n", pl.AccentColor)
+		}
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.wm.preferences%s]\nbutton-layout='close,minimize,maximize:'\n", sec)
 		fmt.Fprintf(&b, "\n[org.gnome.shell%s]\nenabled-extensions=%s\n", sec, EnabledPlaceholder)
 		if pl.ShellTheme {
@@ -320,6 +426,11 @@ func Override(osID string, pl Plan, o Options) string {
 		fmt.Fprintf(&b, "\n[org.gnome.shell.extensions.dash-to-dock%s]\n", sec)
 		fmt.Fprintf(&b, "dock-position='%s'\nextend-height=false\ndock-fixed=false\nintellihide=%t\ndash-max-icon-size=%d\ntransparency-mode='DYNAMIC'\n",
 			o.DockPosition, o.DockIntellihide, o.DockIconSize)
+		for _, e := range pl.Extensions {
+			if strings.HasPrefix(e.UUID, "search-light@") {
+				fmt.Fprintf(&b, "\n[%s%s]\nshortcut-search=['%s']\n", searchLightSchema, sec, SearchShortcut)
+			}
+		}
 	}
 	return b.String()
 }

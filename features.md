@@ -6,7 +6,7 @@ P2 nice to have), the phase that builds it (section 14) and a status:
 `done, unverified` (code + unit tests, no booted-ISO or WSL2 evidence yet), `retired`, `blocked`.
 
 The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows carry over; REC, VIB and DEB are retired
-(replaced by PLN, ISO and APT). Last updated: 2026-12-13, phases 1–13 (branch `phases-01-13`).
+(replaced by PLN, ISO and APT). Last updated: 2026-12-14, WhiteSur add-ons and updates switch (D-024).
 
 ## Foundations (FND)
 | ID | Feature | Pri | Phase | Status |
@@ -69,7 +69,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-04 | WhiteSur icons | P0 | 4 | done, booted (build 3, 24.04) |
 | THM-05 | WhiteSur cursors | P0 | 4 | done, booted (build 3, 24.04) |
 | THM-06 | User Themes from the Ubuntu package (SC4) | P0 | 4 | done, booted (build 3, 24.04) |
-| THM-07 | Blur my Shell from the pinned upstream release; disabled on 26.04 until verified | P0 | 4 | done, booted on 24.04 (disabled at first login without a GPU, LEG-03); off on 26.04 |
+| THM-07 | Blur my Shell from the pinned upstream release | P0 | 4 | done, booted on 24.04 (disabled at first login without a GPU, LEG-03); on for 26.04 since D-024, not booted there |
 | THM-08 | Ubuntu Dock tuning through `[…dash-to-dock:ubuntu]` (SC2) | P0 | 4 | done, booted (build 3, 24.04) |
 | THM-09 | Vendor override with computed `enabled-extensions` (from `modes/ubuntu.json`) | P0 | 4 | done, booted (build 3, 24.04) |
 | THM-10 | GTK4/libadwaita via `/etc/skel` (installer run as an unprivileged user) | P0 | 4 | done, booted (build 3, 24.04) |
@@ -80,6 +80,19 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-15 | Flatpak theme access (opt-in) | P2 | 4 | planned |
 | THM-16 | Theme preview assets for page 6 | P1 | 4 | done (CSS preview on page 6) |
 | THM-17 | Licensed wallpaper and Activities icon without other vendors' marks | P0 | 4 | done (no vendor wallpaper; neutral Activities icon) |
+| THM-18 | WhiteSur Shell theme on Shell 49/50 (26.04) | P1 | add-ons | done, unverified (pinned install.sh builds Shell 50; not booted, D-024) |
+| THM-19 | Inter interface font, greyscale antialiasing, slight hinting (`fonts-inter`) | P1 | add-ons | done, unverified (override compiled strict against 46 and 50 schemas) |
+| THM-20 | libadwaita `accent-color` matched to the WhiteSur accent (Shell 47+) | P1 | add-ons | done, unverified |
+| THM-21 | Space-bar file preview (`gnome-sushi`) | P1 | add-ons | done, unverified |
+| THM-22 | Magic lamp minimise effect (pinned extension; off at first login on weak machines) | P2 | add-ons | done, unverified |
+| THM-23 | Logo Menu system menu in the top bar (pinned extension, neutral icon) | P2 | add-ons | done, unverified |
+| THM-24 | Search Light launcher on Ctrl+Space (pinned extension, per-Shell commit) | P2 | add-ons | done, unverified |
+| THM-25 | Rounded window corners | P2 | — | planned (needs a TypeScript build; D-024) |
+
+## System updates (UPD)
+| ID | Feature | Pri | Phase | Status |
+|---|---|---|---|---|
+| UPD-01 | Automatic updates off by default (apt periodic, update notifier, snap refresh hold), wizard switch on page 5 "recommended for WhiteSur & Audio Workstations" | P1 | add-ons | done, unverified (unit tests and wizard test; not booted) |
 
 ## Audio workstation (AUD)
 | ID | Feature | Pri | Phase | Status |

@@ -136,8 +136,8 @@ func TestGenerateProblems(t *testing.T) {
 		t.Fatal("Wine 5.8 produced no problem (rule 7)")
 	}
 	p = base("26.04")
-	if res, _ := Generate(p); res.Recipe.Theme.BlurEnabled || res.Recipe.Theme.ShellTheme {
-		t.Fatal("26.04 enables blur or the Shell theme (SC3, SC4)")
+	if res, _ := Generate(p); !res.Recipe.Theme.BlurEnabled || !res.Recipe.Theme.ShellTheme {
+		t.Fatal("26.04 must enable blur and the Shell theme (pinned WhiteSur builds Shell 50)")
 	}
 }
 
