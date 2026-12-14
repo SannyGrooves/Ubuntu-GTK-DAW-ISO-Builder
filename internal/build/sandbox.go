@@ -90,7 +90,8 @@ func (r *Runner) Lock(ctx context.Context, work string) error {
 				first <- result{parts[1], parts[2]}
 				sent = true
 			}
-			r.emit(Event{Stage: "sandbox", Status: "log", Message: line})
+			// No r.emit here: OnEvent callers expect events from one goroutine at a time, and
+			// this reader outlives Lock. Errors carry the tail instead.
 		}
 		_, _ = io.Copy(io.Discard, outR)
 	}()
