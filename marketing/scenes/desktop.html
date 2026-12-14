@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<!--
+  Illustrations of the desktop an ISO Builder image starts with: WhiteSur-style top bar and dock,
+  the add-ons (system menu, search launcher, file preview, magic lamp) and the Inter font.
+  Drawn here in HTML and CSS with original artwork only: no other vendor's logos, icons or
+  wallpapers (rule 10). Rendered to marketing/screenshots/desktop-*.jpg by render-desktop.mjs.
+  Open with ?scene=workspace|search|menu.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop scene</title>
+<style>
+  :root {
+    --accent: #0860f2;
+    --font: "Inter", "Cantarell", system-ui, sans-serif;
+    --bar: rgba(255, 255, 255, 0.62);
+    --bar-text: #1d1d22;
+    --win: #ffffff;
+    --win-side: rgba(236, 236, 240, 0.92);
+    --head: #f6f6f8;
+    --line: #dcdce0;
+    --text: #26262b;
+    --muted: #75757c;
+    --dock: rgba(255, 255, 255, 0.38);
+    --popup: rgba(250, 250, 252, 0.82);
+    --shadow: 0 30px 80px rgba(16, 24, 56, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+  }
+  body.dark {
+    --accent: #3c84f7;
+    --bar: rgba(22, 22, 28, 0.55);
+    --bar-text: #f2f2f5;
+    --win: #2a2a2f;
+    --win-side: rgba(36, 36, 42, 0.94);
+    --head: #333339;
+    --line: #44444b;
+    --text: #f0f0f3;
+    --muted: #a6a6ae;
+    --dock: rgba(40, 40, 48, 0.42);
+    --popup: rgba(40, 40, 46, 0.82);
+    --shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; font-family: var(--font); color: var(--text); }
+  body { position: relative; -webkit-font-smoothing: antialiased; }
+
+  /* Original wallpaper: soft colour fields, no photograph, no vendor art. */
+  .wall { position: absolute; inset: 0; background:
+      radial-gradient(60% 70% at 18% 82%, #ffd2a6 0%, transparent 60%),
+      radial-gradient(55% 60% at 82% 78%, #f3a6c4 0%, transparent 62%),
+      radial-gradient(70% 80% at 70% 12%, #a8b8ff 0%, transparent 60%),
+      radial-gradient(60% 70% at 12% 8%, #6fa8ff 0%, transparent 65%),
+      linear-gradient(160deg, #7fa9f6, #c6b2f2 55%, #ffd6b4); }
+  .wall::after { content: ""; position: absolute; inset: 0; background:
+      repeating-radial-gradient(circle at 50% 120%, rgba(255,255,255,0.10) 0 2px, transparent 2px 70px); mix-blend-mode: soft-light; }
+  body.dark .wall { background:
+      radial-gradient(60% 70% at 15% 85%, #3a2a66 0%, transparent 62%),
+      radial-gradient(55% 60% at 85% 80%, #5a2346 0%, transparent 62%),
+      radial-gradient(70% 80% at 72% 10%, #1f3f8a 0%, transparent 60%),
+      linear-gradient(160deg, #101a38, #241b44 55%, #2c1830); }
+
+  /* Top bar (WhiteSur Shell theme with blur). */
+  .bar { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; align-items: center; gap: 22px; padding: 0 16px;
+    background: var(--bar); backdrop-filter: blur(24px) saturate(160%); color: var(--bar-text); font-size: 13.5px; font-weight: 500; z-index: 5; }
+  .bar .logo { width: 18px; height: 18px; display: grid; place-items: center; }
+  .bar .app { font-weight: 650; }
+  .bar .clock { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 550; }
+  .bar .status { margin-left: auto; display: flex; gap: 16px; align-items: center; }
+  .bar svg { display: block; }
+
+  /* Windows. */
+  .window { position: absolute; background: var(--win); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+  .head { height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--head); border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 13px; height: 13px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.18); }
+  .lights i:nth-child(1) { background: #fd5f57; } .lights i:nth-child(2) { background: #fdbc2e; } .lights i:nth-child(3) { background: #27c840; }
+  .head .title { flex: 1; text-align: center; margin-right: 60px; }
+
+  /* Files. */
+  .files { display: grid; grid-template-columns: 200px 1fr; height: calc(100% - 46px); }
+  .files .side { background: var(--win-side); padding: 14px 10px; font-size: 13px; }
+  .files .side p { margin: 14px 10px 6px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .files .side div { padding: 7px 10px; border-radius: 7px; display: flex; gap: 10px; align-items: center; }
+  .files .side div.on { background: var(--accent); color: #fff; }
+  .files .side span.dot { width: 14px; height: 11px; border-radius: 3px; background: currentColor; opacity: 0.55; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px 10px; padding: 26px 28px; align-content: start; font-size: 12.5px; text-align: center; }
+  .folder { width: 64px; height: 50px; margin: 0 auto 8px; position: relative; border-radius: 6px; background: linear-gradient(#64b2ff, #2f8cf0); }
+  .folder::before { content: ""; position: absolute; left: 0; top: -6px; width: 26px; height: 10px; border-radius: 4px 4px 0 0; background: #4aa0fb; }
+  .file { width: 46px; height: 58px; margin: 0 auto 4px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,0.12); display: grid; place-items: end center; padding-bottom: 6px; font-size: 9px; font-weight: 700; color: #fff; }
+  .file.wav { background: linear-gradient(#fff 0 70%, #f05a7e 70%); }
+  .file.proj { background: linear-gradient(#fff 0 70%, #7a5af5 70%); }
+  .grid .sel .file, .grid .sel .folder { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 4px; border-radius: 6px; }
+  .grid .sel b { background: var(--accent); color: #fff; padding: 1px 6px; border-radius: 5px; font-weight: 500; }
+  .grid b { font-weight: 500; }
+
+  /* DAW window (abstract). */
+  .daw .body { display: grid; grid-template-rows: 1fr 120px; height: calc(100% - 46px); background: var(--win); }
+  .tracks { padding: 12px 16px; display: grid; gap: 10px; }
+  .track { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; font-size: 12px; }
+  .clip { height: 38px; border-radius: 6px; position: relative; overflow: hidden; }
+  .clip::after { content: ""; position: absolute; inset: 6px 8px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.85) 0 2px, transparent 2px 5px); -webkit-mask: linear-gradient(180deg, transparent 0 10%, #000 30% 70%, transparent 90%); opacity: 0.75; }
+  .mixer { border-top: 1px solid var(--line); display: flex; gap: 14px; padding: 14px 16px; background: var(--win-side); }
+  .fader { width: 44px; border-radius: 6px; background: var(--win); box-shadow: 0 0 0 1px var(--line); position: relative; }
+  .fader::after { content: ""; position: absolute; left: 8px; right: 8px; height: 10px; border-radius: 3px; background: var(--accent); top: var(--y, 40%); }
+
+  /* Dock (Ubuntu Dock with WhiteSur styling, dynamic transparency). */
+  .dock { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: end; padding: 9px 12px;
+    background: var(--dock); backdrop-filter: blur(26px) saturate(170%); border-radius: 20px; box-shadow: 0 0 0 0.5px rgba(255,255,255,0.35), 0 10px 30px rgba(0,0,0,0.18); z-index: 6; }
+  .dock .ic { width: 52px; height: 52px; border-radius: 13px; display: grid; place-items: center; position: relative; box-shadow: 0 3px 8px rgba(0,0,0,0.18); }
+  .dock .ic.run::after { content: ""; position: absolute; bottom: -7px; width: 5px; height: 5px; border-radius: 50%; background: var(--bar-text); opacity: 0.7; }
+  .dock .sep { width: 1px; align-self: stretch; background: rgba(255,255,255,0.45); margin: 4px 2px; }
+  .dock svg { width: 30px; height: 30px; }
+
+  /* Search launcher (Search Light). */
+  .search { position: absolute; left: 50%; top: 210px; transform: translateX(-50%); width: 660px; background: var(--popup); backdrop-filter: blur(30px) saturate(170%);
+    border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; z-index: 8; }
+  .search .field { display: flex; gap: 14px; align-items: center; padding: 16px 20px; font-size: 24px; font-weight: 400; border-bottom: 1px solid var(--line); }
+  .search .field .caret { width: 2px; height: 28px; background: var(--accent); margin-left: -12px; }
+  .search .res { padding: 8px; font-size: 14px; }
+  .search .row { display: flex; gap: 14px; align-items: center; padding: 9px 12px; border-radius: 9px; }
+  .search .row .mini { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+  .search .row .mini svg { width: 20px; height: 20px; }
+  .search .row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .search .row.on { background: var(--accent); color: #fff; }
+  .search .row.on small { color: rgba(255,255,255,0.8); }
+  .search .group { margin: 8px 12px 4px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .keycap { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 8; }
+  .keycap span { padding: 7px 14px; border-radius: 9px; background: rgba(255,255,255,0.18); color: #fff; font-size: 15px; font-weight: 600; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.3); backdrop-filter: blur(12px); }
+
+  /* System menu (Logo Menu). */
+  .menu { position: absolute; left: 8px; top: 34px; width: 260px; background: var(--popup); backdrop-filter: blur(30px) saturate(170%); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; font-size: 13.5px; z-index: 8; }
+  .menu div { padding: 7px 12px; border-radius: 7px; display: flex; justify-content: space-between; }
+  .menu div.on { background: var(--accent); color: #fff; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 8px; }
+  .menu kbd { font-family: var(--font); color: var(--muted); font-size: 12.5px; }
+  .menu div.on kbd { color: rgba(255,255,255,0.8); }
+
+  /* File preview (GNOME Sushi). */
+  .preview { position: absolute; z-index: 7; width: 560px; height: 330px; border-radius: 14px; overflow: hidden; background: rgba(28, 28, 34, 0.88); backdrop-filter: blur(20px); box-shadow: var(--shadow); color: #f2f2f5; }
+  .preview .phead { display: flex; justify-content: space-between; padding: 12px 16px; font-size: 13px; font-weight: 600; }
+  .preview .wave { margin: 18px 22px; height: 170px; display: flex; gap: 3px; align-items: center; }
+  .preview .wave i { flex: 1; border-radius: 2px; background: linear-gradient(#ff8fb1, #f05a7e); }
+  .preview .pfoot { display: flex; align-items: center; gap: 14px; padding: 0 22px; font-size: 12.5px; color: #b9b9c2; }
+  .preview .play { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .preview .track { height: 4px; flex: 1; border-radius: 2px; background: linear-gradient(90deg, #fff 0 38%, rgba(255,255,255,0.25) 38%); display: block; }
+
+  /* Magic lamp: a window pouring into its dock icon. */
+  /* Drawn as thin horizontal slices of one window, each narrowed and shifted toward the icon. */
+  .lamp { position: absolute; z-index: 4; filter: drop-shadow(0 20px 40px rgba(16, 24, 56, 0.3)); }
+  .lamp .slice { position: absolute; left: 0; overflow: hidden; transform-origin: 50% 0; }
+  .lamp .slice .window { position: absolute; left: 0; box-shadow: none; border-radius: 12px; }
+
+  .tag { position: absolute; z-index: 9; padding: 8px 14px; border-radius: 10px; background: rgba(20, 20, 26, 0.78); color: #fff; font-size: 14px; font-weight: 550; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+  .tag::before { content: ""; position: absolute; width: 10px; height: 10px; background: inherit; transform: rotate(45deg); }
+  .tag.up::before { top: -5px; left: 22px; } .tag.down::before { bottom: -5px; left: 22px; } .tag.left::before { left: -5px; top: 13px; }
+</style>
+</head>
+<body>
+<div class="wall"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="g-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></symbol>
+    <symbol id="g-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff"/></symbol>
+    <symbol id="g-term" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 17h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-globe" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17"/></g></symbol>
+    <symbol id="g-wave" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-15 3 15 2-6h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-mix" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/></g><g fill="#fff"><rect x="3.5" y="13" width="5" height="3" rx="1"/><rect x="9.5" y="7" width="5" height="3" rx="1"/><rect x="15.5" y="11" width="5" height="3" rx="1"/></g></symbol>
+    <symbol id="g-gear" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/></g></symbol>
+    <symbol id="g-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2zM9 8a3 3 0 0 1 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></g></symbol>
+    <symbol id="g-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/></g><circle cx="12" cy="19" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="g-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="g-bat" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4.5" y="9" width="10" height="6" rx="1" fill="currentColor"/><rect x="20.5" y="10" width="1.8" height="4" rx="0.9" fill="currentColor"/></symbol>
+    <symbol id="g-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#222"/></symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <span class="logo"><svg width="16" height="16"><use href="#g-logo"/></svg></span>
+  <span class="app" id="app">Files</span>
+  <span class="clock" id="clock">Mon 14 Dec&nbsp;&nbsp;20:30</span>
+  <span class="status">
+    <svg width="16" height="16"><use href="#g-search"/></svg>
+    <svg width="17" height="17"><use href="#g-wifi"/></svg>
+    <svg width="17" height="17"><use href="#g-vol"/></svg>
+    <svg width="22" height="22"><use href="#g-bat"/></svg>
+  </span>
+</header>
+
+<template id="files-win">
+  <div class="head"><span class="lights"><i></i><i></i><i></i></span><span class="title">Sessions</span></div>
+  <div class="files">
+    <div class="side">
+      <div><span class="dot"></span>Recent</div>
+      <div><span class="dot"></span>Home</div>
+      <div class="on"><span class="dot"></span>Sessions</div>
+      <div><span class="dot"></span>Samples</div>
+      <div><span class="dot"></span>Plug-ins</div>
+      <p>Devices</p>
+      <div><span class="dot"></span>Audio interface</div>
+      <div><span class="dot"></span>Backup drive</div>
+    </div>
+    <div class="grid">
+      <div><div class="folder"></div><b>Album 2027</b></div>
+      <div><div class="folder"></div><b>Bounces</b></div>
+      <div><div class="folder"></div><b>Stems</b></div>
+      <div><div class="file proj">DAW</div><b>song-04</b></div>
+      <div class="sel"><div class="file wav">WAV</div><b>take-03.wav</b></div>
+      <div><div class="file wav">WAV</div><b>take-02.wav</b></div>
+      <div><div class="file wav">WAV</div><b>room-mic.wav</b></div>
+      <div><div class="file proj">DAW</div><b>song-03</b></div>
+      <div><div class="folder"></div><b>Impulses</b></div>
+      <div><div class="folder"></div><b>Presets</b></div>
+    </div>
+  </div>
+</template>
+
+<template id="daw-win">
+  <div class="head"><span class="lights"><i></i><i></i><i></i></span><span class="title">song-04, 48 kHz, 128 frames</span></div>
+  <div class="daw"><div class="body">
+    <div class="tracks">
+      <div class="track"><span>Kick</span><div class="clip" style="background:#f05a7e;width:86%"></div></div>
+      <div class="track"><span>Bass</span><div class="clip" style="background:#7a5af5;width:70%;margin-left:8%"></div></div>
+      <div class="track"><span>Keys</span><div class="clip" style="background:#2f8cf0;width:60%;margin-left:22%"></div></div>
+      <div class="track"><span>Vocal</span><div class="clip" style="background:#27b36a;width:44%;margin-left:36%"></div></div>
+      <div class="track"><span>Room</span><div class="clip" style="background:#f5a524;width:78%;margin-left:4%"></div></div>
+    </div>
+    <div class="mixer">
+      <div class="fader" style="--y:30%"></div><div class="fader" style="--y:45%"></div><div class="fader" style="--y:38%"></div>
+      <div class="fader" style="--y:55%"></div><div class="fader" style="--y:42%"></div><div class="fader" style="--y:20%"></div>
+    </div>
+  </div></div>
+</template>
+
+<nav class="dock" id="dock">
+  <span class="ic run" style="background:linear-gradient(#5aaaff,#1f77ee)"><svg><use href="#g-files"/></svg></span>
+  <span class="ic" style="background:linear-gradient(#ff9a6b,#f2563a)"><svg><use href="#g-globe"/></svg></span>
+  <span class="ic run" style="background:linear-gradient(#ff7aa2,#e53a6e)"><svg><use href="#g-wave"/></svg></span>
+  <span class="ic" style="background:linear-gradient(#a487ff,#6a46ea)"><svg><use href="#g-mix"/></svg></span>
+  <span class="ic" style="background:linear-gradient(#4a4a52,#1e1e24)"><svg><use href="#g-term"/></svg></span>
+  <span class="ic" style="background:linear-gradient(#5ed39a,#1fa56a)"><svg><use href="#g-bag"/></svg></span>
+  <span class="ic" style="background:linear-gradient(#b6b6c0,#7c7c88)"><svg><use href="#g-gear"/></svg></span>
+  <span class="sep"></span>
+  <span class="ic" style="background:linear-gradient(#d9dbe3,#a9adba)"><svg><use href="#g-trash"/></svg></span>
+</nav>
+
+<div id="stage"></div>
+
+<script>
+  const scene = new URLSearchParams(location.search).get("scene") || "workspace";
+  const stage = document.getElementById("stage");
+  const win = (tpl, style) => {
+    const w = document.createElement("div");
+    w.className = "window";
+    w.setAttribute("style", style);
+    w.append(document.getElementById(tpl).content.cloneNode(true));
+    stage.append(w);
+    return w;
+  };
+  const add = (html) => stage.insertAdjacentHTML("beforeend", html);
+
+  if (scene === "workspace") {
+    document.getElementById("app").textContent = "Files";
+    win("daw-win", "left:520px;top:92px;width:820px;height:560px");
+    win("files-win", "left:110px;top:190px;width:760px;height:520px");
+    add(`<div class="preview" style="left:600px;top:300px">
+      <div class="phead"><span>take-03.wav</span><span>0:42 / 1:51</span></div>
+      <div class="wave" id="wave"></div>
+      <div class="pfoot"><span class="play"><svg width="16" height="16"><use href="#g-play"/></svg></span><span class="track"></span><span>Space to close</span></div>
+    </div>`);
+    add(`<div class="tag up" style="left:640px;top:648px">Space bar preview in Files</div>`);
+    const wave = document.getElementById("wave");
+    for (let i = 0; i < 120; i++) {
+      const h = 18 + 70 * Math.abs(Math.sin(i * 0.21) * Math.cos(i * 0.057)) + (i % 7) * 2;
+      wave.insertAdjacentHTML("beforeend", `<i style="height:${h.toFixed(0)}%"></i>`);
+    }
+  }
+
+  if (scene === "search") {
+    document.body.classList.add("dark");
+    document.getElementById("app").textContent = "Ardour";
+    win("daw-win", "left:260px;top:70px;width:920px;height:620px;filter:blur(2px) brightness(0.75)");
+    add(`<div class="keycap"><span>Ctrl</span><span>Space</span></div>`);
+    add(`<div class="search">
+      <div class="field"><svg width="24" height="24" style="color:var(--muted)"><use href="#g-search"/></svg>reverb<span class="caret"></span></div>
+      <div class="res">
+        <div class="group">Applications</div>
+        <div class="row on"><span class="mini" style="background:linear-gradient(#ff7aa2,#e53a6e)"><svg><use href="#g-wave"/></svg></span><div>Convolution reverb<small>Audio plug-in host</small></div></div>
+        <div class="row"><span class="mini" style="background:linear-gradient(#a487ff,#6a46ea)"><svg><use href="#g-mix"/></svg></span><div>Audio patchbay<small>Connect inputs, outputs and plug-ins</small></div></div>
+        <div class="group">Files</div>
+        <div class="row"><span class="mini" style="background:linear-gradient(#5aaaff,#1f77ee)"><svg><use href="#g-files"/></svg></span><div>hall-reverb.wav<small>Samples / Impulses</small></div></div>
+        <div class="row"><span class="mini" style="background:linear-gradient(#5aaaff,#1f77ee)"><svg><use href="#g-files"/></svg></span><div>plate-reverb-preset<small>Plug-ins / Presets</small></div></div>
+        <div class="group">Settings</div>
+        <div class="row"><span class="mini" style="background:linear-gradient(#b6b6c0,#7c7c88)"><svg><use href="#g-gear"/></svg></span><div>Sound<small>Output device, sample rate</small></div></div>
+      </div>
+    </div>`);
+  }
+
+  if (scene === "menu") {
+    document.getElementById("app").textContent = "Mixer";
+    win("files-win", "left:110px;top:150px;width:660px;height:460px");
+    // Window 560x500 at (820, 70) pouring into the mixer icon in the dock.
+    const W = 560, H = 500, X = 820, Y = 70, N = 200;
+    const icon = document.querySelectorAll("#dock .ic")[3].getBoundingClientRect();
+    const tx = icon.left + icon.width / 2, ty = icon.top + 6;
+    const lamp = document.createElement("div");
+    lamp.className = "lamp";
+    lamp.setAttribute("style", `left:${X}px;top:${Y}px;width:${W}px;height:${ty - Y}px`);
+    stage.append(lamp);
+    const span = ty - Y, sh = span / N, src = H / N;
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1);
+      const ease = t * t * (3 - 2 * t);
+      const f = Math.max(0.06, 1 - 0.94 * Math.pow(t, 0.8));
+      const cx = X + W / 2 + (tx - (X + W / 2)) * ease;
+      const slice = document.createElement("div");
+      slice.className = "slice";
+      slice.setAttribute("style", `top:${(i * sh).toFixed(3)}px;width:${W}px;height:${(src + 0.4).toFixed(3)}px;` +
+        `transform:translateX(${(cx - X - W / 2).toFixed(2)}px) scale(${f.toFixed(4)}, ${(sh / src).toFixed(4)})`);
+      const w = document.createElement("div");
+      w.className = "window";
+      w.setAttribute("style", `width:${W}px;height:${H}px;top:${(-i * src).toFixed(3)}px`);
+      w.append(document.getElementById("daw-win").content.cloneNode(true));
+      slice.append(w);
+      lamp.append(slice);
+    }
+    add(`<div class="menu">
+      <div>About this computer</div><hr>
+      <div class="on">System settings <kbd>Super I</kbd></div>
+      <div>Software</div>
+      <div>Terminal <kbd>Ctrl Alt T</kbd></div><hr>
+      <div>Force quit app</div><hr>
+      <div>Lock screen <kbd>Super L</kbd></div>
+      <div>Restart</div>
+      <div>Shut down</div>
+    </div>`);
+    add(`<div class="tag left" style="left:280px;top:44px">System menu in the top bar</div>`);
+    add(`<div class="tag left" style="left:1010px;top:612px">Magic lamp minimise</div>`);
+  }
+</script>
+</body>
+</html>
