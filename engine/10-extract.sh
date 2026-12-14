@@ -8,7 +8,7 @@ STAGE=extract
 if mountpoint -q "${ROOT}/proc" 2>/dev/null || grep -q " ${ROOT}/" /proc/mounts; then
   die "binds are still mounted under ${ROOT}; run 59-chroot-down.sh first"
 fi
-rm -rf "${ISO_TREE}" "${ROOT}" "${LIVE}" "${WORK}/layers/standard" "${WORK}/layers/minimal.squashfs" "${WORK}/layers/minimal.standard.squashfs"
+rm -rf "${ISO_TREE}" "${ROOT}" "${LIVE}" "${WORK}/layers/standard" "${WORK}/layers/minimal.standard.squashfs"
 mkdir -p "${ISO_TREE}" "${WORK}/layers"
 strip_quotes() { sed "s/^'//; s/'$//"; }
 xorriso -indev "${ISO}" -find / -type d 2>/dev/null | strip_quotes > "${WORK}/iso-dirs.txt"
@@ -21,20 +21,32 @@ progress running "ISO tree"
 xorriso -osirrox on -indev "${ISO}" "${args[@]}" 2>/dev/null || die "xorriso extract failed"
 chmod -R u+w "${ISO_TREE}"
 for layer in minimal minimal.standard minimal.standard.live; do
-  if [ "${layer}" = minimal.standard.live ] && [ -s "${WORK}/layers/${layer}.squashfs" ]; then continue; fi  # kept by 00-analyze
+  # 00-analyze.sh keeps the layers it read the kernel config from; reuse them if complete.
+  if [ "${layer}" != minimal.standard ] && [ -s "${WORK}/layers/${layer}.squashfs" ] \
+     && unsquashfs -s "${WORK}/layers/${layer}.squashfs" >/dev/null 2>&1; then continue; fi
   progress running "extract ${layer}.squashfs"
   xorriso -osirrox on -indev "${ISO}" -extract "/casper/${layer}.squashfs" "${WORK}/layers/${layer}.squashfs" 2>/dev/null \
     || die "missing layer ${layer}.squashfs"
 done
 progress running "unsquashfs minimal"
 unsquashfs -q -no-progress -d "${ROOT}" "${WORK}/layers/minimal.squashfs"
-progress running "unsquashfs minimal.standard and merge"
 unsquashfs -q -no-progress -d "${WORK}/layers/standard" "${WORK}/layers/minimal.standard.squashfs"
-python3 -I "${ENGINE_DIR}/lib/merge_layer.py" "${ROOT}" "${WORK}/layers/standard" > "${REPORT}/merge.txt"
+if [ "$(jget legacy.options.lean)" = true ]; then
+  # Lean build (section 9): keep Ubuntu's own "Default installation" (the minimal layer) and
+  # leave out what the standard ("Extended selection") layer adds. The standard layer's dpkg
+  # status is still the base the live layer was built on, so 65-live-layer.sh diffs against it.
+  progress running "lean: minimal layer only, standard layer left out"
+  mkdir -p "${STATE}"
+  cp -a "${WORK}/layers/standard/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
+  printf 'lean build: standard layer not merged\n' > "${REPORT}/merge.txt"
+else
+  progress running "merge minimal.standard"
+  python3 -I "${ENGINE_DIR}/lib/merge_layer.py" "${ROOT}" "${WORK}/layers/standard" > "${REPORT}/merge.txt"
+  cp -a "${ROOT}/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
+fi
 rm -rf "${WORK}/layers/standard"
 progress running "unsquashfs live layer (kept separate)"
 unsquashfs -q -no-progress -d "${LIVE}" "${WORK}/layers/minimal.standard.live.squashfs"
 rm -rf "${WORK}/layers"
-cp -a "${ROOT}/var/lib/dpkg/status" "${STATE}/base-dpkg-status"
 python3 -I "${ENGINE_DIR}/lib/analyze.py" root "${REPORT}/analysis.json" "${ROOT}" "${LIVE}"
 progress passed "root $(du -sh "${ROOT}" | cut -f1), live $(du -sh "${LIVE}" | cut -f1)"

@@ -20,6 +20,13 @@ if [ -n "${http_proxy:-}" ]; then
   printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "${http_proxy}" "${https_proxy:-${http_proxy}}" \
     > "${ROOT}/etc/apt/apt.conf.d/00isobuilder-proxy"
 fi
+# 26.04 ships a cdrom.sources (file:///cdrom) in the root for the installer; the ISO is not
+# mounted in the chroot, so apt-get update fails on it. Park it for the build and put it back
+# in chroot-down unchanged (D-022).
+for f in "${ROOT}"/etc/apt/sources.list.d/*.sources "${ROOT}"/etc/apt/sources.list.d/*.list; do
+  [ -f "${f}" ] || continue
+  if grep -Eq '(file:/+cdrom|cdrom:)' "${f}"; then mv "${f}" "${f}.isobuilder-parked"; fi
+done
 # The stock ubuntu.sources already lists the three locked suites plus <suite>-backports (C1-5);
 # check the locked ones are there rather than rewriting the file.
 suite=$(jget source.suite --required)

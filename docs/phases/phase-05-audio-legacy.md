@@ -10,7 +10,7 @@ The low-latency audio profile (section 8) and the legacy-hardware profile (secti
 - [x] `@audio` rtprio 95 / memlock unlimited; audio-group unit (C1-6); `threadirqs`, `preempt=full` (only with PREEMPT_DYNAMIC), `usbcore.autosuspend=-1` in the boot menu and `/etc/default/grub.d/`.
 - [x] Performance governor unit, rtirq defaults, PipeWire JACK, low-latency drop-in (quantum 128, 48 kHz), swappiness 10, rtcqs 0.6.7 CLI (D-008).
 - [x] `mitigations=off`: off by default, warned, one-click fix back (rule 11).
-- [x] zram via `systemd-zram-generator` (host-memory-limit 4096 MiB, zstd), swappiness 100 when zram is active (D-010), adaptive effects at first login, lean build with protected packages.
+- [x] zram via `systemd-zram-generator` (host-memory-limit 4096 MiB, zstd), swappiness 100 when zram is active (D-010), adaptive effects at first login, lean build with protected packages (minimal layer only, D-019); boot-tested at the 4096 MiB floor under BIOS and UEFI (D-020, build 4).
 
 ## Errors encountered
 | Symptom | Cause | Fix |

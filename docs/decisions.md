@@ -242,6 +242,18 @@ A test showed a server can echo request headers into an error body, which put th
 ### D-018 Release tools pinned by repository variables
 The AppImage step needs `APPIMAGETOOL_URL` (a tagged release asset) and `APPIMAGETOOL_SHA256` as repository variables. Without them the step fails instead of using a moving "continuous" build. The values were not looked up here (GitHub API access to that repository was not available in this session).
 
+### D-019 Lean build = Ubuntu's default selection (2026-12-14)
+The lean option previously changed nothing. It now keeps only the `minimal` layer (what Ubuntu's installer calls the default installation) and leaves out what the `minimal.standard` layer adds (the extended selection). The standard layer's dpkg status remains the base the live layer is diffed against, so the live session's package list stays consistent. Our own packages (theme, audio, legacy, apps) are installed on top as usual.
+
+### D-020 Boot test at the legacy hardware floor (2026-12-14)
+Section 15 asks for a boot "in a constrained QEMU machine under both firmwares". `build` now adds `boot-bios-floor` and `boot-uefi-floor` (on by default, `--floor-boot=false` to skip): memory from the recipe's hardware floor (4096 MiB), 2 vCPU. Verification expects zram active and effects reduced there, and zram off in the 6144 MiB runs.
+
+### D-021 Ubuntu 26.04 layout differences (2026-12-14)
+On 26.04.1 the kernel and its config are in the `minimal` layer (24.04: live layer), and the casper `*.manifest` files are unified diffs (`+name<TAB>version`). `00-analyze.sh` looks for the config in the live layer, then in `minimal`, and keeps both layers for `10-extract.sh`; `analyze.py` reads both manifest styles. Found by the first 26.04 product run, which reported an empty GNOME Shell version.
+
+### D-022 Installer cdrom apt source parked during the build (2026-12-14)
+The 26.04.1 root ships `/etc/apt/sources.list.d/cdrom.sources` (`file:///cdrom`, signed by the ISO's one-time key) for the installer. The ISO is not mounted inside the build chroot, so `apt-get update` failed on it. `20-chroot-up.sh` renames any source naming `file:/cdrom` or `cdrom:` to `*.isobuilder-parked`, and `59-chroot-down.sh` puts it back unchanged, so the shipped image keeps Ubuntu's own file. 24.04.5.1 has no such file and is unaffected.
+
 ## Environment notes (this session)
 
 ### E-003 Cloud Linux session (2026-12-13)

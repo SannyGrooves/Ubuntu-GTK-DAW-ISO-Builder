@@ -17,11 +17,11 @@ From a confirmed recipe to a verified ISO.
 | Resume re-ran finished chroot stages | wrong skip condition | `Resume && done && !mustDown`. |
 
 ## Test evidence
-Product build 3 on 24.04.5.1 (see `docs/test-report.md`).
+Product build 3 on 24.04.5.1, build 4 (lean, floor boots) and build 5 on 26.04.1 (see `docs/test-report.md`).
 
 ## Open items
-- 26.04 product build, lean legacy build and a Wine build not run in this session.
+- A Wine build not run in this session (D-014).
 - WSL2 not run (E-001 on the owner's machine).
 
 ## Exit criteria
-Met on Linux for 24.04; WSL2 and 26.04 remain open.
+Met on Linux for 24.04 and 26.04; WSL2 remains open.

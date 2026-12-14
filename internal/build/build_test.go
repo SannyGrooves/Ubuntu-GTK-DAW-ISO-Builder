@@ -57,7 +57,7 @@ var prep = Prepared{EngineDir: "/w/engine", InputFile: "/w/input/build.json", In
 func TestFailureRunsChrootDown(t *testing.T) {
 	s := &scripted{Fake: hosttest.New(), fail: "30-theme.sh"}
 	r := newRunner(t, s)
-	err := r.Run(context.Background(), prep, Stages(false))
+	err := r.Run(context.Background(), prep, Stages(false, false))
 	var se *StageError
 	if !errors.As(err, &se) || se.Stage != "theme" || se.Message != "disk full" || len(se.LogTail) == 0 {
 		t.Fatalf("got %v", err)
@@ -76,7 +76,7 @@ func TestCancelRunsChrootDown(t *testing.T) {
 			cancel()
 		}
 	}
-	err := r.Run(ctx, prep, Stages(false))
+	err := r.Run(ctx, prep, Stages(false, false))
 	if !errors.Is(err, ErrCancelled) {
 		t.Fatalf("got %v", err)
 	}
@@ -88,9 +88,9 @@ func TestCancelRunsChrootDown(t *testing.T) {
 func TestResumeSkipsFinishedStagesAndBringsChrootUp(t *testing.T) {
 	s := &scripted{Fake: hosttest.New(), fail: "40-audio.sh"}
 	r := newRunner(t, s)
-	_ = r.Run(context.Background(), prep, Stages(false))
+	_ = r.Run(context.Background(), prep, Stages(false, false))
 	s.fail, s.ran = "", nil
-	if err := r.Run(context.Background(), prep, Stages(false)); err != nil {
+	if err := r.Run(context.Background(), prep, Stages(false, false)); err != nil {
 		t.Fatal(err)
 	}
 	got := strings.Join(s.ran, " ")
@@ -104,11 +104,11 @@ func TestResumeSkipsFinishedStagesAndBringsChrootUp(t *testing.T) {
 	s.ran = nil
 	p2 := prep
 	p2.InputHash = "h2"
-	if err := r.Run(context.Background(), p2, Stages(false)); err != nil {
+	if err := r.Run(context.Background(), p2, Stages(false, false)); err != nil {
 		t.Fatal(err)
 	}
-	if len(s.ran) != len(Stages(false)) {
-		t.Fatalf("changed inputs ran %d of %d stages", len(s.ran), len(Stages(false)))
+	if len(s.ran) != len(Stages(false, false)) {
+		t.Fatalf("changed inputs ran %d of %d stages", len(s.ran), len(Stages(false, false)))
 	}
 }
 
@@ -124,3 +124,17 @@ func TestParseLine(t *testing.T) {
 }
 
 var _ io.Writer
+
+func TestFloorBootStages(t *testing.T) {
+	var ids []string
+	for _, s := range Stages(true, true) {
+		ids = append(ids, s.ID+":"+strings.Join(s.Args, ","))
+	}
+	got := strings.Join(ids[len(ids)-4:], " ")
+	if got != "boot-bios:bios boot-uefi:uefi boot-bios-floor:bios,floor boot-uefi-floor:uefi,floor" {
+		t.Fatalf("%s", got)
+	}
+	if len(Stages(false, true)) != len(Stages(false, false)) {
+		t.Fatal("floor boot without boot test")
+	}
+}

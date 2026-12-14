@@ -39,8 +39,9 @@ type Stage struct {
 	Chroot bool
 }
 
-// Stages returns the stage graph in order (Phase 11). bootTest adds the QEMU boot tests.
-func Stages(bootTest bool) []Stage {
+// Stages returns the stage graph in order (Phase 11). bootTest adds the QEMU boot tests; floor
+// adds a second pair at the legacy hardware floor (memory from the recipe, 2 vCPU, section 9).
+func Stages(bootTest, floor bool) []Stage {
 	s := []Stage{
 		{ID: "verify-source", Script: "05-verify.sh"},
 		{ID: "analyze", Script: "00-analyze.sh"},
@@ -64,6 +65,10 @@ func Stages(bootTest bool) []Stage {
 	if bootTest {
 		s = append(s, Stage{ID: "boot-bios", Script: "97-boot-test.sh", Args: []string{"bios"}},
 			Stage{ID: "boot-uefi", Script: "97-boot-test.sh", Args: []string{"uefi"}})
+		if floor {
+			s = append(s, Stage{ID: "boot-bios-floor", Script: "97-boot-test.sh", Args: []string{"bios", "floor"}},
+				Stage{ID: "boot-uefi-floor", Script: "97-boot-test.sh", Args: []string{"uefi", "floor"}})
+		}
 	}
 	return s
 }
@@ -72,6 +77,7 @@ func Stages(bootTest bool) []Stage {
 // root in a separate work directory, apt-get -s, and the binds released again.
 func SimulateStages() []Stage {
 	return []Stage{
+		{ID: "analyze", Script: "00-analyze.sh"},
 		{ID: "extract", Script: "10-extract.sh"},
 		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true},
 		{ID: "simulate", Script: "sim-apt.sh", Chroot: true},
