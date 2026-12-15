@@ -1,4 +1,4 @@
-# <img src="marketing/assets/isobuilder.svg" width="36" height="36" alt=""> ISO Builder (working name)
+# <img src="marketing/assets/isobuilder.svg" width="36" height="36" alt=""> Ubuntu-GTK-DAW-ISO-Builder
 
 **Build your own Ubuntu studio ISO from the stock image.** A desktop wizard and a command line that remaster a stock
 Ubuntu Desktop ISO into a verified, bootable ISO with the WhiteSur look, a low-latency audio setup, support for older
