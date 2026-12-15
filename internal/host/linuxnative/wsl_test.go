@@ -431,3 +431,30 @@ func TestEnvironmentOnPlainLinuxIsEmpty(t *testing.T) {
 		t.Fatalf("env = %+v, calls = %v", env, rec.calls)
 	}
 }
+
+// A desktop started by a system service (xrdp, TigerVNC) has no WSL variables and no Windows
+// folders in PATH. The app must still find the distro name, or root falls back to sudo.
+func TestDetectWSLWithoutDistroVariable(t *testing.T) {
+	m := wsl2Machine()
+	m.env = map[string]string{"DISPLAY": ":10.0"}
+	m.onPath = nil
+	m.exists["/mnt/c/Windows/System32/wsl.exe"] = true
+	for in, want := range map[string]string{
+		`\\wsl.localhost\Ubuntu-26.04\` + "\n": "Ubuntu-26.04",
+		`\\wsl$\Debian\`:                       "Debian",
+		`C:\`:                                  "",
+		"":                                     "",
+	} {
+		p := m.probe()
+		p.RootPath = func() (string, error) { return in, nil }
+		if w := DetectWSL(p); w.Distro != want || !w.Interop {
+			t.Errorf("wslpath %q: distro %q interop %v, want %q", in, w.Distro, w.Interop, want)
+		}
+	}
+	// WSL_DISTRO_NAME still wins, and wslpath is not asked then.
+	p := wsl2Machine().probe()
+	p.RootPath = func() (string, error) { t.Error("wslpath asked although WSL_DISTRO_NAME is set"); return "", nil }
+	if w := DetectWSL(p); w.Distro != "Ubuntu-26.04" {
+		t.Errorf("distro %q", w.Distro)
+	}
+}

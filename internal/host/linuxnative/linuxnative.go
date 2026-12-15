@@ -133,7 +133,11 @@ func (a *Adapter) Run(ctx context.Context, cmd host.Command) (int, error) {
 			return a.runWSLRoot(ctx, cmd)
 		}
 		// Ask for root once (sudo caches the credential) and say why in the prompt (section 4).
-		pre := []string{"sudo", "-p", "ISO Builder needs root for chroot and mounts. Password for %u: ", "--"}
+		pre := []string{"sudo", "-p", "ISO Builder needs root for chroot and mounts. Password for %u: "}
+		if !a.terminal() {
+			pre = append(pre, "-n") // no terminal to type in: fail at once instead of waiting for a password
+		}
+		pre = append(pre, "--")
 		if len(cmd.Env) > 0 {
 			pre = append(pre, "env")
 			pre = append(pre, cmd.Env...)

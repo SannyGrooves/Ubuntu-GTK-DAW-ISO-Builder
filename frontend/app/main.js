@@ -88,6 +88,7 @@ async function call(name, ...args) {
   } catch (e) {
     state.error = String(e?.message ?? e);
     render();
+    document.querySelector("#page .error")?.scrollIntoView({ block: "nearest" }); // a button low on the page would otherwise seem to do nothing
     throw e;
   }
 }
@@ -226,6 +227,7 @@ async function openProject() {
 
 // ---------- page 1 ----------
 const draft = { dir: "", iso: "", sums: "", name: "", id: "", label: "" };
+let creating = false; // page 1 is verifying an ISO: one at a time, and the button says so
 function pageSource() {
   if (state.project) {
     const p = state.project;
@@ -248,13 +250,24 @@ function pageSource() {
   // Inside WSL2 the project folder defaults to the Linux disk and the output to Windows.
   const suggestedDir = state.env?.projectsDir ? `${state.env.projectsDir}/${draft.id || "<OS id>"}` : "";
   const create = async () => {
-    const dir = (await norm(draft.dir)) || (state.env?.projectsDir && draft.id ? `${state.env.projectsDir}/${draft.id}` : "");
-    const p = await call("CreateProject", { Dir: dir, ISO: await norm(draft.iso), Sums: await norm(draft.sums), Name: draft.name, ID: draft.id, Label: draft.label });
-    state.dir = dir;
-    localStorage.setItem("isobuilder.dir", state.dir);
-    if (state.env?.outputDir) p.outputDir = `${state.env.outputDir}/${p.id}`; // saved when the page changes
-    state.project = p;
-    await go(2);
+    if (creating) return;
+    creating = true;
+    state.error = "";
+    state.stages = {};
+    state.log = [];
+    render();
+    try {
+      const dir = (await norm(draft.dir)) || (state.env?.projectsDir && draft.id ? `${state.env.projectsDir}/${draft.id}` : "");
+      const p = await call("CreateProject", { Dir: dir, ISO: await norm(draft.iso), Sums: await norm(draft.sums), Name: draft.name, ID: draft.id, Label: draft.label });
+      state.dir = dir;
+      localStorage.setItem("isobuilder.dir", state.dir);
+      if (state.env?.outputDir) p.outputDir = `${state.env.outputDir}/${p.id}`; // saved when the page changes
+      state.project = p;
+      await go(2);
+    } finally {
+      creating = false;
+      if (state.page === 1 && !state.project) render();
+    }
   };
   return el("section", {},
     el("h2", {}, "1. Project and source ISO"),
@@ -267,7 +280,8 @@ function pageSource() {
     field("OS id", text(draft.id, (v) => { draft.id = v; }), "Lower-case letters, digits and '-'."),
     field("ISO label (optional)", text(draft.label, (v) => { draft.label = v; }, { maxlength: 32 })),
     el("div", { class: "nav" }, el("button", { type: "button", onclick: () => { state.page = 0; render(); } }, "Back"),
-      el("button", { type: "button", class: "primary", onclick: create }, "Verify ISO and create project")),
+      el("button", { type: "button", class: "primary", disabled: creating, onclick: create }, creating ? "Verifying the ISO…" : "Verify ISO and create project")),
+    creating ? el("p", { class: "muted small", role: "status" }, "The whole ISO is read to check it, which takes a few minutes.") : null,
     progressList());
 }
 

@@ -8,6 +8,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"time"
 
 	"isobuilder/internal/host"
 	"isobuilder/internal/host/wsl2"
@@ -21,7 +22,7 @@ import (
 type WSL struct {
 	Active    bool   // the kernel is a WSL kernel
 	Version   int    // 1 or 2; 0 when not WSL
-	Distro    string // WSL_DISTRO_NAME
+	Distro    string // WSL_DISTRO_NAME, or asked of wslpath when a session does not have it
 	Automount string // root of the Windows drives, "/mnt" unless /etc/wsl.conf says otherwise
 	Interop   bool   // Windows programs can be started from here
 	WSLExe    string // wsl.exe, when Interop
@@ -35,6 +36,8 @@ type Probe struct {
 	Getenv   func(string) string
 	Exists   func(string) bool
 	LookPath func(string) (string, error)
+	// RootPath returns the Windows form of "/" (wslpath -w /): \\wsl.localhost\<distro>\.
+	RootPath func() (string, error)
 }
 
 // OSProbe reads the real machine.
@@ -44,7 +47,32 @@ func OSProbe() Probe {
 		Getenv:   os.Getenv,
 		Exists:   func(p string) bool { _, err := os.Stat(p); return err == nil },
 		LookPath: exec.LookPath,
+		RootPath: func() (string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			out, err := exec.CommandContext(ctx, "wslpath", "-w", "/").Output()
+			return string(out), err
+		},
 	}
+}
+
+var distroRoot = regexp.MustCompile(`^(?i:\\\\wsl(?:\.localhost|\$))\\([^\\]+)\\?$`)
+
+// distroName reads the distro's name from the Windows form of "/". A desktop started by a system
+// service (xrdp, a VNC server) has no WSL_DISTRO_NAME, and without the name the app cannot call
+// wsl.exe for root and falls back to a sudo password nobody can type.
+func distroName(p Probe) string {
+	if p.RootPath == nil {
+		return ""
+	}
+	root, err := p.RootPath()
+	if err != nil {
+		return ""
+	}
+	if m := distroRoot.FindStringSubmatch(strings.TrimSpace(root)); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 // DetectWSL reports whether the machine is a WSL distro and what it offers.
@@ -63,6 +91,9 @@ func DetectWSL(p Probe) WSL {
 		return WSL{}
 	}
 	w.Active = true
+	if w.Distro == "" {
+		w.Distro = distroName(p)
+	}
 	// WSL2 kernels say "microsoft-standard-WSL2" (older ones "microsoft-standard"); WSL 1 says
 	// "Microsoft" with no "-standard".
 	w.Version = 1

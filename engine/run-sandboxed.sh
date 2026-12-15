@@ -20,7 +20,27 @@ esac
 for tool in unshare nsenter flock; do
   command -v "${tool}" >/dev/null || { echo "sandbox|failed|${tool} (util-linux) is required"; exit 1; }
 done
+# This script runs as root, but the app then copies the engine and the inputs into <work> as the
+# ordinary user. So <work>, and any parent folder made here or left by an earlier run, belongs to
+# the owner of the closest parent that is not root's. A plain mkdir as root left every new
+# project's folder owned by root, and that copy failed with "Permission denied".
+owner=""
+top="${work}"
+while [ "${top}" != / ] && [ "${top}" != . ]; do
+  if [ -e "${top}" ] && [ "$(stat -c %u "${top}")" != 0 ]; then
+    owner=$(stat -c %u:%g "${top}")
+    break
+  fi
+  top=$(dirname "${top}")
+done
 mkdir -p "${work}/.sandbox"
+if [ -n "${owner}" ]; then
+  d="${work}"
+  while [ "${d}" != "${top}" ]; do
+    chown "${owner}" "${d}"
+    d=$(dirname "${d}")
+  done
+fi
 exec 9>>"${work}/.lock"
 if ! flock -n 9; then
   printf 'sandbox|locked|%s\n' "$(tr '\n' ' ' < "${work}/.lock.info" 2>/dev/null || echo 'another build')"

@@ -127,3 +127,33 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
   download) and check the `.disk/info` line, the `install-sources` form, the old-releases fallback and the theme on Shell 47 to 51.
 - A vendored Rounded Window Corners build for Shell 51, and pins for Search Light and Dash2Dock Lite once they list 51.
 - The GDM 51 sign-in screen needs its own login theme before the login-screen option can return on Shell 51.
+
+
+## Fix: "Verify ISO and create project" did nothing useful (2026-12-15)
+
+**Errors found**
+- `engine/run-sandboxed.sh` (D-023) runs as root and created every new project's work folder as `root`, so the next
+  step, copying the engine into it as the ordinary user, failed with "Permission denied". Every new project was
+  affected, on both hosts.
+- A desktop started by a system service (xrdp, TigerVNC) has no `WSL_DISTRO_NAME`. The Linux app then fell back to
+  `sudo`, which waited for a password that cannot be typed into a window.
+- A `SHA256SUMS` with Windows line endings was reported as "not listed".
+
+**What was fixed**
+- The keeper hands the work folder, and parents it creates or finds owned by root, to the user; `scripts/ci/sandbox-test.sh`
+  case 6 covers it.
+- The distro name comes from `wslpath -w /` when the variable is missing; `sudo` gets `-n` when there is no terminal.
+- `05-verify.sh` accepts CR LF.
+- Page 1 shows "Verifying the ISO…", disables the button meanwhile and scrolls an error into view.
+- Checked with a real `ubuntu-26.04.1-desktop-amd64.iso` (SHA-256 equal to the published one): create succeeds from the
+  Windows CLI and from the Linux app's CLI in the xfce session's environment under `systemd-run`.
+
+**Incompatible / not the fix**
+- Adding the user to the `root` group does not help: the folders are mode 755, so the group cannot write. Done on the
+  owner's request; undo with `sudo gpasswd -d <user> root`.
+
+**What needs to be done**
+- Done later the same day: with the official `SHA256SUMS` and `.gpg` from releases.ubuntu.com/26.04/ the signature verifies
+  (CD image key `843938DF228D22F7B3742BC0D94AA3F0EFE21092`) and create reports "signature passed".
+- Without `SHA256SUMS.gpg` the result says "signature failed" although it was not run: word it "not checked".
+- The click in the real window under VNC was not repeated; the same code ran from the command line.

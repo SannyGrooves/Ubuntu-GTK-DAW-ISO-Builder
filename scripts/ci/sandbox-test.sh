@@ -8,7 +8,9 @@
 #  4. SIGKILL of a stage leaves no host mount, and killing all stage processes (the cancel
 #     path) works through nsenter;
 #  5. closing the keeper's stdin ends the namespace: no process and no mount survive, and the
-#     lock is free again.
+#     lock is free again;
+#  6. a work folder under a user's home belongs to that user, not to root, both when the keeper
+#     creates it and when an earlier run left it owned by root.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 2; }
@@ -78,4 +80,18 @@ for _ in $(seq 1 100); do kill -0 "${keeper}" 2>/dev/null || break; sleep 0.1; d
 ! grep -q "${work}" /proc/mounts || fail "mounts left after the namespace closed"
 flock -n "${work}/.lock" true || fail "lock still held after the build ended"
 echo "ok 5 namespace closed, lock free"
+
+# The app copies into <work> as the user, so the keeper (root) must not keep it for itself.
+u=65534
+mkdir -p "${t}/home" "${t}/home2/work/old/.sandbox"
+chown "${u}:${u}" "${t}/home" "${t}/home2" "${t}/home2/work"
+for w in "${t}/home/.cache/isobuilder/work/new" "${t}/home2/work/old"; do
+  out=$( { sleep 1; } | bash "${eng}/run-sandboxed.sh" "${w}" 2>&1 ) || fail "keeper failed for ${w}: ${out}"
+  d="${w}"
+  while [ "${d}" != "${t}" ]; do
+    [ "$(stat -c %u "${d}")" = "${u}" ] || fail "${d} is owned by $(stat -c %U "${d}"), not by the user"
+    d=$(dirname "${d}")
+  done
+done
+echo "ok 6 work folders belong to the user (new, and left over from root)"
 echo "sandbox test passed"
