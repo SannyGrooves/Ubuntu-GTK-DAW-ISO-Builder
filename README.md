@@ -217,7 +217,10 @@ default; with updates off, run `sudo apt update && sudo apt upgrade` yourself fo
 
 ### 6. Customize
 
-Theme colour, accent, opacity and dock; PipeWire settings; older-hardware settings; removals. Under **Wine**, pick the
+Theme colour, accent, opacity and dock; PipeWire settings; older-hardware settings; removals. **Background select**
+sets the desktop picture (the builder's wallpaper, two Ubuntu-DAW backgrounds, your own JPG or PNG, or Ubuntu's own).
+**Change icon pack** offers the macOS 27 icons (the default), WhiteSur or Yaru; the default icons are another vendor's
+artwork with no licence, so do not publish or sell an ISO that holds them. Under **Wine**, pick the
 branch and then the version from a list of what WineHQ publishes for your ISO's release.
 
 <picture>

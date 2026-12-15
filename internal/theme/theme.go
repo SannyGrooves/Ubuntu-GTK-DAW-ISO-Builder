@@ -159,8 +159,16 @@ type Options struct {
 	DockMagnify bool `yaml:"dock_magnify" json:"dockMagnify"`
 	// GlobalMenu: the focused app's menus in the top bar (Shell 48+ only).
 	GlobalMenu bool `yaml:"global_menu" json:"globalMenu"`
-	// Wallpaper: the builder's own light and dark wallpaper (original artwork).
+	// Wallpaper: set the chosen Background; false keeps Ubuntu's own.
 	Wallpaper bool `yaml:"wallpaper" json:"wallpaper"`
+	// Background is one of Backgrounds(); "" is the builder's own. BackgroundFile is the user's
+	// picture when Background is "custom".
+	Background     string `yaml:"background,omitempty" json:"background"`
+	BackgroundFile string `yaml:"background_file,omitempty" json:"backgroundFile"`
+	// IconPack is one of IconPacks(); "" is the default. IconFolder is the user's own copy of the
+	// default pack; empty means the build downloads the pinned commit.
+	IconPack   string `yaml:"icon_pack,omitempty" json:"iconPack"`
+	IconFolder string `yaml:"icon_folder,omitempty" json:"iconFolder"`
 	// FirefoxTheme: WhiteSur's Firefox theme, copied into each Firefox profile at login.
 	FirefoxTheme bool `yaml:"firefox_theme" json:"firefoxTheme"`
 	// GrubTheme: a themed boot menu, shown for a few seconds at start-up.
@@ -175,7 +183,7 @@ func DefaultOptions() Options {
 		NautilusStyle: "stable", ActivitiesIcon: "simple", Libadwaita: true, Blur: true,
 		DockPosition: "BOTTOM", DockIconSize: 48, DockIntellihide: true,
 		InterFont: true, FilePreview: true, MagicLamp: true, LogoMenu: true, SearchLauncher: true,
-		RoundedCorners: true, Wallpaper: true}
+		RoundedCorners: true, Wallpaper: true, Background: BackgroundBuilder, IconPack: IconsIcons27}
 }
 
 func oneOf(field, v string, allowed []string) error {
@@ -187,6 +195,14 @@ func oneOf(field, v string, allowed []string) error {
 	return fmt.Errorf("theme.%s: %q is not one of %s", field, v, strings.Join(allowed, ", "))
 }
 
+func values(c []Choice) []string {
+	var out []string
+	for _, x := range c {
+		out = append(out, x.Value)
+	}
+	return out
+}
+
 // Validate checks every option against the confirmed values.
 func (o Options) Validate() error {
 	for _, c := range []struct {
@@ -196,6 +212,8 @@ func (o Options) Validate() error {
 		{"color", o.Color, Colors}, {"accent", o.Accent, Accents}, {"opacity", o.Opacity, Opacities},
 		{"scheme", o.Scheme, Schemes}, {"nautilus_style", o.NautilusStyle, NautilusStyles},
 		{"activities_icon", o.ActivitiesIcon, ActivitiesIcons}, {"dock_position", o.DockPosition, DockPositions},
+		{"icon_pack", o.Pack(), values(IconPacks())},
+		{"background", o.Backdrop(), []string{BackgroundBuilder, BackgroundDAWGTK, BackgroundDAWName, BackgroundCustom}},
 	} {
 		if err := oneOf(c.f, c.v, c.a); err != nil {
 			return err
@@ -407,6 +425,11 @@ func Resolve(p Pins, rel, shellMajor string, o Options) Plan {
 	if n, err := strconv.Atoi(shellMajor); err == nil && n >= 47 {
 		pl.AccentColor = AccentColor(o)
 	}
+	if o.Pack() == IconsIcons27 {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-ICONS-LICENCE", Severity: Info,
+			Message: "The default icon pack is PNG exports of Apple's own icons and has no licence. Keep an ISO that holds them to yourself; do not publish or sell it.",
+			Fixes:   []string{"Pick WhiteSur or Yaru under Icon pack on page 6."}})
+	}
 	switch {
 	case o.LoginScreen && shellAtLeast(shellMajor, loginThemeMaxShell+1):
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
@@ -490,7 +513,7 @@ func Override(osID string, pl Plan, o Options) string {
 	}
 	for _, sec := range []string{"", ":ubuntu"} {
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.interface%s]\n", sec)
-		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, pl.Names.Icons, pl.Names.Cursor, scheme)
+		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, IconThemeName(osID, pl, o), pl.Names.Cursor, scheme)
 		if o.InterFont {
 			// Inter 4.0 from fonts-inter registers the family "Inter". Keys exist since GNOME 41.
 			b.WriteString("font-name='Inter 11'\ndocument-font-name='Inter 11'\nfont-antialiasing='grayscale'\nfont-hinting='slight'\n")
@@ -505,8 +528,8 @@ func Override(osID string, pl Plan, o Options) string {
 		}
 		if o.Wallpaper {
 			fmt.Fprintf(&b, "\n[org.gnome.desktop.background%s]\npicture-uri='file://%s'\npicture-uri-dark='file://%s'\npicture-options='zoom'\n",
-				sec, WallpaperPath(osID, "light"), WallpaperPath(osID, "dark"))
-			fmt.Fprintf(&b, "\n[org.gnome.desktop.screensaver%s]\npicture-uri='file://%s'\n", sec, WallpaperPath(osID, o.Color))
+				sec, o.WallpaperPath(osID, "light"), o.WallpaperPath(osID, "dark"))
+			fmt.Fprintf(&b, "\n[org.gnome.desktop.screensaver%s]\npicture-uri='file://%s'\n", sec, o.WallpaperPath(osID, o.Color))
 		}
 		if pl.ShellTheme {
 			fmt.Fprintf(&b, "\n[org.gnome.shell.extensions.user-theme%s]\nname='%s'\n", sec, pl.Names.GTK)
@@ -523,9 +546,14 @@ func Override(osID string, pl Plan, o Options) string {
 	return b.String()
 }
 
-// WallpaperPath is where the builder's own wallpaper is installed ("light" or "dark").
-func WallpaperPath(osID, variant string) string {
-	return "/usr/share/backgrounds/" + osID + "/" + osID + "-" + variant + ".jpg"
+// WallpaperPath is where the chosen background is installed ("light" or "dark"). Pictures
+// with one variant only are installed under both names.
+func (o Options) WallpaperPath(osID, variant string) string {
+	ext := ".jpg"
+	if o.Backdrop() == BackgroundCustom && o.CustomExt() != "" {
+		ext = o.CustomExt()
+	}
+	return "/usr/share/backgrounds/" + osID + "/" + osID + "-" + variant + ext
 }
 
 // MergeEnabled returns Ubuntu's list followed by the extras, without duplicates, in GVariant
@@ -666,7 +694,7 @@ func Addons(p Pins, rel, shellMajor string) []Addon {
 	}
 	add(row("loginScreen", GroupAround, "Login screen theme", "The WhiteSur Shell theme on the login screen, installed so Ubuntu updates keep it.",
 		loginOK, reasonIf(loginOK, loginWhy)))
-	add(row("wallpaper", GroupAround, "Wallpaper", "The builder's own light and dark wallpaper, original artwork made for these images.", true, ""))
+	add(row("wallpaper", GroupAround, "Wallpaper", "The background picked on page 6. Off keeps Ubuntu's own.", true, ""))
 	add(row("firefoxTheme", GroupAround, "Firefox theme", "WhiteSur's Firefox theme, added to each Firefox profile at the next login after Firefox first runs.", true, ""))
 	_, grubOK := p.Get("grub2-themes")
 	add(row("grubTheme", GroupAround, "Boot menu theme", "A WhiteSur-style boot menu on the installed system, shown for 3 seconds at start-up.", grubOK, reasonIf(grubOK, "no pinned GRUB theme")))

@@ -332,6 +332,15 @@ Owner's request: add experimental support for Ubuntu 26.10 (GNOME 51), then "all
 - Network allowlist: `releases.ubuntu.com`, `archive.ubuntu.com`, GitHub, PyPI and proxy.golang.org reachable; **`dl.winehq.org` and `ubuntu.com` blocked**, so WineHQ (U11) and the IP policy (U13) were not re-read.
 - The GitHub REST API could not read third-party repositories from this session; tags were read with `git ls-remote` and files from shallow clones at the pinned refs.
 
+### D-028 Background select and icon pack on page 6; the default icons are another vendor's (2026-12-15)
+Owner's request: "Background select" and "Change Icon pack" in the theme options, with `https://github.com/zagnut531/macOS-27-Icons` as the default pack. The owner also put a copy of it on their disk.
+- **The owner overrides rule 10 for icons.** The pack (zagnut531/macOS-27-Icons) is PNG exports of another vendor's application icons and states no licence. It is the default because the owner asked for it. The wizard, the check `CMP-THM-ICONS-LICENCE` (information) and `/usr/share/doc/<os>-icons27/README` in the image say not to publish or sell such an image. WhiteSur and Yaru are the alternatives. The pictures are not stored in this repository.
+- **Not an icon theme upstream:** PNG files in dated folders. The build makes `<os>-icons27` (`engine/lib/iconpack.py`): 27 applications mapped to Linux icon names, the newest copy of each, scaled to 256 and 512 px by the image's own GdkPixbuf, inheriting WhiteSur, Adwaita and hicolor. Snap applications (Firefox, App Center) name their icon by path and keep their own.
+- **Source:** pin `iconpack-macos27` at commit `f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7` (about 250 MB), or the folder the user names, which is used as it is and not compared with the pin.
+- **Background:** the builder's wallpaper (default), "Ubuntu-DAW (GTK Edition)", "Ubuntu-GTK-DAW-ISO-Builder" (original drawings, one picture for light and dark, in `engine/vendor`), the user's JPG or PNG, or Ubuntu's own (the Wallpaper add-on off).
+- **Existing projects** get the new default icon pack, so their recipe changes and has to be confirmed again (rule 3).
+- **Checker fix:** `one-dock` failed on every image with dock magnification, because Dash2Dock Lite was not counted as a dock.
+
 ---
 
 # Earlier entries (Vib-based build)

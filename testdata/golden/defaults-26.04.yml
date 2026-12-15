@@ -61,6 +61,10 @@ pins:
     commit: 0543f167cda02f2a013ae7d614a990d241e2352c
     sha256: aefce6a6f2ecb129acb17ccdb62b6fc7b0135efab14cd9a2fd27a3e36e51d9e2
     licence: GPL-3.0
+  - id: iconpack-macos27
+    url: https://github.com/zagnut531/macOS-27-Icons
+    commit: f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7
+    licence: 'none: Apple''s artwork'
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -92,11 +96,13 @@ theme:
     dock_magnify: false
     global_menu: false
     wallpaper: true
+    background: builder
+    icon_pack: macos27
     firefox_theme: false
     grub_theme: false
     flatpak_theme: false
   gtk_theme: WhiteSur-Dark
-  icon_theme: WhiteSur-dark
+  icon_theme: studio-desk-icons27
   cursor_theme: WhiteSur-cursors
   whitesur_shell_theme: true
   blur_my_shell_installed: true
@@ -287,7 +293,7 @@ overlay_files:
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: 76d94e424e33731a685a55bd527f1a81d56b55391485b7bc398abf2cd963ddad
+    sha256: 8c718b07c08f11ee6ab7960486d1e692e016277aae41fa57c1bb77111c6aa8cc
   - path: /usr/share/gnome-background-properties/studio-desk-wallpapers.xml
     mode: "0644"
     layer: root
@@ -334,6 +340,9 @@ steps:
   - id: theme-addon-extensions
     stage: 30-theme.sh
     does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light, ext-rounded-corners'
+  - id: theme-icon-pack
+    stage: 30-theme.sh
+    does: make an icon theme over WhiteSur from the pictures in the pinned commit of https://github.com/zagnut531/macOS-27-Icons
   - id: theme-wallpaper
     stage: 30-theme.sh
     does: install the builder's own light and dark wallpaper

@@ -450,6 +450,41 @@ function wineSection(w) {
     field("Version", el("select", { onchange: (e) => { w.version = e.target.value; render(); } },
       options.map((v) => el("option", { value: v, selected: v === w.version }, label(v))))));
 }
+// A dropdown whose entries show a label that differs from the stored value.
+function choice(value, choices, onchange) {
+  return el("select", { onchange: (e) => onchange(e.target.value) },
+    choices.map((c) => el("option", { value: c.value, selected: c.value === value }, c.label)));
+}
+// A path field with its own Browse button; browse() resolves to "" when the dialog is closed.
+function browseField(label, value, set, browse, hint) {
+  return el("div", {},
+    el("div", { class: "browse" }, field(label, pathText(value, set)),
+      el("button", { type: "button", "aria-label": `Browse: ${label}`, onclick: async () => {
+        const picked = await browse();
+        if (picked) set(await norm(picked));
+        render();
+      } }, "Browse…")),
+    hint ? el("p", { class: "muted small" }, hint) : null);
+}
+// "Background select" and "Change icon pack" (page 6, Theme).
+function lookFields(t) {
+  const background = t.wallpaper ? t.background || "builder" : "ubuntu";
+  const pack = t.iconPack || "macos27";
+  return [
+    el("div", { class: "grid wide" },
+      field("Background select", choice(background, themeChoices.backgrounds, (v) => {
+        t.wallpaper = v !== "ubuntu"; // the Wallpaper add-on of page 7 is the same setting
+        if (t.wallpaper) t.background = v;
+        render();
+      })),
+      field("Change icon pack", choice(pack, themeChoices.iconPacks, (v) => { t.iconPack = v; render(); }))),
+    background === "custom" ? browseField("Your picture (JPG or PNG)", t.backgroundFile, (v) => { t.backgroundFile = v; },
+      () => call("PickFile", "Background picture", "*.jpg;*.jpeg;*.png")) : null,
+    pack === "macos27" ? browseField("Your copy of the icon pack (folder)", t.iconFolder, (v) => { t.iconFolder = v; },
+      () => call("PickFolder", "Icon pack folder"),
+      "Optional. Left empty, the build downloads the pinned version (about 250 MB). These are Apple's icons and have no licence: keep such an ISO to yourself.") : null,
+  ];
+}
 let themeChoices = null;
 function pageCustomize() {
   const p = state.project;
@@ -470,6 +505,7 @@ function pageCustomize() {
         field("Activities icon", select(t.activitiesIcon, themeChoices.activitiesIcons, set(t, "activitiesIcon"))),
         field("Dock position", select(t.dockPosition, themeChoices.dockPositions, set(t, "dockPosition"))),
         field("Dock icon size (16–64)", num(t.dockIconSize, set(t, "dockIconSize"), { min: 16, max: 64 }))),
+      lookFields(t),
       check("Theme libadwaita apps", t.libadwaita, set(t, "libadwaita")),
       check("Dock intellihide", t.dockIntellihide, set(t, "dockIntellihide"), { disabled: t.dockMagnify }),
       t.dockMagnify ? el("p", { class: "muted small" }, "Dock magnification is on (page 7): Dash2Dock Lite replaces Ubuntu Dock, so the dock settings here do not apply.") : null,

@@ -228,12 +228,15 @@ func Generate(p project.Project) (Result, error) {
 		}
 		r.Pins = append(r.Pins, Pin{ID: c.ID, Kind: kind, URL: c.URL, Tag: c.Tag, Commit: c.Commit, SHA256: c.SHA256, Licence: c.Licence})
 	}
+	if p.Theme.Pack() == theme.IconsIcons27 && p.Theme.IconFolder == "" {
+		r.Pins = append(r.Pins, Pin{ID: theme.Icons27Pin, URL: theme.Icons27URL, Commit: theme.Icons27Commit, Licence: "none: Apple's artwork"})
+	}
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
 			res.Problems = append(res.Problems, f.Message)
 		}
 	}
-	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: pl.Names.Icons, CursorTheme: pl.Names.Cursor,
+	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), CursorTheme: pl.Names.Cursor,
 		ShellTheme: pl.ShellTheme, BlurInstalled: pl.BlurInstalled, BlurEnabled: pl.BlurEnabled, UserThemesPkg: pl.UserThemesPkg,
 		EnabledExtensions: "Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + " + strings.Join(pl.ExtraExtensions, ", "),
 		AddonPackages:     pl.Packages, AccentColor: pl.AccentColor, DisabledExtensions: pl.DisabledExtensions,
@@ -411,8 +414,21 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	if pl.LoginScreen {
 		s = append(s, Step{"theme-login-screen", "30-theme.sh", "build the WhiteSur login screen resource and register it as the gdm-theme alternative"})
 	}
+	if p.Theme.Pack() == theme.IconsIcons27 {
+		from := "the pinned commit of " + theme.Icons27URL
+		if p.Theme.IconFolder != "" {
+			from = "your folder " + p.Theme.IconFolder
+		}
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make an icon theme over WhiteSur from the pictures in " + from})
+	}
 	if p.Theme.Wallpaper {
-		s = append(s, Step{"theme-wallpaper", "30-theme.sh", "install the builder's own light and dark wallpaper"})
+		what := map[string]string{theme.BackgroundDAWGTK: "the Ubuntu-DAW (GTK Edition) background",
+			theme.BackgroundDAWName: "the Ubuntu-GTK-DAW-ISO-Builder background",
+			theme.BackgroundCustom:  "your picture " + p.Theme.BackgroundFile}[p.Theme.Backdrop()]
+		if what == "" {
+			what = "the builder's own light and dark wallpaper"
+		}
+		s = append(s, Step{"theme-wallpaper", "30-theme.sh", "install " + what})
 	}
 	if p.Theme.FirefoxTheme {
 		s = append(s, Step{"theme-firefox", "30-theme.sh", "stage WhiteSur's Firefox theme for the first-login copy"})

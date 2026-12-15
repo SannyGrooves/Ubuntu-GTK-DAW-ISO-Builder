@@ -199,12 +199,16 @@ type ThemeChoices struct {
 	NautilusStyles  []string `json:"nautilusStyles"`
 	ActivitiesIcons []string `json:"activitiesIcons"`
 	DockPositions   []string `json:"dockPositions"`
+	// "Background select" and "Change icon pack".
+	Backgrounds []theme.Choice `json:"backgrounds"`
+	IconPacks   []theme.Choice `json:"iconPacks"`
 }
 
 // ThemeOptions returns the page 6 choices.
 func (a *App) ThemeOptions() ThemeChoices {
 	return ThemeChoices{Colors: theme.Colors, Accents: theme.Accents, Opacities: theme.Opacities, Schemes: theme.Schemes,
-		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions}
+		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions,
+		Backgrounds: theme.Backgrounds(), IconPacks: theme.IconPacks()}
 }
 
 // ThemeAddons lists the "Theme addon" page (page 7): every add-on from

@@ -229,3 +229,25 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
 **Not verified**
 - The Wine 9.4 compile has not been run: it needs a build from a 24.04 or 25.04 ISO.
 - That iLok License Manager works under Wine 9.4 is not known (SC7 still applies).
+
+## Background select and icon pack (2026-12-16)
+
+**What was built**
+- Page 6, Theme: "Background select" (builder's wallpaper, two Ubuntu-DAW backgrounds, own JPG or PNG, Ubuntu's own)
+  and "Change icon pack" (default pack zagnut531/macOS-27-Icons, WhiteSur, Yaru), each with Browse where needed (D-028).
+- `engine/lib/iconpack.py` makes an icon theme of 27 applications over WhiteSur from the pack's PNG files.
+- README wizard pictures retaken (24). Playwright is not installed here, so the installed Edge was driven over the
+  DevTools protocol through the same steps as `frontend/test/screenshots.mjs`.
+
+**Errors found and fixed**
+- Check `one-dock` failed on every image with dock magnification: Dash2Dock Lite was not counted as a dock.
+
+**Not compatible / limits**
+- Snap applications (Firefox, App Center) name their icon by path, so no icon pack changes them.
+- The default icons have no licence: an ISO that holds them is not for publishing or selling.
+- The two Ubuntu-DAW backgrounds use one picture for light and dark. A folder you name for the icons is not
+  compared with the pinned commit.
+
+**What needs to be done**
+- The new pinned download of the icon pack (about 250 MB) has not been run; the build tested a local folder.
+- The wizard browser test has a new step for the two dropdowns; CI runs it after the push.

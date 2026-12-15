@@ -24,7 +24,7 @@ const goodSerial = `noise
 ISOBUILDER-CHECK|gdm|active
 ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full usbcore.autosuspend=-1 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
-ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:icon-theme|'WhiteSur-dark'
+ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:icon-theme|'t-os-icons27'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:cursor-theme|'WhiteSur-cursors'
 ISOBUILDER-CHECK|gsettings:org.gnome.shell.extensions.user-theme:name|'WhiteSur-Dark'
 ISOBUILDER-CHECK|gsettings:org.gnome.shell.extensions.dash-to-dock:dock-position|'BOTTOM'
@@ -121,5 +121,26 @@ func TestEvaluateFloor(t *testing.T) {
 	}
 	if status["bios-floor:zram"] != Failed || status["bios-floor:adaptive-effects"] != Failed {
 		t.Fatalf("%v", status)
+	}
+}
+
+// TestOneDock: exactly one dock, whether it is Ubuntu Dock or, with dock magnification, Dash2Dock Lite.
+func TestOneDock(t *testing.T) {
+	r := rec(t)
+	for _, c := range []struct {
+		docks string
+		want  Status
+	}{
+		{"ubuntu-dock@ubuntu.com", Passed},
+		{"dash2dock-lite@icedman.github.com", Passed},
+		{"dash2dock-lite@icedman.github.com ubuntu-dock@ubuntu.com", Failed},
+		{"", Failed},
+	} {
+		serial := strings.Replace(goodSerial, "|ding@rastersoft.com ubuntu-dock@ubuntu.com ", "|ding@rastersoft.com "+c.docks+" ", 1)
+		for _, got := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if got.ID == "bios:one-dock" && got.Status != c.want {
+				t.Errorf("docks %q: %s, want %s", c.docks, got.Status, c.want)
+			}
+		}
 	}
 }

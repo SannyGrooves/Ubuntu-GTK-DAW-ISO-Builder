@@ -209,6 +209,10 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 		}
 		add(f)
 	}
+	if p.Theme.Wallpaper && p.Theme.Backdrop() == theme.BackgroundCustom && p.Theme.CustomExt() == "" {
+		add(Finding{ID: "CMP-BACKGROUND", Check: 8, Severity: Error, Message: "\"My own picture\" is chosen as the background, but no JPG or PNG file is given.",
+			Fixes: []string{"Pick a picture on page 6.", "Choose another background."}})
+	}
 	if err := p.Theme.Validate(); err != nil {
 		add(Finding{ID: "CMP-THEME-OPTION", Check: 8, Severity: Error, Message: err.Error(), Fixes: []string{"Pick one of the listed values on page 6."}})
 	}

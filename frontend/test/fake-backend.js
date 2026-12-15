@@ -52,7 +52,9 @@
     SearchUbuntu: async (suite, q) => ({ results: ["ardour", "qjackctl", "jackd2"].filter((n) => n.includes(q)).map((n) => ({ origin: "stable official", name: n, version: "1.0", component: "universe", suite, installedSizeKB: 2048, summary: n + " summary" })), stale: [] }),
     SearchGitHub: async (q) => [{ fullName: "example/drums", description: "drum kit", stars: 12, licence: "MIT", sizeKB: 100, archived: false, defaultBranch: "main" }],
     PinGitHub: async () => "c0ffee".padEnd(40, "0"),
-    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"] }),
+    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"],
+      backgrounds: [["builder", "ISO Builder wallpaper (default)"], ["daw-gtk", "Ubuntu-DAW (GTK Edition)"], ["daw-name", "Ubuntu-GTK-DAW-ISO-Builder"], ["custom", "My own picture"], ["ubuntu", "Ubuntu's own background"]].map(([value, label]) => ({ value, label })),
+      iconPacks: [["macos27", "macOS 27 icons (default)"], ["whitesur", "WhiteSur"], ["yaru", "Yaru (Ubuntu's own)"]].map(([value, label]) => ({ value, label })) }),
     // The same list theme.Addons returns for 24.04 with GNOME Shell 46.
     ThemeAddons: async (release, shell) => { calls.push(["ThemeAddons", release, shell]); return [
         {"key": "blur", "group": "On the desktop", "title": "Blur my Shell", "description": "Translucent, blurred top bar, overview and dock. Off at first login on machines without a GPU.", "available": true},
@@ -65,7 +67,7 @@
         {"key": "globalMenu", "group": "On the desktop", "title": "Global menu bar", "description": "The focused app's menus in the top bar. Apps without exported menus get a menu of their keyboard shortcuts (experimental).", "available": false, "reason": "needs GNOME Shell 48 to 51; this ISO has 46"},
         {"key": "dockMagnify", "group": "On the desktop", "title": "Dock magnification", "description": "Replaces Ubuntu Dock with Dash2Dock Lite: icons grow and bounce under the pointer. The dock settings on step 6 no longer apply.", "available": true},
         {"key": "loginScreen", "group": "Around the desktop", "title": "Login screen theme", "description": "The WhiteSur Shell theme on the login screen, installed so Ubuntu updates keep it.", "available": true},
-        {"key": "wallpaper", "group": "Around the desktop", "title": "Wallpaper", "description": "The builder's own light and dark wallpaper, original artwork made for these images.", "available": true},
+        {"key": "wallpaper", "group": "Around the desktop", "title": "Wallpaper", "description": "The background picked on page 6. Off keeps Ubuntu's own.", "available": true},
         {"key": "firefoxTheme", "group": "Around the desktop", "title": "Firefox theme", "description": "WhiteSur's Firefox theme, added to each Firefox profile at the next login after Firefox first runs.", "available": true},
         {"key": "grubTheme", "group": "Around the desktop", "title": "Boot menu theme", "description": "A WhiteSur-style boot menu on the installed system, shown for 3 seconds at start-up.", "available": true},
         {"key": "flatpakTheme", "group": "Around the desktop", "title": "Flatpak apps", "description": "Installs Flatpak and gives Flatpak apps the WhiteSur theme. Add Flathub yourself with one command.", "available": true},

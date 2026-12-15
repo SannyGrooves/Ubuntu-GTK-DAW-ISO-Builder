@@ -103,6 +103,21 @@ await step("page 6 turns on mitigations=off with a warning", async () => {
   expect(await version.evaluate((e) => e.tagName) === "SELECT", "the Wine version is not a dropdown");
   expect(await version.locator("option").count() > 1, "no Wine versions listed");
 });
+await step("page 6 Background select and Change icon pack show their path fields", async () => {
+  const background = page.getByLabel("Background select");
+  const pack = page.getByLabel("Change icon pack");
+  if (!(await background.isVisible())) await page.getByText("Theme", { exact: true }).click(); // the Theme section
+  const folder = page.getByLabel("Your copy of the icon pack (folder)", { exact: true });
+  expect(await folder.isVisible(), "no folder field for the default icon pack");
+  await pack.selectOption("yaru");
+  expect(await folder.count() === 0, "folder field stays for Yaru");
+  await pack.selectOption("macos27");
+  await background.selectOption("custom");
+  await page.getByLabel("Your picture (JPG or PNG)", { exact: true }).fill("C:\\Pictures\\a.jpg");
+  await page.getByLabel("Your picture (JPG or PNG)", { exact: true }).press("Tab");
+  await page.waitForFunction(() => document.querySelector('input[value="/mnt/c/Pictures/a.jpg"]'));
+  await background.selectOption("builder");
+});
 await step("page 7 Theme addon lists every add-on; unavailable ones are greyed with a reason", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();
