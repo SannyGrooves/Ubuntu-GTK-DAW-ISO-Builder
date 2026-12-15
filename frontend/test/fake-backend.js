@@ -30,6 +30,12 @@
     Preflight: async () => ({ report: { host: "fake", workDir: "/work", results: [{ id: "PF-ROOT", title: "root", status: "pass", detail: "ok" }] } }),
     PickFile: async () => "/isos/ubuntu-24.04.5-desktop-amd64.iso",
     PickFolder: async () => "/projects/studio",
+    // WSL2 app (docs/linux-wsl2-app.md). Default: a plain Linux machine, so the wizard looks as before.
+    // Set localStorage "fake.env" to a JSON EnvironmentInfo with wsl2:true to see the WSL2 banner and defaults.
+    Environment: async () => JSON.parse(localStorage.getItem("fake.env") || "null") || { host: "fake", wsl2: false, gui: true, interop: false, projectsDir: "" },
+    NormalizePath: async (p) => (/^[A-Za-z]:[\\/]/.test(p) ? "/mnt/" + p[0].toLowerCase() + "/" + p.slice(3).replace(/\\/g, "/") : p),
+    WindowsPath: async (p) => (p.startsWith("/mnt/") ? p[5].toUpperCase() + ":\\" + p.slice(7).replace(/\//g, "\\") : p),
+    Reveal: async (p) => { calls.push(["Reveal", p]); },
     CreateProject: async (o) => {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(o.ID)) throw new Error("os.id must be lower-case letters, digits and '-'");
       emit("progress", { stage: "verify-source", status: "passed", message: "sha256 and signature ok" });

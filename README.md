@@ -27,6 +27,7 @@ User guide: [`docs/user-guide.md`](docs/user-guide.md).
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
 | `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
 | `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
+| `scripts/wsl/` | Setup and install scripts for the Linux app in a WSL2 distro (`setup.sh`, `install.sh`, `Setup-WslApp.ps1`) |
 | `Build-Iso.ps1` | Thin Windows wrapper over the CLI |
 | `scripts/ci/` | Host-scope and hygiene checks run in CI |
 | `spikes/` | Phase 0 feasibility scripts for the Ubuntu remaster (not product code) |
@@ -45,3 +46,16 @@ User guide: [`docs/user-guide.md`](docs/user-guide.md).
 
 Same Go commands. The spike runs natively as root (see `spikes/README.md`). The Wails build needs
 `libwebkit2gtk-4.1-dev` and the `webkit2_41` build tag.
+
+## Linux app and WSL2
+
+The Linux build also runs **inside a WSL2 distro** and opens on the Windows desktop through WSLg. In WSL2 it gets
+root from `wsl.exe -u root`, so there is no sudo password, and it accepts Windows paths and writes the finished ISO
+to a Windows folder. Setup, what was missing, what was checked and what is open: [`docs/linux-wsl2-app.md`](docs/linux-wsl2-app.md).
+
+```powershell
+.\scripts\wsl\Setup-WslApp.ps1 -Distro Ubuntu-26.04          # plan only, changes nothing
+.\scripts\wsl\Setup-WslApp.ps1 -Distro Ubuntu-26.04 -Yes -Build
+```
+
+Inside the distro: `sudo scripts/wsl/setup.sh` then `scripts/wsl/install.sh`.

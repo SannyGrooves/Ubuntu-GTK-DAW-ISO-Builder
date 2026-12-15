@@ -16,6 +16,7 @@ const state = {
   stages: {},
   result: null,
   error: "",
+  env: null, // Environment() from Go: WSL2 facts and suggested folders; null when not offered
 };
 
 const pages = [
@@ -91,6 +92,28 @@ async function call(name, ...args) {
   }
 }
 
+// Inside WSL2 a user may paste a Windows path (C:\Users\me\a.iso); Go turns it into the Linux
+// path. Anywhere else, and for a Linux path, it comes back unchanged.
+async function norm(v) {
+  try { return api()?.NormalizePath ? await api().NormalizePath(v) : v; } catch { return v; }
+}
+// A path field that accepts Windows paths: re-render only when the text changed, so tabbing
+// from field to field keeps its focus.
+function pathText(value, set, attrs = {}) {
+  return text(value, async (v) => {
+    const n = await norm(v);
+    set(n);
+    if (n !== v) render();
+  }, attrs);
+}
+// Adds the Windows form of the ISO path to a result when the app runs inside WSL2.
+async function withWindowsPath(r) {
+  if (r && state.env?.wsl2 && api()?.WindowsPath) {
+    try { r.winPath = await api().WindowsPath(r.iso); } catch { /* shown without it */ }
+  }
+  return r;
+}
+
 async function save() {
   if (!state.project) return;
   state.project.page = state.page;
@@ -105,7 +128,7 @@ async function go(page) {
   if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
   if (page === 5 || page === 8) state.findings = await call("Check", state.dir).catch(() => []);
   if (page === 9) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
-  if (page === 11) state.result = await call("LastResult", state.dir).catch(() => null);
+  if (page === 11) state.result = await withWindowsPath(await call("LastResult", state.dir).catch(() => null));
   render();
   document.getElementById("page").focus();
 }
@@ -154,10 +177,11 @@ function render() {
 // ---------- start: environment check, open or create ----------
 function pageStart() {
   const out = el("div", { "aria-live": "polite" });
-  const openDir = text(state.dir, (v) => { state.dir = v; });
+  const openDir = pathText(state.dir, (v) => { state.dir = v; });
   return el("section", {},
     el("h2", {}, "Start"),
     el("p", { class: "muted" }, "Check the Linux build environment (WSL2 on Windows, this machine on Linux), then open a project folder or create a new one on page 1."),
+    wslBanner(),
     el("button", { type: "button", onclick: () => checkEnv(out) }, "Check build environment"), out,
     el("h3", {}, "Open an existing project"),
     field("Project folder", openDir),
@@ -166,6 +190,22 @@ function pageStart() {
       el("button", { type: "button", class: "primary", onclick: openProject }, "Open project")),
     el("h3", {}, "New project"),
     el("button", { type: "button", class: "primary", onclick: () => { state.page = 1; render(); } }, "Create a new project"));
+}
+
+// Shown only when the app itself runs inside a WSL2 distro (WSLg). Says what is different there.
+function wslBanner() {
+  const e = state.env;
+  if (!e?.wsl2) return null;
+  return el("div", { class: "notice", role: "note" },
+    el("strong", {}, `Running inside WSL2 (${e.distro}).`),
+    el("ul", {},
+      el("li", {}, "The build works on this distro's Linux disk, never on a Windows drive, so it stays fast and keeps permissions."),
+      el("li", {}, e.interop
+        ? "Root for the build comes from wsl.exe, so no password is asked."
+        : "Windows interop is off: the build asks for sudo, which needs a terminal. Turn interop on in /etc/wsl.conf."),
+      e.outputWin ? el("li", {}, `Finished ISOs go to ${e.outputWin} on Windows by default.`) : null,
+      e.isoDir ? el("li", {}, "The ISO dialog starts in your Windows Downloads folder. You can also paste a Windows path such as C:\\Users\\you\\Downloads\\ubuntu.iso.") : null,
+      !e.gui ? el("li", {}, "No WSLg display was found.") : null));
 }
 
 async function checkEnv(out) {
@@ -178,6 +218,7 @@ async function checkEnv(out) {
 }
 
 async function openProject() {
+  state.dir = await norm(state.dir);
   state.project = await call("OpenProject", state.dir);
   localStorage.setItem("isobuilder.dir", state.dir);
   await go(Math.max(1, state.project.page || 1));
@@ -200,24 +241,28 @@ function pageSource() {
       field("OS id", text(p.id, (v) => { p.id = v; }, { pattern: "[a-z0-9][a-z0-9-]*" }), "Lower-case letters, digits and '-'."),
       field("Version", text(p.version, (v) => { p.version = v; }), "YYYY.MM.DD, optionally .N"),
       field("ISO label", text(p.isoLabel, (v) => { p.isoLabel = v; }, { maxlength: 32 }), "At most 32 characters."),
-      field("Output folder", text(p.outputDir, (v) => { p.outputDir = v; })),
+      field("Output folder", pathText(p.outputDir, (v) => { p.outputDir = v; })),
       field("Work folder (in the build environment, ext4)", text(p.workDir, (v) => { p.workDir = v; })),
       nav());
   }
+  // Inside WSL2 the project folder defaults to the Linux disk and the output to Windows.
+  const suggestedDir = state.env?.projectsDir ? `${state.env.projectsDir}/${draft.id || "<OS id>"}` : "";
   const create = async () => {
-    const p = await call("CreateProject", { Dir: draft.dir, ISO: draft.iso, Sums: draft.sums, Name: draft.name, ID: draft.id, Label: draft.label });
-    state.dir = draft.dir;
+    const dir = (await norm(draft.dir)) || (state.env?.projectsDir && draft.id ? `${state.env.projectsDir}/${draft.id}` : "");
+    const p = await call("CreateProject", { Dir: dir, ISO: await norm(draft.iso), Sums: await norm(draft.sums), Name: draft.name, ID: draft.id, Label: draft.label });
+    state.dir = dir;
     localStorage.setItem("isobuilder.dir", state.dir);
+    if (state.env?.outputDir) p.outputDir = `${state.env.outputDir}/${p.id}`; // saved when the page changes
     state.project = p;
     await go(2);
   };
   return el("section", {},
     el("h2", {}, "1. Project and source ISO"),
     el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop 24.04 or 26.04 ISO. It is checked against the signed SHA256SUMS before anything else."),
-    field("Stock ISO", text(draft.iso, (v) => { draft.iso = v; })),
+    field("Stock ISO", pathText(draft.iso, (v) => { draft.iso = v; })),
     el("button", { type: "button", onclick: async () => { draft.iso = await call("PickFile", "Stock Ubuntu ISO", "*.iso"); render(); } }, "Browse…"),
-    field("SHA256SUMS (optional, default next to the ISO)", text(draft.sums, (v) => { draft.sums = v; })),
-    field("Project folder", text(draft.dir, (v) => { draft.dir = v; })),
+    field("SHA256SUMS (optional, default next to the ISO)", pathText(draft.sums, (v) => { draft.sums = v; })),
+    field("Project folder", pathText(draft.dir, (v) => { draft.dir = v; }), suggestedDir ? `Leave empty to use ${suggestedDir}` : undefined),
     field("OS name", text(draft.name, (v) => { draft.name = v; })),
     field("OS id", text(draft.id, (v) => { draft.id = v; }), "Lower-case letters, digits and '-'."),
     field("ISO label (optional)", text(draft.label, (v) => { draft.label = v; }, { maxlength: 32 })),
@@ -506,7 +551,12 @@ function pageResult() {
   const checks = r.report?.checks || [];
   return el("section", {},
     el("h2", {}, "11. Result"),
-    el("dl", { class: "facts" }, el("dt", {}, "ISO"), el("dd", {}, r.iso), el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    el("dl", { class: "facts" },
+      el("dt", {}, "ISO"), el("dd", {}, r.iso),
+      r.winPath ? el("dt", {}, "In Windows") : null, r.winPath ? el("dd", {}, r.winPath) : null,
+      el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    api()?.Reveal ? el("p", {}, el("button", { type: "button", onclick: () => call("Reveal", r.iso) },
+      state.env?.wsl2 && state.env.interop ? "Show in Windows Explorer" : "Show in folder")) : null,
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),
       el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status)), el("td", {}, c.detail))))),
     nav());
@@ -525,18 +575,20 @@ function wireEvents() {
     state.building = false;
     state.result = null;
     state.error = d.error || "";
-    api().LastResult(state.dir).then((r) => { state.result = r; render(); }).catch(() => render());
+    api().LastResult(state.dir).then(withWindowsPath).then((r) => { state.result = r; render(); }).catch(() => render());
   });
 }
 
 async function boot() {
   wireEvents();
+  // The app may be an older build without Environment(); everything below works without it.
+  try { state.env = api()?.Environment ? await api().Environment() : null; } catch { state.env = null; }
   if (state.dir) {
     try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
   }
   if (state.page === 5 || state.page === 8) state.findings = await api().Check(state.dir).catch(() => []);
   if (state.page === 9) state.gate = await api().Gate(state.dir).catch(() => null);
-  if (state.page === 11) state.result = await api().LastResult(state.dir).catch(() => null);
+  if (state.page === 11) state.result = await withWindowsPath(await api().LastResult(state.dir).catch(() => null));
   render();
 }
 

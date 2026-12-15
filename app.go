@@ -101,13 +101,13 @@ func (a *App) Preflight() (PreflightResult, error) {
 
 // PickFile opens a native file dialog (page 1: the ISO).
 func (a *App) PickFile(title, pattern string) (string, error) {
-	return wruntime.OpenFileDialog(a.context(), wruntime.OpenDialogOptions{Title: title,
+	return wruntime.OpenFileDialog(a.context(), wruntime.OpenDialogOptions{Title: title, DefaultDirectory: a.dialogDir(true),
 		Filters: []wruntime.FileFilter{{DisplayName: pattern, Pattern: pattern}}})
 }
 
 // PickFolder opens a native folder dialog (page 1: project and output folders).
 func (a *App) PickFolder(title string) (string, error) {
-	return wruntime.OpenDirectoryDialog(a.context(), wruntime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
+	return wruntime.OpenDirectoryDialog(a.context(), wruntime.OpenDialogOptions{Title: title, DefaultDirectory: a.dialogDir(false), CanCreateDirectories: true})
 }
 
 // CreateProject verifies and analyzes the ISO and saves a project (page 1). Progress is sent
@@ -117,6 +117,8 @@ func (a *App) CreateProject(o workflow.NewOptions) (project.Project, error) {
 	if err != nil {
 		return project.Project{}, err
 	}
+	// Inside WSL2 a user may paste Windows paths (C:\Users\me\a.iso); the build needs Linux ones.
+	o.Dir, o.ISO, o.Sums = a.NormalizePath(o.Dir), a.NormalizePath(o.ISO), a.NormalizePath(o.Sums)
 	p, _, err := workflow.Create(a.context(), h, o, a.event)
 	return p, err
 }

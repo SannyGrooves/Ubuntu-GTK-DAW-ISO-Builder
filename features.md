@@ -32,6 +32,10 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | HOST-07 | Guidance when WSL2 is missing or a distro will not start (never installs silently) | P0 | 1 | done |
 | HOST-08 | Antivirus and VHDX-growth warnings, cleanup guidance (S22) | P1 | 1 | planned |
 | HOST-09 | Container runner (Podman/Docker) | — | — | retired |
+| HOST-10 | Linux app inside WSL2 (`linuxnative` WSL2 mode, D-026): root through `wsl.exe -u root`, no password | P1 | — | done; built and opened under WSLg; full build from the app not run |
+| HOST-11 | Preflight for root, theme tools, engine tools, file system of the work dir, WSL1/WSLg/interop/`.wslconfig` | P1 | — | done |
+| HOST-12 | Windows paths accepted on Linux, default folders, ISO shown in Windows Explorer | P1 | — | done |
+| HOST-13 | `scripts/wsl/` setup and install scripts, `.deb` icons and desktop entry | P1 | — | done; `setup.sh`, `install.sh` and a `.deb` build run in the owner's distro |
 
 ## Build plan, recipe and project (PLN)
 | ID | Feature | Pri | Phase | Status |

@@ -51,3 +51,44 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
 - Still open: WSL2 on a real Windows PC (E-001), Wine booted (D-014), installer test (U14), hardware-only audio checks,
   release workflow (D-018).
 - Full state, errors, open items and the schematic analysis: `mainreport.md` and `docs/schematics/`.
+
+---
+
+## Linux app optimized for WSL2 (D-026) — 2026-12-15
+
+**What is built**
+- `linuxnative` has a WSL2 mode: root through `wsl.exe -d <distro> -u root` (no password), Windows paths accepted,
+  work dir must be on the distro's ext4 disk. Files: `internal/host/linuxnative/wsl.go`, `internal/host/env.go`,
+  `app_wsl.go`, `platform_linux.go`, `platform_other.go`.
+- Preflight: `PF-ROOT`, `PF-THEME-TOOLS`, `PF-ENGINE-TOOLS`, `PF-WSL`, `PF-WSLG`, `PF-WSL-INTEROP`, `PF-WSLCONFIG`;
+  `PF-WORKDIR` checks the file system; KVM is probed as root.
+- Wizard: WSL2 banner, Windows-path conversion, default folders, Windows path and Explorer button on the result page.
+- Packaging: `.deb` installs the icons; desktop entry has `StartupWMClass`; `scripts/wsl/setup.sh`, `install.sh`,
+  `Setup-WslApp.ps1`.
+- Docs: `docs/linux-wsl2-app.md` (gaps G1–G17, results, troubleshooting), D-026, HOST-10 … HOST-13.
+- Checked in the owner's Ubuntu 26.04 distro: the new Linux test binaries pass, `wsl.exe -u root` works from inside
+  the distro without a password, `setup.sh` installed the 8 packages, `install.sh` built and installed the app and
+  CLI (cgo link against GTK 3 and WebKitGTK 4.1 works), `isobuilder-cli preflight` passes 17 of 17, the app window
+  opened under WSLg and showed the WSL2 banner from the real backend, and `deb.sh` produced a valid `.deb`.
+
+**Errors met on the way**
+- Go cannot lock files on a `\\wsl.localhost` share; builds and tests ran on a mirror of the tree on a Windows drive.
+- A `"﻿"` in a Go string literal was written as a raw BOM and the compiler refused it; replaced with
+  `string(rune(0xFEFF))`.
+- My first `checkEngineTools` skipped the PyYAML probe when every tool was present; rewritten and tested.
+- `wsl.exe` output eaten when `printf` was passed through Git Bash; used script files for the probes.
+- The first real build failed: the unzipped tree holds 400 `:Zone.Identifier` marker files and Go refuses to embed
+  `frontend/app` with one inside. `install.sh` now builds from a clean copy in `~/.cache` (gap G18); the tree itself
+  was not changed.
+- Scripts lost their execute bit in the zip (`deb.sh` gave "Permission denied"); run them with `bash <script>`.
+
+**Incompatible / corrected**
+- `PF-THEME-TOOLS` was in the docs and the fake backend but not in `preflight.go`; added.
+- A `.deb` did not install the icon named by its own desktop entry; added.
+- `CreateProject` used `filepath.Abs` on Windows paths typed into a Linux app; now converted first.
+
+**What needs to be done**
+- **Not run**: a full ISO build started from the Linux app; clicks on Browse and "Show in Windows Explorer" in the real
+  window; the Windows Start menu entry (WSLg lists it after the distro restarts).
+- Run `frontend/test/wizard-e2e.mjs` (Playwright) in CI or locally; only `node --check` and a manual browser pass ran.
+- HOST-08 cleanup and VHDX guidance, a graphical sudo prompt for plain Linux, AppImage FUSE note (G14–G16).

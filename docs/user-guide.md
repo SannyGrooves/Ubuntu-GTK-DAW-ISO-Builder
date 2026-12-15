@@ -5,7 +5,8 @@ ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS**
 ## What you need
 - **Windows 11 x64** with WSL2 and an Ubuntu distro (`wsl --install -d Ubuntu-24.04`), or **Linux x64** with `sudo`.
 - In the build environment: `xorriso squashfs-tools python3 python3-yaml gpgv curl git sassc libglib2.0-dev-bin libxml2-utils util-linux qemu-system-x86 ovmf`. The pre-flight check lists what is missing and the command to install it.
-- About 40 GB free on the Linux side (WSL's ext4 disk, never `/mnt/c`) and 8 GB RAM.
+- About 40 GB free on the Linux side (WSL's ext4 disk, never `/mnt/c`) and 8 GB RAM. (Pre-flight asks for 60 GiB free and 4 processors as its safe margin.)
+- Or run the **Linux app inside WSL2** and use it on the Windows desktop through WSLg: no sudo password, Windows paths accepted, the finished ISO lands in `C:\Users\<you>\isobuilder-output`. Setup: [`linux-wsl2-app.md`](linux-wsl2-app.md).
 - The ISO and its `SHA256SUMS` / `SHA256SUMS.gpg` from releases.ubuntu.com, in the same folder.
 
 ## The wizard
@@ -28,6 +29,7 @@ ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS**
 
 ## Troubleshooting
 - **WSL distro will not start:** `wsl --shutdown`, open it again; then `wsl --update` and restart Windows.
+- **Linux app in WSL2 (no window, blank window, "root is not available", work folder on a Windows drive):** see the troubleshooting list in [`linux-wsl2-app.md`](linux-wsl2-app.md).
 - **Build stopped:** the message names the stage, the error code and what to do. Fix it and build again.
 - **Leftover mounts:** the next build unmounts them first; if that fails, `wsl --shutdown` (Windows) or reboot (Linux).
 - **Rate limit on GitHub search:** wait until the time shown, or save a personal access token (kept in the OS keyring only).
