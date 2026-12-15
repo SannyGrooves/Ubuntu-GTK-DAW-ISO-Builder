@@ -1,4 +1,5 @@
 # <img src="marketing/assets/isobuilder.svg" width="36" height="36" alt=""> Ubuntu-GTK-DAW-ISO-Builder
+<img width="3832" height="740" alt="ubuntu-daw-gtk-edition - kopie" src="https://github.com/user-attachments/assets/2e482fd7-31ed-424a-827f-9d441f2296e0" />
 
 **Build your own Ubuntu studio ISO from the stock image.** A desktop wizard and a command line that remaster a stock
 Ubuntu Desktop ISO into a verified, bootable ISO with the WhiteSur look, a low-latency audio setup, support for older
