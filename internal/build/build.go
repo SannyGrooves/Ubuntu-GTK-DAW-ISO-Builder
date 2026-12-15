@@ -91,6 +91,8 @@ type Event struct {
 	Stage   string    `json:"stage"`
 	Status  string    `json:"status"` // running, passed, failed, skipped, not-run, log
 	Message string    `json:"message"`
+	Step    int       `json:"step,omitempty"`  // position of the stage in this build, from 1
+	Total   int       `json:"total,omitempty"` // number of stages in this build
 }
 
 // Checkpoint records a finished stage.
@@ -393,7 +395,7 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 		needUp := st.Chroot && st.ID != "chroot-up" && !chrootUp
 		mustDown := st.ID == "chroot-down" && chrootUp
 		if r.Resume && state.done(st.ID, hash) && !mustDown {
-			r.emit(Event{Stage: st.ID, Status: "skipped", Message: "finished earlier with the same inputs"})
+			r.emit(Event{Stage: st.ID, Status: "skipped", Message: "finished earlier with the same inputs", Step: i + 1, Total: len(stages)})
 			continue
 		}
 		if needUp {
@@ -407,7 +409,7 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 			runErr = ErrCancelled
 			break
 		}
-		r.emit(Event{Stage: st.ID, Status: "running", Message: fmt.Sprintf("stage %d of %d", i+1, len(stages))})
+		r.emit(Event{Stage: st.ID, Status: "running", Message: fmt.Sprintf("stage %d of %d", i+1, len(stages)), Step: i + 1, Total: len(stages)})
 		msg, tail, err := r.runScript(ctx, p, st)
 		if err != nil {
 			if ctx.Err() != nil {

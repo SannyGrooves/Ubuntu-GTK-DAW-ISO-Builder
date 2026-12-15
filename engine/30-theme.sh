@@ -9,8 +9,13 @@ STAGE=theme
 binds_up || die "chroot is not up"
 t() { jget "theme.$1"; }
 shell_major=$(t shell_major)
-stage="${WORK}/theme-stage"
-rm -rf "${stage}"
+# The installers below run as nobody, and nobody cannot enter a work folder under a user's home
+# (Ubuntu creates home folders 750). There WhiteSur could not even resolve its own path, took its
+# source folder to be "." and refused every destination with a dot in it ("Can't install in the
+# source directory"). So they build in a folder of their own under /var/tmp.
+rm -rf "${WORK}/theme-stage"
+stage=$(mktemp -d /var/tmp/isobuilder-theme.XXXXXX)
+trap 'rm -rf "${stage}"' EXIT
 mkdir -p "${stage}/home" "${stage}/skel" "${stage}/out/usr/share/themes" "${stage}/out/usr/share/icons" "${stage}/shim"
 for id in whitesur-theme whitesur-icons; do
   [ -d "${CACHE}/${id}/.git" ] || die "${id} is not fetched; run 15-fetch.sh"
@@ -29,6 +34,8 @@ as_builder() {
     env -i PATH="${stage}/shim:/usr/sbin:/usr/bin:/sbin:/bin" HOME="$1" USER=nobody LOGNAME=nobody LANG=C.UTF-8 TERM=xterm "${@:2}" < /dev/null
 }
 mapfile -t gtk_args < <(t install_args)
+# internal/build names <work>/theme-stage as the destination; use the folder made above.
+gtk_args=("${gtk_args[@]//"${WORK}/theme-stage"/"${stage}"}")
 progress running "whitesur-theme: install.sh ${gtk_args[*]}"
 ( cd "${stage}/whitesur-theme" && as_builder "${stage}/home" ./install.sh "${gtk_args[@]}" ) > "${REPORT}/whitesur-install.log" 2>&1 \
   || { tail -20 "${REPORT}/whitesur-install.log"; die "WhiteSur install.sh failed"; }
@@ -53,6 +60,7 @@ if [ "$(t libadwaita)" = true ]; then
   cp -a "${g4}" "${stage}/out/etc/skel/.config/gtk-4.0"
 fi
 mapfile -t icon_args < <(t icon_args)
+icon_args=("${icon_args[@]//"${WORK}/theme-stage"/"${stage}"}")
 progress running "whitesur-icons: install.sh ${icon_args[*]}"
 ( cd "${stage}/whitesur-icons" && as_builder "${stage}/home" ./install.sh "${icon_args[@]}" ) > "${REPORT}/whitesur-icons.log" 2>&1 \
   || { tail -20 "${REPORT}/whitesur-icons.log"; die "WhiteSur icon install.sh failed"; }

@@ -157,3 +157,75 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
   (CD image key `843938DF228D22F7B3742BC0D94AA3F0EFE21092`) and create reports "signature passed".
 - Without `SHA256SUMS.gpg` the result says "signature failed" although it was not run: word it "not checked".
 - The click in the real window under VNC was not repeated; the same code ran from the command line.
+
+
+## Fix: theme stage failed with "Can't install in the source directory" (2026-12-15)
+
+**Errors found**
+- `engine/30-theme.sh` runs the WhiteSur installers as `nobody` but built them under the work folder, inside the user's
+  home. Ubuntu home folders are mode 750, so `nobody` could not enter: the installer resolved its own folder as `.` and
+  refused every destination containing a dot.
+- The Result page showed the path of an ISO that was never written.
+
+**What was fixed**
+- The theme stage builds in its own `mktemp` folder under `/var/tmp`, removed on exit.
+- The Result page says that the last build did not finish when there is no ISO.
+- Reproduced with the pinned sources: the old place gives the same error; from `/var/tmp`, in a private mount and PID
+  namespace as in a build, the GTK and Shell theme, libadwaita and icon installers all exit 0.
+
+**Incompatible**
+- Run outside the build sandbox on a machine with a running XFCE session, WhiteSur calls `xfce4-panel -r` and fails.
+  Inside the sandbox it cannot see that session.
+
+## Fix: wine stage failed, "WineHQ does not offer wine-stable-amd64" (2026-12-15)
+
+**Errors found**
+- `internal/wine` asked every suite for `wine-<branch>-amd64`. WineHQ's questing, resolute and stonking suites are
+  WoW64 only and have no per-architecture packages (the project brief already said so for resolute), so every build with
+  Wine on 25.10, 26.04 or 26.10 stopped here.
+
+**What was fixed**
+- The per-architecture packages are requested only for suites with i386 (noble, oracular, plucky).
+  `TestPackageNamesPerSuite` covers every suite; the 26.04 golden recipe lost the two lines. The names were checked
+  against each suite's published `Packages` index.
+
+**What needs to be done**
+- A project confirmed before this fix has a changed recipe on those releases and must be confirmed again.
+
+## Build page progress bar, and Ubuntu's wine next to WineHQ's (2026-12-15)
+
+**Errors found**
+- `winehq-stable` and `winehq-staging` declare `Conflicts: wine, wine-amd64, wine-i386`. A project with the Wine feature
+  and Ubuntu's `wine` among its apps failed at the apps stage with apt's "unsatisfiable dependencies".
+- The APT-UNMET hint said to remove the first package listed, which is just the first app of the whole selection.
+- The Build page's log jumped to its first line on every event, so the newest output was never visible.
+
+**What was built**
+- Progress bar under the log on page 10 (stage n of N, sticky at the bottom of the window, red when the build stops).
+  Stage events carry `step` and `total`. It counts stages, not time.
+- The log follows its newest line unless it was scrolled up.
+- Compatibility error `CMP-WINE-UBUNTU` with the one-click fix `remove-app:<name>`; clearer APT-UNMET hint.
+- Checked: a simulated install of a real 59-app selection resolves once `wine` is left out (916 packages, no removals).
+
+**What needs to be done**
+- `frontend/test/wizard-e2e.mjs` has new progress bar steps; it was not run here (Playwright is not installed), the
+  states were checked by hand in a browser against the test backend. CI runs it after a push.
+
+## Wine version dropdown, and Wine 9.4 for iLok (2026-12-15)
+
+**What was built**
+- Page 6: the Wine version is a dropdown per branch, from `internal/wine` for the ISO's release: every stable,
+  staging and devel version in each suite's Packages index on 2026-12-15. An unavailable saved version stays visible
+  and marked. Staging validation is now membership in that list, not a range; new WineHQ releases need the table
+  updated.
+- iLok: Wine 9.4 compiled from the `wine-9.4` tag (commit 1719aef8…) in a throw-away overlay over the image and
+  installed to `/opt/wine-9.4`; the first-login script uses it with its own prefix `~/.wine-ilok`.
+- iLok is offered on 24.04 to 25.04 only (owner's rule): notice on page 5, error `CMP-ILOK-RELEASE` with a fix above.
+
+**Facts checked**
+- Ubuntu universe `wine`: 9.0~repack-4build3 on 24.04, 24.10 (entry now "Obsolete") and 25.04; 10.0~repack from
+  25.10 on (Launchpad).
+
+**Not verified**
+- The Wine 9.4 compile has not been run: it needs a build from a 24.04 or 25.04 ISO.
+- That iLok License Manager works under Wine 9.4 is not known (SC7 still applies).

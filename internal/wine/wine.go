@@ -5,7 +5,8 @@
 // Evidence (Appendix B3 and docs/phases/phase-06-wine.md, 2026-12-13):
 //   - WineHQ noble: amd64 + i386; wine-staging 9.8 … 12.0~rc2 (9.21~noble-1 included);
 //     winehq-stable 10.0.0.0 and 11.0.0.0.
-//   - WineHQ resolute: amd64 only; wine-staging 11.7 … 12.0~rc2; winehq-stable 11.0.0.0~resolute-1.
+//   - WineHQ resolute: amd64 only, no "-amd64" split packages (questing and stonking alike);
+//     wine-staging 11.7 … 12.0~rc2; winehq-stable 11.0.0.0~resolute-1.
 //   - Wine 5.8 is in neither suite (source build only).
 //   - yabridge 5.1.1 (latest release): tested with Staging 9.21; 9.22 and 10.x do not work (S54).
 //   - WineHQ key fingerprint D43F640145369C51D786DDEA76F1A20FF987672F (wine-bugs 54773, read 2026-12-13).
@@ -13,9 +14,20 @@ package wine
 
 import (
 	"fmt"
-	"strconv"
+	"slices"
 	"strings"
 )
+
+// iLok License Manager gets its own Wine, built from the official 9.4 source tag (WineHQ has no
+// 9.4 package for these releases) and installed next to the project's Wine.
+const (
+	ILokWineVersion = "9.4"
+	ILokWineCommit  = "1719aef8cbc99994ec93848ae6e9e29e5c4beb78" // tag wine-9.4, gitlab.winehq.org/wine/wine, read 2026-12-15
+	ILokNotice      = "Only Ubuntu 24.04 to 25.04 supports this: their Universe repository has Wine 9.0~repack-4build3. Higher versions of Ubuntu (newer than 25.04) won't work."
+)
+
+// ILokSupported reports whether iLok is offered on the release.
+func ILokSupported(release string) bool { return release >= "24.04" && release <= "25.04" }
 
 // KeyFingerprint is WineHQ's repository signing key (S52). The engine refuses a key file whose
 // fingerprint differs.
@@ -59,17 +71,75 @@ type Suite struct {
 	StagingMin string // inclusive
 	StagingMax string
 	Stable     []string
+	// Staging and Devel are filled from the published table below.
+	Staging []string
+	Devel   []string
+}
+
+// VersionList is what the wizard offers for one release, newest first.
+type VersionList struct {
+	Stable  []string `json:"stable"`
+	Staging []string `json:"staging"`
+	Devel   []string `json:"devel"`
+	// ILok says whether iLok installation is offered on the release; ILokNotice tells why.
+	ILok       bool   `json:"ilok"`
+	ILokNotice string `json:"ilokNotice"`
+}
+
+// Versions lists the Wine versions for a release.
+func Versions(release string) VersionList {
+	s, ok := Suites[release]
+	if !ok {
+		return VersionList{Stable: []string{}, Staging: []string{}, Devel: []string{}}
+	}
+	newestFirst := func(l []string) []string {
+		out := append([]string{}, l...)
+		slices.Reverse(out)
+		return out
+	}
+	v := VersionList{Stable: newestFirst(s.Stable), Staging: newestFirst(s.Staging), Devel: newestFirst(s.Devel),
+		ILok: ILokSupported(release), ILokNotice: ILokNotice}
+	return v
 }
 
 // Suites is the WineHQ availability table (Appendix B3).
 var Suites = map[string]Suite{
-	"24.04": {Codename: "noble", I386: true, StagingMin: "9.8", StagingMax: "12.0", Stable: []string{"10.0.0.0", "11.0.0.0"}},
+	"24.04": {Codename: "noble", I386: true, StagingMin: "9.8", StagingMax: "12.0~rc2", Stable: []string{"10.0.0.0", "11.0.0.0"}},
 	// 24.10 to 25.10 and 26.10 (D-027), read from dl.winehq.org/wine-builds/ubuntu/dists/<suite>/main/binary-<arch>/Packages on 2026-12-15.
 	"24.10": {Codename: "oracular", I386: true, StagingMin: "9.20", StagingMax: "10.12", Stable: []string{"10.0.0.0"}},
 	"25.04": {Codename: "plucky", I386: true, StagingMin: "10.6", StagingMax: "11.1", Stable: []string{"10.0.0.0", "11.0.0.0"}},
 	"25.10": {Codename: "questing", I386: false, StagingMin: "10.17", StagingMax: "11.12", Stable: []string{"10.0.0.0", "11.0.0.0"}},
-	"26.04": {Codename: "resolute", I386: false, StagingMin: "11.7", StagingMax: "12.0", Stable: []string{"11.0.0.0"}},
-	"26.10": {Codename: "stonking", I386: false, StagingMin: "11.20", StagingMax: "12.0", Stable: []string{"11.0.0.0"}},
+	"26.04": {Codename: "resolute", I386: false, StagingMin: "11.7", StagingMax: "12.0~rc2", Stable: []string{"11.0.0.0"}},
+	"26.10": {Codename: "stonking", I386: false, StagingMin: "11.20", StagingMax: "12.0~rc2", Stable: []string{"11.0.0.0"}},
+}
+
+// staging and devel: every version each suite publishes, oldest first (Packages indexes, 2026-12-15).
+var published = map[string]struct{ staging, devel string }{
+	"noble": {
+		staging: "9.8 9.9 9.10 9.11 9.12 9.13 9.14 9.15 9.16 9.17 9.18 9.19 9.20 9.21 9.22 10.0~rc1 10.0~rc2 10.0~rc3 10.0~rc4 10.0~rc5 10.0~rc6 10.0.0 10.1 10.2 10.3 10.4 10.5 10.6 10.7 10.8 10.9 10.10 10.11 10.12 10.13 10.14 10.15 10.16 10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1 11.2 11.3 11.4 11.5 11.6 11.7 11.8 11.9 11.10 11.11 11.12 11.13 11.14 11.15 11.16 11.18 11.19 11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2",
+		devel:   "9.8 9.9 9.10 9.11 9.12 9.13 9.14 9.15 9.16 9.17 9.18 9.19 9.20 9.21 9.22 10.0~rc1 10.0~rc2 10.0~rc3 10.0~rc4 10.0~rc5 10.0~rc6 10.0.0 10.1 10.2 10.3 10.4 10.5 10.6 10.7 10.8 10.9 10.10 10.11 10.12 10.13 10.14 10.15 10.16 10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1 11.2 11.3 11.4 11.5 11.6 11.7 11.8 11.9 11.10 11.11 11.12 11.13 11.14 11.15 11.16 11.17 11.18 11.19 11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2"},
+	"oracular": {
+		staging: "9.20 9.21 9.22 10.0~rc1 10.0~rc2 10.0~rc3 10.0~rc4 10.0~rc5 10.0~rc6 10.0.0 10.1 10.2 10.3 10.4 10.5 10.6 10.7 10.8 10.9 10.10 10.11 10.12",
+		devel:   "9.20 9.21 9.22 10.0~rc1 10.0~rc2 10.0~rc3 10.0~rc4 10.0~rc5 10.0~rc6 10.0.0 10.1 10.2 10.3 10.4 10.5 10.6 10.7 10.8 10.9 10.10 10.11 10.12"},
+	"plucky": {
+		staging: "10.6 10.7 10.8 10.9 10.10 10.11 10.12 10.13 10.14 10.15 10.16 10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1",
+		devel:   "10.6 10.7 10.8 10.9 10.10 10.11 10.12 10.13 10.14 10.15 10.16 10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1"},
+	"questing": {
+		staging: "10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1 11.2 11.3 11.4 11.5 11.6 11.7 11.8 11.9 11.10 11.11 11.12",
+		devel:   "10.17 10.18 10.19 10.20 11.0~rc1 11.0~rc2 11.0~rc3 11.0~rc4 11.0~rc5 11.0.0 11.1 11.2 11.3 11.4 11.5 11.6 11.7 11.8 11.9 11.10 11.11 11.12"},
+	"resolute": {
+		staging: "11.7 11.8 11.9 11.10 11.11 11.12 11.13 11.14 11.15 11.16 11.18 11.19 11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2",
+		devel:   "11.7 11.8 11.9 11.10 11.11 11.12 11.13 11.14 11.15 11.16 11.17 11.18 11.19 11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2"},
+	"stonking": {
+		staging: "11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2",
+		devel:   "11.20 11.21 11.22 11.23 12.0~rc1 12.0~rc2"},
+}
+
+func init() {
+	for release, s := range Suites {
+		s.Staging, s.Devel = strings.Fields(published[s.Codename].staging), strings.Fields(published[s.Codename].devel)
+		Suites[release] = s
+	}
 }
 
 // Choice is an option shown when the requested version cannot be used (rule 7).
@@ -90,28 +160,6 @@ type Resolution struct {
 	Notes    []string `json:"notes,omitempty"`
 }
 
-// cmpVer compares dotted numeric versions ("9.21" < "9.22" < "10.0"); "~rcN" counts as before
-// the release.
-func cmpVer(a, b string) int {
-	pa, pb := strings.Split(strings.SplitN(a, "~", 2)[0], "."), strings.Split(strings.SplitN(b, "~", 2)[0], ".")
-	for i := 0; i < len(pa) || i < len(pb); i++ {
-		var x, y int
-		if i < len(pa) {
-			x, _ = strconv.Atoi(pa[i])
-		}
-		if i < len(pb) {
-			y, _ = strconv.Atoi(pb[i])
-		}
-		if x != y {
-			if x < y {
-				return -1
-			}
-			return 1
-		}
-	}
-	return 0
-}
-
 // Available reports whether WineHQ's suite for the release carries branch/version.
 func Available(release, branch, version string) bool {
 	s, ok := Suites[release]
@@ -120,7 +168,9 @@ func Available(release, branch, version string) bool {
 	}
 	switch branch {
 	case "staging":
-		return cmpVer(version, s.StagingMin) >= 0 && cmpVer(version, s.StagingMax) <= 0
+		return slices.Contains(s.Staging, version)
+	case "devel":
+		return slices.Contains(s.Devel, version)
 	case "stable":
 		for _, v := range s.Stable {
 			if v == version {
@@ -163,19 +213,14 @@ func Resolve(release string, o Options) Resolution {
 		}
 	}
 	pv := o.Version + "~" + s.Codename + "-1"
-	var pk, hold []string
-	switch o.Branch {
-	case "staging":
-		pk = []string{"winehq-staging=" + pv, "wine-staging=" + pv, "wine-staging-amd64=" + pv}
-		if s.I386 {
-			pk = append(pk, "wine-staging-i386:i386="+pv)
-		}
-	case "stable":
-		pk = []string{"winehq-stable=" + pv, "wine-stable=" + pv, "wine-stable-amd64=" + pv}
-		if s.I386 {
-			pk = append(pk, "wine-stable-i386:i386="+pv)
-		}
+	// Suites with i386 split Wine into one package per architecture. From 25.10 on WineHQ builds
+	// WoW64 only: wine-<branch> holds everything and there is no "-amd64" or "-i386" package.
+	name := "wine-" + o.Branch
+	pk := []string{"winehq-" + o.Branch + "=" + pv, name + "=" + pv}
+	if s.I386 {
+		pk = append(pk, name+"-amd64="+pv, name+"-i386:i386="+pv)
 	}
+	var hold []string
 	for _, p := range pk {
 		hold = append(hold, strings.SplitN(p, "=", 2)[0])
 	}

@@ -275,6 +275,10 @@ func Generate(p project.Project) (Result, error) {
 		}
 		if p.Wine.ILok {
 			res.Overlay = append(res.Overlay, ilokFiles(p.ID)...)
+			if wine.ILokSupported(p.Source.Release) {
+				r.Pins = append(r.Pins, Pin{ID: "wine-ilok-src", URL: "https://gitlab.winehq.org/wine/wine.git",
+					Tag: "wine-" + wine.ILokWineVersion, Commit: wine.ILokWineCommit, Licence: "LGPL-2.1-or-later"})
+			}
 		}
 	}
 	if p.Audio.Enabled && p.Audio.Rtcqs {
@@ -368,7 +372,10 @@ if zenity --question --title="iLok License Manager (experimental)" --text="iLok 
   f=$(zenity --file-selection --title="Choose the iLok License Manager installer" --file-filter="*.exe *.msi" 2>/dev/null) || f=""
   if [ -n "$f" ]; then
     sha256sum "$f" > "${stamp%.done}.sha256"
-    case "$f" in *.msi) wine msiexec /i "$f" ;; *) wine "$f" ;; esac
+    # iLok has its own Wine and prefix, apart from the system's Wine.
+    wine=/opt/wine-` + wine.ILokWineVersion + `/bin/wine
+    export WINEPREFIX="$HOME/.wine-ilok"
+    case "$f" in *.msi) "$wine" msiexec /i "$f" ;; *) "$wine" "$f" ;; esac
   fi
 fi
 touch "$stamp"
@@ -428,7 +435,11 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	if p.Wine.Enabled {
 		s = append(s, Step{"wine", "50-wine.sh", "WineHQ repository with the pinned key, exact versions, hold"})
 		if p.Wine.Yabridge || p.Wine.ILok {
-			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", "yabridge release, iLok first-login script"})
+			what := "yabridge release, iLok first-login script"
+			if p.Wine.ILok {
+				what = "yabridge release, Wine " + wine.ILokWineVersion + " built from source for iLok, iLok first-login script"
+			}
+			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", what})
 		}
 	}
 	s = append(s,

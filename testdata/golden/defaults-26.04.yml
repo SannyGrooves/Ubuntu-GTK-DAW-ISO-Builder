@@ -161,12 +161,10 @@ wine:
   packages:
     - winehq-stable=11.0.0.0~resolute-1
     - wine-stable=11.0.0.0~resolute-1
-    - wine-stable-amd64=11.0.0.0~resolute-1
     - winetricks
   hold:
     - winehq-stable
     - wine-stable
-    - wine-stable-amd64
   i386: false
   key_fingerprint: D43F640145369C51D786DDEA76F1A20FF987672F
 apps:

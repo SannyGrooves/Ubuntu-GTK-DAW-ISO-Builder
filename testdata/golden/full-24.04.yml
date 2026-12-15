@@ -69,6 +69,11 @@ pins:
     tag: 5.1.1
     sha256: d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47
     licence: GPL-3.0
+  - id: wine-ilok-src
+    url: https://gitlab.winehq.org/wine/wine.git
+    tag: wine-9.4
+    commit: 1719aef8cbc99994ec93848ae6e9e29e5c4beb78
+    licence: LGPL-2.1-or-later
   - id: rtcqs
     url: https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz
     tag: 0.6.7
@@ -327,7 +332,7 @@ overlay_files:
     layer: root
     feature: WIN-ILOK
     source: SC7, S55
-    sha256: b172387c4cb118d867842d618844a95966af8b4fdbd024b3f5383298b995f770
+    sha256: fca2f75e80414780273071abbf04b90c931d53b7d45aa4c5404d86c70267c46c
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root
@@ -412,7 +417,7 @@ steps:
     does: WineHQ repository with the pinned key, exact versions, hold
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
-    does: yabridge release, iLok first-login script
+    does: yabridge release, Wine 9.4 built from source for iLok, iLok first-login script
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

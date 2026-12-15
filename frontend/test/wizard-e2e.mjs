@@ -90,12 +90,18 @@ await step("page 5 locked items are checked and disabled", async () => {
   await upd.uncheck();
   expect(!(await upd.isChecked()), "updates toggle did not switch off");
   await upd.check();
+  await page.getByLabel(/iLok License Manager/).check();
+  await page.getByRole("note").getByText(/Wine 9\.0~repack-4build3/).waitFor();
+  await page.getByLabel(/iLok License Manager/).uncheck();
 });
 await step("page 6 turns on mitigations=off with a warning", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Audio", { exact: true }).click();
   await page.getByLabel(/mitigations=off/).check();
   await page.getByText(/turns off CPU vulnerability mitigations/).waitFor();
+  const version = page.getByLabel("Version", { exact: true });
+  expect(await version.evaluate((e) => e.tagName) === "SELECT", "the Wine version is not a dropdown");
+  expect(await version.locator("option").count() > 1, "no Wine versions listed");
 });
 await step("page 7 Theme addon lists every add-on; unavailable ones are greyed with a reason", async () => {
   await page.getByRole("button", { name: "Next" }).click();
@@ -157,8 +163,11 @@ await step("page 10 build streams stages; cancel works", async () => {
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("alert").getByText("build cancelled").waitFor();
+  await page.getByText(/^Stopped /).waitFor();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await page.getByText("[passed] verify: ok").waitFor();
+  await page.getByRole("progressbar", { name: "Build progress" }).waitFor();
+  await page.getByText("Build finished: 100%").waitFor();
   await page.getByRole("button", { name: "See result" }).waitFor({ state: "visible" });
 });
 await step("page 11 shows checks, not-run with its reason", async () => {

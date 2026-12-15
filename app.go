@@ -26,6 +26,7 @@ import (
 	"isobuilder/internal/theme"
 	"isobuilder/internal/verify"
 	"isobuilder/internal/version"
+	"isobuilder/internal/wine"
 	"isobuilder/internal/workflow"
 )
 
@@ -235,6 +236,9 @@ func (a *App) Check(dir string) ([]compat.Finding, error) {
 	return compat.Static(p, res, o), nil
 }
 
+// WineVersions lists the Wine versions of the ISO's release (page 6).
+func (a *App) WineVersions(release string) wine.VersionList { return wine.Versions(release) }
+
 // ApplyFix applies a one-click fix (page 8) and saves the project.
 func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	p, err := project.Load(dir)
@@ -331,6 +335,10 @@ func (a *App) LastResult(dir string) (Result, error) {
 		return Result{}, err
 	}
 	r := Result{ISO: filepath.Join(p.OutputDir, fmt.Sprintf("%s-%s-amd64.iso", p.ID, p.Version))}
+	// A build that stopped half way leaves no ISO; do not show a path that is not there.
+	if _, err := os.Stat(r.ISO); errors.Is(err, os.ErrNotExist) {
+		r.ISO = ""
+	}
 	if b, err := os.ReadFile(r.ISO + ".sha256"); err == nil && len(b) >= 64 {
 		r.SHA256 = string(b[:64])
 	}

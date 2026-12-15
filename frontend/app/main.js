@@ -109,7 +109,7 @@ function pathText(value, set, attrs = {}) {
 }
 // Adds the Windows form of the ISO path to a result when the app runs inside WSL2.
 async function withWindowsPath(r) {
-  if (r && state.env?.wsl2 && api()?.WindowsPath) {
+  if (r?.iso && state.env?.wsl2 && api()?.WindowsPath) {
     try { r.winPath = await api().WindowsPath(r.iso); } catch { /* shown without it */ }
   }
   return r;
@@ -128,6 +128,7 @@ async function go(page) {
   state.page = page;
   if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
   if (page === 5 || page === 8) state.findings = await call("Check", state.dir).catch(() => []);
+  if (page === 5 || page === 6) await loadWineVersions();
   if (page === 9) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
   if (page === 11) state.result = await withWindowsPath(await call("LastResult", state.dir).catch(() => null));
   render();
@@ -168,10 +169,15 @@ function render() {
   const page = document.getElementById("page");
   const p = pages.find((x) => x.n === state.page);
   const body = p ? p.render() : pageStart();
+  // The page is rebuilt on every build event: keep the log on its newest line unless it was scrolled up.
+  const was = page.querySelector("pre.log");
+  const follow = !was || was.scrollHeight - was.scrollTop - was.clientHeight < 8, top = was?.scrollTop || 0;
   page.replaceChildren(...[
     errorBox(state.error),
     state.notice ? el("p", { class: "notice", role: "status" }, state.notice) : null,
     body].filter(Boolean));
+  const log = page.querySelector("pre.log");
+  if (log) log.scrollTop = follow ? log.scrollHeight : top;
   state.notice = "";
 }
 
@@ -386,6 +392,21 @@ function status(id) {
   if (f.some((x) => x.severity === "warning")) return badge("warn", "warning");
   return badge("pass", "ok");
 }
+// The Wine versions of the ISO's release, and whether iLok is offered on it.
+async function loadWineVersions() {
+  // The app may be an older build without WineVersions().
+  state.wineVersions = state.project && api()?.WineVersions ? await api().WineVersions(state.project.source.release).catch(() => null) : null;
+}
+function ilokOption() {
+  const p = state.project, wv = state.wineVersions;
+  const off = !!wv && !wv.ilok; // not offered on this release; a ticked box stays usable so it can be cleared
+  return el("div", { class: "check-block" },
+    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; render(); },
+      { disabled: !p.wine.enabled || (off && !p.wine.ilok) }), status("CMP-ILOK"),
+    wv && off ? el("p", { class: "error small", role: "note" }, wv.ilokNotice) : null,
+    wv && !off && p.wine.ilok ? el("p", { class: "muted small hint-under", role: "note" },
+      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger.`) : null);
+}
 function pageOptions() {
   const p = state.project;
   const noYabridge = p.source.release !== "24.04"; // yabridge 5.1.1 needs Wine Staging 9.21, which only 24.04 can install (SC6)
@@ -402,13 +423,33 @@ function pageOptions() {
       el("p", { class: "muted small hint-under" }, "recommended for WhiteSur & Audio Workstations")),
     el("h3", {}, "Off by default (opt-in)"),
     check("Penguins' Eggs (SC8)", p.penguinsEggs, (v) => { p.penguinsEggs = v; }), status("CMP-EGGS"),
-    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; }, { disabled: !p.wine.enabled }),
+    ilokOption(),
     check(noYabridge ? `yabridge (not offered on ${p.source.release}: needs Wine 9.21, unavailable there — SC6)` : "yabridge", p.wine.yabridge,
       (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || noYabridge }),
     nav());
 }
 
 // ---------- page 6 ----------
+function wineSection(w) {
+  const wv = state.wineVersions, release = state.project.source.release;
+  if (!wv) return section("Wine", field("Branch", select(w.branch, ["staging", "stable"], (v) => { w.branch = v; })),
+    field("Version", text(w.version, (v) => { w.version = v; })));
+  const list = wv[w.branch] || [];
+  const known = list.includes(w.version);
+  // A version the release does not have stays visible and marked; it is never swapped silently (rule 7).
+  const options = known || !w.version ? list : [w.version, ...list];
+  const label = (v) => v === w.version && !known ? `${v} (not available for Ubuntu ${release})` : v.includes("~rc") ? `${v} (release candidate)` : v;
+  const pick = (branch) => {
+    w.branch = branch;
+    const l = wv[branch] || [];
+    if (l.length && !l.includes(w.version)) w.version = l.find((v) => !v.includes("~")) || l[0];
+    render();
+  };
+  return section("Wine",
+    field("Branch", select(w.branch, ["staging", "stable", "devel"].filter((b) => wv[b]?.length || b === w.branch), pick)),
+    field("Version", el("select", { onchange: (e) => { w.version = e.target.value; render(); } },
+      options.map((v) => el("option", { value: v, selected: v === w.version }, label(v))))));
+}
 let themeChoices = null;
 function pageCustomize() {
   const p = state.project;
@@ -449,9 +490,7 @@ function pageCustomize() {
       field("zram only below host RAM (MiB)", num(l.zramHostMemoryLimitMiB, set(l, "zramHostMemoryLimitMiB"))),
       field("squashfs compression", select(l.compression, ["zstd", "xz", "lz4", "gzip"], set(l, "compression"))),
       check("Lean build", l.lean, set(l, "lean"))),
-    section("Wine",
-      field("Branch", select(w.branch, ["staging", "stable", "devel"], set(w, "branch"))),
-      field("Version", text(w.version, set(w, "version")))),
+    wineSection(w),
     section("Removals, files and shell steps (shown at the gate)",
       field("Snaps to remove (space separated)", text((p.removeSnaps || []).join(" "), (v) => { p.removeSnaps = v.split(/\s+/).filter(Boolean); })),
       field("Packages to remove (space separated)", text((p.removePackages || []).join(" "), (v) => { p.removePackages = v.split(/\s+/).filter(Boolean); })),
@@ -545,6 +584,22 @@ function progressList() {
     el("ol", { class: "stages" }, names.map((n) => el("li", {}, badge(state.stages[n].status), ` ${n}: ${state.stages[n].message}`))),
     el("pre", { class: "log", "aria-live": "polite" }, state.log.slice(-200).join("\n")));
 }
+// Counts finished stages, not time: the boot tests at the end take far longer than most stages.
+function progressBar() {
+  const p = state.progress;
+  if (!p && !state.building && !state.outcome) return null;
+  const total = p?.total || 1, done = state.outcome === "ok" ? total : p?.done || 0;
+  const pct = Math.round((100 * done) / total);
+  const all = !!p && done === p.total;
+  const text = state.outcome === "ok" ? "Build finished: 100%"
+    : state.outcome === "failed" ? (!p ? "Stopped before the first stage"
+      : all ? "All stages done, but the check of the ISO reported a problem" : `Stopped at stage ${p.step} of ${p.total} (${p.stage}): ${pct}% done`)
+    : !p ? "Preparing the build…"
+    : all ? "All stages done: copying and checking the ISO…" : `Stage ${p.step} of ${p.total}: ${p.stage} (${pct}% done)`;
+  return el("div", { class: state.outcome === "failed" ? "progress failed" : "progress" },
+    el("progress", { max: total, value: done, "aria-label": "Build progress" }),
+    el("span", { class: "small" }, text));
+}
 let resume = true, bootTest = true;
 function pageBuild() {
   return el("section", {},
@@ -555,10 +610,12 @@ function pageBuild() {
       el("button", { type: "button", class: "primary", disabled: state.building, onclick: startBuild }, state.building ? "Building…" : "Build"),
       el("button", { type: "button", disabled: !state.building, onclick: () => call("CancelBuild") }, "Cancel")),
     progressList(),
+    progressBar(),
     nav(!state.building && !!state.result, "See result"));
 }
 async function startBuild() {
   state.stages = {}; state.log = []; state.building = true; state.result = null;
+  state.progress = null; state.outcome = "";
   render();
   try { await call("StartBuild", state.dir, resume, bootTest); } catch { state.building = false; render(); }
 }
@@ -567,6 +624,8 @@ async function startBuild() {
 function pageResult() {
   const r = state.result;
   if (!r) return el("section", {}, el("h2", {}, "11. Result"), el("p", {}, "No build yet."), nav());
+  if (!r.iso) return el("section", {}, el("h2", {}, "11. Result"),
+    el("p", {}, "No ISO: the last build did not finish, so nothing was written. Go back to Build and start it again; finished stages are kept."), nav());
   const checks = r.report?.checks || [];
   return el("section", {},
     el("h2", {}, "11. Result"),
@@ -588,10 +647,13 @@ function wireEvents() {
   rt.EventsOn("progress", (ev) => {
     if (ev.status === "log") state.log.push(ev.message);
     else { state.stages[ev.stage] = { status: ev.status, message: ev.message }; state.log.push(`[${ev.status}] ${ev.stage}: ${ev.message}`); }
+    if (ev.total) state.progress = { step: ev.step, total: ev.total, stage: ev.stage, done: ev.status === "skipped" ? ev.step : ev.step - 1 };
+    else if (ev.status === "passed" && state.progress?.stage === ev.stage) state.progress.done = state.progress.step;
     if ([1, 8, 10].includes(state.page)) render();
   });
   rt.EventsOn("build-done", (d) => {
     state.building = false;
+    state.outcome = d.error ? "failed" : "ok";
     state.result = null;
     state.error = d.error || "";
     api().LastResult(state.dir).then(withWindowsPath).then((r) => { state.result = r; render(); }).catch(() => render());
@@ -606,6 +668,7 @@ async function boot() {
     try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
   }
   if (state.page === 5 || state.page === 8) state.findings = await api().Check(state.dir).catch(() => []);
+  if (state.page === 5 || state.page === 6) await loadWineVersions();
   if (state.page === 9) state.gate = await api().Gate(state.dir).catch(() => null);
   if (state.page === 11) state.result = await withWindowsPath(await api().LastResult(state.dir).catch(() => null));
   render();

@@ -174,6 +174,22 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 		}
 		add(Finding{ID: "CMP-WINE", Check: 7, Severity: Error, Message: wr.Problem, Fixes: fixes, FixAction: "wine-proposal"})
 	}
+	// WineHQ's winehq-* packages declare Conflicts with Ubuntu's own Wine, so apt cannot install
+	// both, and the build would only find out at the apps stage.
+	if p.Wine.Enabled {
+		for _, a := range p.UbuntuApps {
+			switch a.Name {
+			case "wine", "wine-amd64", "wine-i386":
+				add(Finding{ID: "CMP-WINE-UBUNTU", Check: 7, Severity: Error, Items: []string{a.Name},
+					Message: "Ubuntu's " + a.Name + " package cannot be installed next to the WineHQ Wine that the Wine feature installs.",
+					Fixes:   []string{"Remove " + a.Name + " from the Ubuntu apps; you still get Wine."}, FixAction: "remove-app:" + a.Name})
+			}
+		}
+	}
+	if p.Wine.Enabled && p.Wine.ILok && !wine.ILokSupported(p.Source.Release) {
+		add(Finding{ID: "CMP-ILOK-RELEASE", Check: 7, Severity: Error, Message: "iLok installation is not available on Ubuntu " + p.Source.Release + ". " + wine.ILokNotice,
+			Fixes: []string{"Switch iLok off.", "Start a project from an Ubuntu 24.04 or 25.04 ISO."}, FixAction: "ilok-off"})
+	}
 	if p.Wine.Enabled && p.Wine.ILok {
 		add(Finding{ID: "CMP-ILOK", Check: 7, Severity: Warning, Message: "iLok License Manager is experimental and not known to work under Wine (SC7).",
 			Fixes: []string{"Keep it to try at first login.", "Switch it off."}})
@@ -312,6 +328,8 @@ func Apply(p *project.Project, action string) error {
 		p.Theme.OmitBlur, p.Theme.Blur = true, false
 	case action == "login-screen-off":
 		p.Theme.LoginScreen = false
+	case action == "ilok-off":
+		p.Wine.ILok = false
 	case action == "eggs-off":
 		p.PenguinsEggs = false
 	case action == "mitigations-on":

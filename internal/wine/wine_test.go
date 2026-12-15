@@ -87,8 +87,52 @@ func TestEveryReleaseHasASuite(t *testing.T) {
 	}
 }
 
-func TestCmpVer(t *testing.T) {
-	if cmpVer("9.21", "9.8") <= 0 || cmpVer("10.0", "9.22") <= 0 || cmpVer("12.0~rc2", "12.0") != 0 {
-		t.Fatal("version order")
+// Package names as WineHQ publishes them (read from each suite's Packages index, 2026-12-15):
+// only the suites that carry i386 have per-architecture packages.
+func TestPackageNamesPerSuite(t *testing.T) {
+	for release, s := range Suites {
+		for _, o := range []Options{
+			{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq"},
+			{Enabled: true, Branch: "staging", Version: s.StagingMin, Source: "winehq"},
+		} {
+			name := "wine-" + o.Branch
+			want := []string{"winehq-" + o.Branch, name}
+			if s.I386 {
+				want = append(want, name+"-amd64", name+"-i386:i386")
+			}
+			r := Resolve(release, o)
+			if !r.OK || strings.Join(r.Hold, " ") != strings.Join(want, " ") {
+				t.Errorf("%s %s: ok=%v %q holds %v, want %v", release, o.Branch, r.OK, r.Problem, r.Hold, want)
+			}
+		}
+	}
+}
+
+// The dropdown only offers versions the release accepts, and every listed one resolves.
+func TestVersionsForEveryRelease(t *testing.T) {
+	for release := range Suites {
+		v := Versions(release)
+		for branch, list := range map[string][]string{"stable": v.Stable, "staging": v.Staging, "devel": v.Devel} {
+			for _, ver := range list {
+				if r := Resolve(release, Options{Enabled: true, Branch: branch, Version: ver, Source: "winehq"}); !r.OK {
+					t.Errorf("%s offers %s %s but refuses it: %s", release, branch, ver, r.Problem)
+				}
+			}
+		}
+		if len(v.Stable) == 0 || len(v.Staging) < 2 {
+			t.Errorf("%s: %+v", release, v)
+		}
+		if v.ILok != (release == "24.04" || release == "24.10" || release == "25.04") {
+			t.Errorf("%s: iLok offered = %v", release, v.ILok)
+		}
+	}
+	for release, s := range Suites {
+		if len(s.Staging) == 0 || s.Staging[0] != s.StagingMin || s.Staging[len(s.Staging)-1] != s.StagingMax || len(s.Devel) < len(s.Staging) {
+			t.Errorf("%s: published list %d/%d does not match the range %s..%s", release, len(s.Staging), len(s.Devel), s.StagingMin, s.StagingMax)
+		}
+	}
+	got := Versions("26.04")
+	if got.Staging[0] != "12.0~rc2" || Available("26.04", "staging", "11.17") || Available("26.04", "staging", "12.0") {
+		t.Errorf("26.04 lists what the suite publishes and nothing else: %+v", got.Staging)
 	}
 }

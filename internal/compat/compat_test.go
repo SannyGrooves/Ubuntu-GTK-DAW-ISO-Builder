@@ -7,6 +7,7 @@ import (
 
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/wine"
 )
 
 type idx map[string]PackageInfo
@@ -143,6 +144,58 @@ func TestReleaseFindings(t *testing.T) {
 		}
 		if strings.Contains(got, "CMP-OFFLINE-KERNEL") != (c.rel >= "26.04") {
 			t.Errorf("%s: offline-kernel note: %s", c.rel, got)
+		}
+	}
+}
+
+// winehq-stable Conflicts: wine, so the pair can never be installed; say so before the build.
+func TestUbuntuWineNextToWineHQ(t *testing.T) {
+	p := proj()
+	p.UbuntuApps = []project.UbuntuApp{{Name: "wine"}, {Name: "winetricks"}}
+	p.Wine = wine.Defaults("24.04")
+	var got []Finding
+	for _, f := range Static(p, recipe.Result{}) {
+		if f.ID == "CMP-WINE-UBUNTU" {
+			got = append(got, f)
+		}
+	}
+	if len(got) != 1 || got[0].Severity != Error || got[0].FixAction != "remove-app:wine" {
+		t.Fatalf("findings: %+v", got)
+	}
+	if err := Apply(&p, got[0].FixAction); err != nil || len(p.UbuntuApps) != 1 || p.UbuntuApps[0].Name != "winetricks" {
+		t.Fatalf("after the fix: %v %+v", err, p.UbuntuApps)
+	}
+	p.UbuntuApps = append(p.UbuntuApps, project.UbuntuApp{Name: "wine"})
+	p.Wine.Enabled = false
+	for _, f := range Static(p, recipe.Result{}) {
+		if f.ID == "CMP-WINE-UBUNTU" {
+			t.Fatal("reported with the Wine feature off")
+		}
+	}
+}
+
+func TestILokOnlyUpTo2504(t *testing.T) {
+	for release, blocked := range map[string]bool{"24.04": false, "24.10": false, "25.04": false, "25.10": true, "26.04": true, "26.10": true} {
+		p := proj()
+		p.Source.Release = release
+		p.Wine = wine.Defaults(release)
+		p.Wine.ILok = true
+		var got *Finding
+		for _, f := range Static(p, recipe.Result{}) {
+			if f.ID == "CMP-ILOK-RELEASE" {
+				got = &f
+			}
+		}
+		if (got != nil) != blocked {
+			t.Fatalf("%s: finding %+v", release, got)
+		}
+		if got != nil {
+			if got.Severity != Error || !strings.Contains(got.Message, "9.0~repack-4build3") {
+				t.Fatalf("%s: %+v", release, got)
+			}
+			if err := Apply(&p, got.FixAction); err != nil || p.Wine.ILok {
+				t.Fatalf("%s: fix %q: %v", release, got.FixAction, err)
+			}
 		}
 	}
 }

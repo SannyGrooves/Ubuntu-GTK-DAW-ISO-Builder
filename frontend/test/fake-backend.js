@@ -75,6 +75,11 @@
         {"key": "newerTheme", "group": "Not offered", "title": "Newer WhiteSur-based theme", "description": "", "available": false, "reason": "a replacement for WhiteSur rather than an add-on, and named after another vendor's OS release"}
     ]; },
     Check: async () => findings(store.project),
+    WineVersions: async (release) => ({
+      stable: ["11.0.0.0", "10.0.0.0"], staging: ["12.0~rc2", "9.21", "9.8"], devel: [],
+      ilok: release >= "24.04" && release <= "25.04",
+      ilokNotice: "Only Ubuntu 24.04 to 25.04 supports this: their Universe repository has Wine 9.0~repack-4build3. Higher versions of Ubuntu (newer than 25.04) won't work.",
+    }),
     ApplyFix: async (dir, action) => { const p = store.project; if (action === "mitigations-on") p.audio.mitigationsOff = false; store.project = p; return p; },
     Simulate: async () => [{ id: "CMP-APT-OK", check: 2, severity: "info", message: "apt can install the selection", fixes: [] }],
     Gate: async () => {
@@ -97,7 +102,10 @@
       let i = 0;
       const tick = () => {
         if (window.__cancelled) { emit("progress", { stage: "chroot-down", status: "passed", message: "binds released" }); emit("build-done", { error: "build cancelled; the chroot binds were released", code: 30, report: { checks: [] } }); return; }
-        if (i < stages.length) { emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return; }
+        if (i < stages.length) {
+          emit("progress", { stage: stages[i], status: "running", message: `stage ${i + 1} of ${stages.length}`, step: i + 1, total: stages.length });
+          emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return;
+        }
         localStorage.setItem("fake.result", "1");
         emit("build-done", { code: 22, summary: "Verification: 2 passed, 0 failed, 1 not run.", report: { checks: [] } });
       };

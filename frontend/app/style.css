@@ -68,6 +68,12 @@ pre.guidance { white-space: pre-wrap; background: var(--panel); border: 1px soli
 .nav { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
 .small { font-size: 13px; }
 .check-block { display: block; margin: 4px 0 8px; }
+
+/* Stays at the bottom of the window while the stage list and the log are longer than it. */
+.progress { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; }
+.progress progress { display: block; width: 100%; height: 14px; accent-color: var(--accent); }
+.progress.failed progress { accent-color: var(--fail); }
+.progress.failed span { color: var(--fail); }
 .hint-under { margin: -6px 0 0 26px; }
 .mono, code, pre { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-height: 360px; white-space: pre-wrap; }
