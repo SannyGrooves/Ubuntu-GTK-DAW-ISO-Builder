@@ -23,7 +23,7 @@ User guide: [`docs/user-guide.md`](docs/user-guide.md).
 |---|---|
 | `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
 | `main.go`, `app.go`, `frontend/`, `wails.json` | Wails v2 desktop shell |
-| `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, compatibility checks, build runner, verification, error catalogue, diagnostics; `internal/workflow` is shared by the app and the CLI |
+| `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, 
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
 | `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
 | `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
