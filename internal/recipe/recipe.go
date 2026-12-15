@@ -21,6 +21,7 @@ import (
 	"isobuilder/internal/legacy"
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
+	"isobuilder/internal/release"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/updates"
 	"isobuilder/internal/validate"
@@ -500,8 +501,8 @@ func Validate(r Recipe) error {
 	} else if strings.HasSuffix(r.OS.ISOLabel, " ") || strings.HasSuffix(r.OS.ISOLabel, ".") {
 		add("os.iso_label %q: no trailing space or dot (Windows)", r.OS.ISOLabel)
 	}
-	if r.Source.Release != "24.04" && r.Source.Release != "26.04" {
-		add("source.release %q: only 24.04 and 26.04 are supported", r.Source.Release)
+	if _, ok := release.Get(r.Source.Release); !ok {
+		add("source.release %q: only %s are supported", r.Source.Release, release.SupportedList())
 	}
 	if !hex64Re.MatchString(r.Source.SHA256) {
 		add("source.sha256: the ISO has not been verified")

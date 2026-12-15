@@ -114,3 +114,35 @@ E: Unable to correct problems, you have held broken packages.`
 		t.Fatal(f)
 	}
 }
+
+// The experimental and end-of-life findings (D-027).
+func TestReleaseFindings(t *testing.T) {
+	saved := Now
+	defer func() { Now = saved }()
+	Now = func() time.Time { return time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC) }
+	cases := []struct {
+		rel, suite, shell string
+		experimental, eol bool
+	}{
+		{"24.04", "noble", "46", false, false},
+		{"24.10", "oracular", "47", true, true},
+		{"25.04", "plucky", "48", true, true},
+		{"25.10", "questing", "49", true, true},
+		{"26.04", "resolute", "50", false, false},
+		{"26.10", "stonking", "51", true, false},
+	}
+	for _, c := range cases {
+		p := proj()
+		p.Source.Release, p.Source.Suite, p.Source.ShellMajor = c.rel, c.suite, c.shell
+		got := run(p, idx{})
+		if strings.Contains(got, "CMP-RELEASE-EXPERIMENTAL") != c.experimental {
+			t.Errorf("%s: %s (experimental want %v)", c.rel, got, c.experimental)
+		}
+		if strings.Contains(got, "CMP-RELEASE-EOL") != c.eol {
+			t.Errorf("%s: %s (EOL want %v)", c.rel, got, c.eol)
+		}
+		if strings.Contains(got, "CMP-OFFLINE-KERNEL") != (c.rel >= "26.04") {
+			t.Errorf("%s: offline-kernel note: %s", c.rel, got)
+		}
+	}
+}

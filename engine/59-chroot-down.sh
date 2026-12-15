@@ -22,6 +22,9 @@ fi
 for f in "${ROOT}"/etc/apt/sources.list.d/*.isobuilder-parked; do
   if [ -f "${f}" ]; then mv "${f}" "${f%.isobuilder-parked}"; fi
 done
+for f in "${ROOT}"/etc/apt/sources.list.d/*.isobuilder-orig "${ROOT}/etc/apt/sources.list.isobuilder-orig"; do
+  if [ -f "${f}" ]; then mv "${f}" "${f%.isobuilder-orig}"; fi
+done
 rm -rf "${ROOT}/tmp/isobuilder" "${ROOT}/root/.cache"
 if [ "${ISOBUILDER_FINAL:-1}" = 1 ] && [ -d "${ROOT}/var/lib/apt/lists" ]; then
   rm -rf "${ROOT}/var/cache/apt/archives/"*.deb "${ROOT}/var/lib/apt/lists/"*

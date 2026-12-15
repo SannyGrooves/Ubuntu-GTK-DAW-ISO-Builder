@@ -1,7 +1,7 @@
 # ISO Builder (working name)
 
 A desktop wizard and a headless CLI that remaster a **stock Ubuntu Desktop ISO** (24.04 LTS tier 1, 26.04 LTS
-tier 2) into a verified, bootable ISO with the WhiteSur theme stack, a low-latency audio profile, legacy-hardware
+tier 2; 24.10, 25.04, 25.10 and 26.10 experimental, D-027) into a verified, bootable ISO with the WhiteSur theme stack, a low-latency audio profile, legacy-hardware
 support and optional Windows `.exe` support through Wine. Hosts: **Windows 11 x64** (build work in WSL2) and
 **Linux x64**.
 

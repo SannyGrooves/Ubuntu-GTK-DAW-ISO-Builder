@@ -63,6 +63,8 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | ISO-10 | `70-boot.sh`: kernel parameters in `grub.cfg` and `loopback.cfg`, fallback entries | P0 | 2/5 | done, booted (build 3, 24.04) |
 | ISO-11 | `95-verify.sh`: structure checks that need Linux tools | P0 | 2 | done (12 structure checks passed, build 3) |
 | ISO-12 | Cancel and kill leave no mounts behind; leftover mounts detected on start | P0 | 2 | done (chroot-down on failure and cancel, mount check; fake-engine tests) |
+| ISO-13 | Every stock Ubuntu Desktop release from 24.04 to 26.10, LTS and interim (D-027, `internal/release`); 24.04 tier 1, 26.04 tier 2, the other four tier 3 experimental | P1 | — | done; no new release built or booted |
+| ISO-14 | End-of-life releases build from `old-releases.ubuntu.com` when the archive no longer serves the suite; sources restored in chroot-down | P1 | — | done; tested on a sample sources file only |
 
 ## Theme stack (THM)
 | ID | Feature | Pri | Phase | Status |
@@ -98,6 +100,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-29 | The builder's own wallpaper, light and dark (original artwork, on by default) | P2 | theme addon | done, unverified (D-025) |
 | THM-30 | WhiteSur Firefox theme, copied into each profile at login (opt-in) | P2 | theme addon | done, unverified (D-025) |
 | THM-31 | Boot menu theme on the installed system (grub2-themes layout, own background, opt-in) | P2 | theme addon | done, unverified (D-025) |
+| THM-32 | GNOME Shell 47 to 51 (Ubuntu 24.10 to 26.10): WhiteSur Shell theme on 51 with a warning, Logo Menu 51 pin, login-screen theme refused above Shell 50, three add-ons left out on 51 with the reason (D-027) | P2 | — | done, unverified (not booted) |
 
 ## System updates (UPD)
 | ID | Feature | Pri | Phase | Status |
@@ -140,6 +143,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | WIN-04 | yabridge 5.1.1 (24.04 only) | P1 | 6 | done, not booted |
 | WIN-05 | iLok first-login flow (opt-in, experimental) | P2 | 6 | done, not booted (experimental) |
 | WIN-06 | Source-build option for a requested version | P2 | 6 | planned (option only) |
+| WIN-07 | WineHQ suites for oracular, plucky, questing and stonking; default is winehq-stable (10.0.0.0 on 24.10, 11.0.0.0 elsewhere); i386 on noble, oracular and plucky only (D-027) | P2 | — | done, not booted |
 
 ## Ubuntu package data (APT)
 | ID | Feature | Pri | Phase | Status |

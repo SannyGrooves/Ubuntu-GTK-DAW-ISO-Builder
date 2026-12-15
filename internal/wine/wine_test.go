@@ -38,12 +38,52 @@ func TestResolveTable(t *testing.T) {
 	}
 }
 
-func TestI386OnlyOnNoble(t *testing.T) {
-	if r := Resolve("24.04", Defaults("24.04")); !r.I386 || !strings.Contains(strings.Join(r.Packages, " "), ":i386") {
-		t.Fatal("24.04 must use i386 multiarch")
+// WineHQ publishes i386 for noble, oracular and plucky only (read 2026-12-15).
+func TestI386PerSuite(t *testing.T) {
+	want := map[string]bool{"24.04": true, "24.10": true, "25.04": true, "25.10": false, "26.04": false, "26.10": false}
+	for rel, i386 := range want {
+		r := Resolve(rel, Defaults(rel))
+		if !r.OK {
+			t.Errorf("%s: default does not resolve: %s", rel, r.Problem)
+			continue
+		}
+		has := strings.Contains(strings.Join(r.Packages, " "), ":i386")
+		if r.I386 != i386 || has != i386 {
+			t.Errorf("%s: I386=%v, i386 package=%v; want %v", rel, r.I386, has, i386)
+		}
 	}
-	if r := Resolve("26.04", Defaults("26.04")); r.I386 || strings.Contains(strings.Join(r.Packages, " "), ":i386") {
-		t.Fatal("26.04 has no i386 at WineHQ")
+}
+
+// Every release from 24.04 to 26.10 has a WineHQ suite, a default that resolves, and the
+// package version WineHQ writes (<version>~<codename>-1).
+func TestEveryReleaseHasASuite(t *testing.T) {
+	codenames := map[string]string{"24.04": "noble", "24.10": "oracular", "25.04": "plucky", "25.10": "questing", "26.04": "resolute", "26.10": "stonking"}
+	for rel, code := range codenames {
+		s, ok := Suites[rel]
+		if !ok || s.Codename != code {
+			t.Errorf("%s: suite %+v, want codename %s", rel, s, code)
+			continue
+		}
+		d := Defaults(rel)
+		r := Resolve(rel, d)
+		if !r.OK || !strings.Contains(strings.Join(r.Packages, " "), "="+d.Version+"~"+code+"-1") {
+			t.Errorf("%s: default %+v -> ok=%v %q %v", rel, d, r.OK, r.Problem, r.Packages)
+		}
+		if rel != "24.04" && (d.Yabridge || d.Branch != "stable") {
+			t.Errorf("%s: default must be winehq-stable without yabridge: %+v", rel, d)
+		}
+		if !Available(rel, "staging", s.StagingMax) || Available(rel, "staging", "5.8") {
+			t.Errorf("%s: staging range %s..%s", rel, s.StagingMin, s.StagingMax)
+		}
+		if rel != "24.04" {
+			y := Resolve(rel, Options{Enabled: true, Branch: "stable", Version: d.Version, Source: "winehq", Yabridge: true})
+			if y.OK || !strings.Contains(y.Problem, rel) {
+				t.Errorf("%s: yabridge must be refused and name the release: %+v", rel, y)
+			}
+		}
+	}
+	if Resolve("22.04", Defaults("22.04")).OK {
+		t.Error("22.04 resolved")
 	}
 }
 

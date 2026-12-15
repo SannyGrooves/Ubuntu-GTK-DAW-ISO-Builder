@@ -40,10 +40,14 @@ type Options struct {
 	ILok     bool   `yaml:"ilok" json:"ilok"` // experimental, off by default (SC7)
 }
 
-// Defaults returns the SC5 proposal for a release.
+// Defaults returns the SC5 proposal for a release: Staging 9.21 with yabridge where WineHQ still
+// carries 9.21 (24.04 only), otherwise the newest winehq-stable the suite has.
 func Defaults(release string) Options {
-	if release == "26.04" {
-		return Options{Enabled: true, Branch: "stable", Version: "11.0.0.0", Source: "winehq"}
+	if release == "24.04" {
+		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true}
+	}
+	if s, ok := Suites[release]; ok && len(s.Stable) > 0 {
+		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq"}
 	}
 	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true}
 }
@@ -60,7 +64,12 @@ type Suite struct {
 // Suites is the WineHQ availability table (Appendix B3).
 var Suites = map[string]Suite{
 	"24.04": {Codename: "noble", I386: true, StagingMin: "9.8", StagingMax: "12.0", Stable: []string{"10.0.0.0", "11.0.0.0"}},
+	// 24.10 to 25.10 and 26.10 (D-027), read from dl.winehq.org/wine-builds/ubuntu/dists/<suite>/main/binary-<arch>/Packages on 2026-12-15.
+	"24.10": {Codename: "oracular", I386: true, StagingMin: "9.20", StagingMax: "10.12", Stable: []string{"10.0.0.0"}},
+	"25.04": {Codename: "plucky", I386: true, StagingMin: "10.6", StagingMax: "11.1", Stable: []string{"10.0.0.0", "11.0.0.0"}},
+	"25.10": {Codename: "questing", I386: false, StagingMin: "10.17", StagingMax: "11.12", Stable: []string{"10.0.0.0", "11.0.0.0"}},
 	"26.04": {Codename: "resolute", I386: false, StagingMin: "11.7", StagingMax: "12.0", Stable: []string{"11.0.0.0"}},
+	"26.10": {Codename: "stonking", I386: false, StagingMin: "11.20", StagingMax: "12.0", Stable: []string{"11.0.0.0"}},
 }
 
 // Choice is an option shown when the requested version cannot be used (rule 7).
@@ -145,7 +154,7 @@ func Resolve(release string, o Options) Resolution {
 	}
 	if o.Yabridge {
 		if release != "24.04" {
-			return Resolution{Problem: "yabridge is offered only on 24.04: no released yabridge works with the Wine that 26.04 can install (SC6).",
+			return Resolution{Problem: "yabridge is offered only on 24.04: no released yabridge works with the Wine that " + release + " can install (SC6).",
 				Choices: []Choice{{Label: "Build without yabridge", Options: withYabridge(o, false)}}}
 		}
 		if o.Branch != "staging" || o.Version != YabridgeTestedWine {

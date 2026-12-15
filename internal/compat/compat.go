@@ -8,13 +8,18 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"isobuilder/internal/legacy"
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/release"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/wine"
 )
+
+// Now is the clock the end-of-life check reads; tests replace it.
+var Now = time.Now
 
 // Severity of a finding.
 type Severity string
@@ -116,6 +121,18 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 	}
 
 	// 3. Release and sources match.
+	if rel, ok := release.Get(p.Source.Release); ok {
+		if rel.Experimental() {
+			add(Finding{ID: "CMP-RELEASE-EXPERIMENTAL", Check: 3, Severity: Warning,
+				Message: fmt.Sprintf("Ubuntu %s (%s, GNOME Shell %s) is an experimental source: the builder's engine accepts it, but only 24.04 LTS and 26.04 LTS have been built and booted by its authors (D-027).", rel.Label(), rel.Name, rel.Shell),
+				Fixes:   []string{"Build from 24.04 LTS or 26.04 LTS for a tested result.", "Keep going and boot-test the ISO before using it (the verification step runs the same boot tests)."}})
+		}
+		if rel.EOLReached(Now()) {
+			add(Finding{ID: "CMP-RELEASE-EOL", Check: 3, Severity: Warning,
+				Message: fmt.Sprintf("Ubuntu %s reached end of life in %s. The build takes its packages from old-releases.ubuntu.com when archive.ubuntu.com no longer serves %s, and the installed system will not get security updates.", rel.Version, rel.EOL, rel.Suite),
+				Fixes:   []string{"Use 24.04 LTS or 26.04 LTS, or the newest interim release.", "Keep going only for a machine you will not expose to a network."}})
+		}
+	}
 	for _, c := range p.CustomSources {
 		if c.Suite != p.Source.Suite && !strings.HasPrefix(c.Suite, p.Source.Suite+"-") {
 			add(Finding{ID: "CMP-SUITE-MISMATCH", Check: 3, Severity: Warning, Items: []string{c.URI + " " + c.Suite},
@@ -137,8 +154,8 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 				Message: "The " + n + " snap is part of the installer seed and must stay.", Fixes: []string{"Take it off the snap removal list."}, FixAction: "unremove-snap:" + n})
 		}
 	}
-	if p.Source.Release == "26.04" {
-		add(Finding{ID: "CMP-OFFLINE-KERNEL", Check: 4, Severity: Info, Message: "26.04: linux-generic and its headers stay in the image so an offline install does not crash (Cubic wiki note).",
+	if p.Source.Release >= "26.04" { // YY.MM sorts as text; an informational note, nothing here removes the kernel
+		add(Finding{ID: "CMP-OFFLINE-KERNEL", Check: 4, Severity: Info, Message: p.Source.Release + ": linux-generic and its headers stay in the image so an offline install does not crash (Cubic wiki note).",
 			Fixes: []string{"No change needed: nothing in this recipe removes them."}})
 	}
 

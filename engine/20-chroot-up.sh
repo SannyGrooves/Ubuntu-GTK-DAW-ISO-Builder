@@ -36,6 +36,22 @@ if [ -f "${srcs}" ]; then
     sed -n 's/^Suites://p' "${srcs}" | tr ' ' '\n' | grep -qx "${s}" || die "ubuntu.sources lacks ${s}"
   done
 fi
+# An interim release stops being served from archive.ubuntu.com some weeks after its end of life and
+# moves to old-releases.ubuntu.com (D-027). When the archive no longer has this suite, point the
+# chroot's apt at old-releases for the build. Each file is kept as *.isobuilder-orig and put back
+# in chroot-down, so the shipped image keeps Ubuntu's own sources.
+archive_has() { curl -fsI --max-time 30 "http://archive.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
+old_has() { curl -fsI --max-time 30 "http://old-releases.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
+if ! archive_has "${suite}"; then
+  old_has "${suite}" || die "neither archive.ubuntu.com nor old-releases.ubuntu.com serves ${suite}"
+  progress running "archive.ubuntu.com no longer serves ${suite}; using old-releases.ubuntu.com for this build"
+  for f in "${ROOT}"/etc/apt/sources.list.d/*.sources "${ROOT}"/etc/apt/sources.list.d/*.list "${ROOT}/etc/apt/sources.list"; do
+    [ -f "${f}" ] || continue
+    grep -Eq '(archive|security)\.ubuntu\.com' "${f}" || continue
+    [ -e "${f}.isobuilder-orig" ] || cp -p "${f}" "${f}.isobuilder-orig"
+    sed -i -E 's#https?://([a-z]{2}\.)?archive\.ubuntu\.com/ubuntu#http://old-releases.ubuntu.com/ubuntu#g; s#https?://security\.ubuntu\.com/ubuntu#http://old-releases.ubuntu.com/ubuntu#g' "${f}"
+  done
+fi
 progress running "apt-get update"
 in_chroot apt-get update -q > "${REPORT}/apt-update.txt" 2>&1 || { tail -5 "${REPORT}/apt-update.txt"; die "apt-get update failed in the chroot"; }
 progress passed "binds up"

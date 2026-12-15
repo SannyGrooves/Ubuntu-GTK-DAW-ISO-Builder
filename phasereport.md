@@ -92,3 +92,38 @@ The earlier Vib-based log is in `old-build/phasereport.md`.
   window; the Windows Start menu entry (WSLg lists it after the distro restarts).
 - Run `frontend/test/wizard-e2e.mjs` (Playwright) in CI or locally; only `node --check` and a manual browser pass ran.
 - HOST-08 cleanup and VHDX guidance, a graphical sudo prompt for plain Linux, AppImage FUSE note (G14–G16).
+
+
+## Phase 14 (D-027): Ubuntu 24.04 to 26.10, LTS and interim (2026-12-15)
+
+**What was built**
+- `internal/release`: one table of six releases (suite, GNOME Shell, LTS or interim, tier, end-of-life month, User Themes
+  package). `isoinfo`, `recipe`, `compat`, `theme` and the wizard read it; `TestEngineListMatches` keeps
+  `engine/00-analyze.sh` in step.
+- Compat findings `CMP-RELEASE-EXPERIMENTAL` (24.10, 25.04, 25.10, 26.10) and `CMP-RELEASE-EOL` (past the nine-month end).
+- Engine: `20-chroot-up.sh` switches the chroot's apt to `old-releases.ubuntu.com` when the archive no longer serves the
+  suite; `59-chroot-down.sh` restores the files.
+- Wine: suites for oracular, plucky, questing and stonking; default `winehq-stable` outside 24.04; i386 only on noble,
+  oracular and plucky.
+- GNOME Shell 51: WhiteSur Shell theme on with a warning, a Logo Menu pin for 51, login-screen theme refused above Shell 50.
+- Docs: D-027, U15, ISO-13, ISO-14, THM-32, WIN-07, README, user guide, `docs/errors.md` regenerated (new SRC-ISO text).
+- Checked: gofmt, `go vet`, the full `go test`, hygiene, host-scope, `node --check`, `bash -n` and shellcheck on the changed
+  engine scripts; the apt rewrite was run on a sample `ubuntu.sources` in the Ubuntu 26.04 distro.
+
+**Errors met on the way**
+- Existing tests assumed Shell 51 had no WhiteSur Shell theme and that WhiteSur had no 47 gap; updated to Shell 52 and 47.
+- Git Bash rewrote `/mnt/c/...` paths for `wsl.exe`; the WSL probes ran from PowerShell instead.
+- The per-release ISO file-list check was blocked by the session's permission classifier once and ran on a repeat: all six
+  releases list `minimal`, `minimal.standard` and `minimal.standard.live` squashfs files, `install-sources.yaml` and manifests.
+  The `.disk/info` probe was unreliable on the older lists, so that file's content is unchecked.
+
+**Incompatible**
+- Rounded Window Corners, Search Light and Dash2Dock Lite have no pinned release for Shell 51: unavailable, with the reason.
+- yabridge works only on 24.04 (SC6); the other five releases refuse it.
+- The GNOME OS nightly ISO is not Ubuntu and is still refused.
+
+**What needs to be done**
+- Boot one build from each of 24.10, 25.04, 25.10 and 26.10 (needs the ISOs: about 6 GiB each, owner's go-ahead for each
+  download) and check the `.disk/info` line, the `install-sources` form, the old-releases fallback and the theme on Shell 47 to 51.
+- A vendored Rounded Window Corners build for Shell 51, and pins for Search Light and Dash2Dock Lite once they list 51.
+- The GDM 51 sign-in screen needs its own login theme before the login-screen option can return on Shell 51.

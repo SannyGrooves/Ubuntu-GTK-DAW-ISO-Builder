@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"isobuilder/internal/release"
 )
 
 //go:embed pins.json
@@ -310,14 +312,27 @@ type Plan struct {
 // UserThemesUUID is the User Themes extension UUID (S18, decision H6).
 const UserThemesUUID = "user-theme@gnome-shell-extensions.gcampax.github.com"
 
-// Resolve matches the pins to the image (release "24.04"/"26.04", Shell major) and the options.
-func Resolve(p Pins, release, shellMajor string, o Options) Plan {
+// loginThemeMaxShell is the newest GNOME Shell the WhiteSur login-screen theme is offered for.
+// GNOME Shell 51 rewrote the sign-in screen (several sign-in methods, web login, a new
+// authentication menu); the theme is built from older Shell CSS and was not checked against it (D-027).
+const loginThemeMaxShell = 50
+
+// uncheckedShell is the first GNOME Shell whose WhiteSur Shell theme has been built but never
+// seen on a booted ISO. WhiteSur's installer maps every Shell from 48 up to its 48 style.
+const uncheckedShell = 51
+
+// shellAtLeast reports whether the Shell major is a number of at least n.
+func shellAtLeast(shellMajor string, n int) bool {
+	v, err := strconv.Atoi(shellMajor)
+	return err == nil && v >= n
+}
+
+// Resolve matches the pins to the image (release "24.04" to "26.10", Shell major) and the options.
+func Resolve(p Pins, rel, shellMajor string, o Options) Plan {
 	pl := Plan{ShellMajor: shellMajor, Names: ThemeNames(o)}
-	switch release {
-	case "26.04":
-		pl.UserThemesPkg = "gnome-shell-extension-user-theme" // SC4
-	default:
-		pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
+	pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
+	if r, ok := release.Get(rel); ok {
+		pl.UserThemesPkg = r.UserThemesPackage // SC4: 24.04 has no split package; every later release does
 	}
 	pl.ExtraExtensions = []string{UserThemesUUID}
 
@@ -326,6 +341,10 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 	if !pl.ShellTheme {
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-SHELL-NATIVE", Severity: Info,
 			Message: fmt.Sprintf("WhiteSur has no Shell theme of its own for GNOME Shell %s (SC3). Ubuntu's Shell theme stays; the GTK, icon and cursor themes are still WhiteSur.", shellMajor)})
+	} else if shellAtLeast(shellMajor, uncheckedShell) {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-SHELL-UNCHECKED", Severity: Warning,
+			Message: fmt.Sprintf("WhiteSur's Shell theme for GNOME Shell %s uses its 48 style and has not been checked on a booted ISO.", shellMajor),
+			Fixes:   []string{"Keep it and look at the booted ISO before using it.", "Build from Ubuntu 24.04 LTS or 26.04 LTS for the tested theme."}})
 	}
 
 	blur, _ := p.Get("blur-my-shell")
@@ -389,6 +408,10 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 		pl.AccentColor = AccentColor(o)
 	}
 	switch {
+	case o.LoginScreen && shellAtLeast(shellMajor, loginThemeMaxShell+1):
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
+			Message: fmt.Sprintf("The login-screen theme is not offered for GNOME Shell %s: Shell 51 rewrote the sign-in screen and the WhiteSur theme was made for the older one.", shellMajor),
+			Fixes:   []string{"Switch login-screen theming off."}})
 	case o.LoginScreen && !pl.ShellTheme:
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
 			Message: fmt.Sprintf("The login-screen theme is built from the WhiteSur Shell theme, which has no version for GNOME Shell %s.", shellMajor),
@@ -584,7 +607,7 @@ const (
 )
 
 // Addons lists every add-on from the report for an image's release and Shell.
-func Addons(p Pins, release, shellMajor string) []Addon {
+func Addons(p Pins, rel, shellMajor string) []Addon {
 	ext := func(option string) (bool, string) {
 		var lists []string
 		for _, c := range p.Components {
@@ -636,8 +659,13 @@ func Addons(p Pins, release, shellMajor string) []Addon {
 		ok, r := ext(e.key)
 		add(row(e.key, GroupDesktop, e.title, e.desc, ok, r))
 	}
+	loginOK := shellOK && !shellAtLeast(shellMajor, loginThemeMaxShell+1)
+	loginWhy := "the WhiteSur Shell theme has no version for GNOME Shell " + shellMajor
+	if shellOK {
+		loginWhy = "GNOME Shell " + shellMajor + " rewrote the sign-in screen and the WhiteSur login theme was made for the older one"
+	}
 	add(row("loginScreen", GroupAround, "Login screen theme", "The WhiteSur Shell theme on the login screen, installed so Ubuntu updates keep it.",
-		shellOK, reasonIf(shellOK, "the WhiteSur Shell theme has no version for GNOME Shell "+shellMajor)))
+		loginOK, reasonIf(loginOK, loginWhy)))
 	add(row("wallpaper", GroupAround, "Wallpaper", "The builder's own light and dark wallpaper, original artwork made for these images.", true, ""))
 	add(row("firefoxTheme", GroupAround, "Firefox theme", "WhiteSur's Firefox theme, added to each Firefox profile at the next login after Firefox first runs.", true, ""))
 	_, grubOK := p.Get("grub2-themes")
@@ -647,7 +675,7 @@ func Addons(p Pins, release, shellMajor string) []Addon {
 	add(row("bootSplash", GroupNot, "Boot splash", "", false, "no freely licensed WhiteSur-style splash was found, and changing it means rebuilding the installer's initrd; Ubuntu's own splash stays"))
 	add(row("soundTheme", GroupNot, "Sound theme", "", false, "no freely licensed sound theme in this style was found"))
 	add(row("newerTheme", GroupNot, "Newer WhiteSur-based theme", "", false, "a replacement for WhiteSur rather than an add-on, and named after another vendor's OS release"))
-	_ = release
+	_ = rel
 	return out
 }
 

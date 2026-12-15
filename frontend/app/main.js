@@ -234,7 +234,7 @@ function pageSource() {
       el("h2", {}, "1. Project and source ISO"),
       el("dl", { class: "facts" },
         el("dt", {}, "Source ISO"), el("dd", {}, s.iso),
-        el("dt", {}, "Release"), el("dd", {}, `Ubuntu ${s.release} (${s.suite}), GNOME Shell ${s.shellMajor}, ${s.installSourcesForm} install-sources`),
+        el("dt", {}, "Release"), el("dd", {}, `Ubuntu ${releaseLabel(s.release)} (${s.suite}), GNOME Shell ${s.shellMajor}, ${s.installSourcesForm} install-sources`),
         el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, s.sha256),
         el("dt", {}, "Signature"), el("dd", {}, s.signatureOk ? badge("pass", "passed") : badge("fail", "failed"))),
       field("OS name", text(p.name, (v) => { p.name = v; })),
@@ -258,7 +258,7 @@ function pageSource() {
   };
   return el("section", {},
     el("h2", {}, "1. Project and source ISO"),
-    el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop 24.04 or 26.04 ISO. It is checked against the signed SHA256SUMS before anything else."),
+    el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop ISO from 24.04 to 26.10: the LTS releases (24.04, 26.04) are the tested ones; 24.10, 25.04, 25.10 and 26.10 are experimental. It is checked against the signed SHA256SUMS before anything else."),
     field("Stock ISO", pathText(draft.iso, (v) => { draft.iso = v; })),
     el("button", { type: "button", onclick: async () => { draft.iso = await call("PickFile", "Stock Ubuntu ISO", "*.iso"); render(); } }, "Browse…"),
     field("SHA256SUMS (optional, default next to the ISO)", pathText(draft.sums, (v) => { draft.sums = v; })),
@@ -270,6 +270,11 @@ function pageSource() {
       el("button", { type: "button", class: "primary", onclick: create }, "Verify ISO and create project")),
     progressList());
 }
+
+// Ubuntu releases the builder accepts (internal/release, D-027): the two LTS releases are tested,
+// the other four are experimental.
+const RELEASES = { "24.04": "LTS", "24.10": "interim, experimental", "25.04": "interim, experimental", "25.10": "interim, experimental", "26.04": "LTS", "26.10": "interim, experimental" };
+function releaseLabel(v) { return RELEASES[v] ? `${v} (${RELEASES[v]})` : v; }
 
 // ---------- page 2 ----------
 function pageSources() {
@@ -369,7 +374,7 @@ function status(id) {
 }
 function pageOptions() {
   const p = state.project;
-  const is2604 = p.source.release === "26.04";
+  const noYabridge = p.source.release !== "24.04"; // yabridge 5.1.1 needs Wine Staging 9.21, which only 24.04 can install (SC6)
   return el("section", {},
     el("h2", {}, "5. Always included and options"),
     el("h3", {}, "Always included"),
@@ -384,8 +389,8 @@ function pageOptions() {
     el("h3", {}, "Off by default (opt-in)"),
     check("Penguins' Eggs (SC8)", p.penguinsEggs, (v) => { p.penguinsEggs = v; }), status("CMP-EGGS"),
     check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; }, { disabled: !p.wine.enabled }),
-    check(is2604 ? "yabridge (not tier 1 on 26.04: needs Wine 9.21, unavailable there — SC6)" : "yabridge", p.wine.yabridge,
-      (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || is2604 }),
+    check(noYabridge ? `yabridge (not offered on ${p.source.release}: needs Wine 9.21, unavailable there — SC6)` : "yabridge", p.wine.yabridge,
+      (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || noYabridge }),
     nav());
 }
 

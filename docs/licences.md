@@ -33,7 +33,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 
 | Component | Licence | How it gets in | Obligation |
 |---|---|---|---|
-| Ubuntu Desktop 24.04 / 26.04 (S38, S41) | Each package's own licence (mostly GPL family); Ubuntu trademarks under the IP policy | The stock ISO we remaster | Keep every `/usr/share/doc/*/copyright` file (never strip). Show the Ubuntu IP-policy notice before a build meant for redistribution (rule 10, U13 open). The rebuilt ISO is no longer Canonical-signed (SC10). |
+| Ubuntu Desktop 24.04 to 26.10 (S38, S41) | Each package's own licence (mostly GPL family); Ubuntu trademarks under the IP policy | The stock ISO we remaster | Keep every `/usr/share/doc/*/copyright` file (never strip). Show the Ubuntu IP-policy notice before a build meant for redistribution (rule 10, U13 open). The rebuilt ISO is no longer Canonical-signed (SC10). |
 | WhiteSur GTK theme (S16) | MIT | Built in the chroot from git at a pinned commit | Ship `COPYING` in `/usr/share/doc/whitesur-gtk-theme/` (done in the spike). |
 | WhiteSur icon theme (S43) | **GPL-3.0** | Installed from git at a pinned commit | Ship `COPYING`; GPL-3.0 needs the corresponding source available to recipients: the pinned public commit plus a written offer in the image manifest, or ship the source tree in `/usr/share/doc`. Decide in Phase 4. |
 | WhiteSur cursors (S44) | **GPL-3.0** | Installed from git at a pinned commit | As for the icon theme. |

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "read": "2026-12-14",
-  "note": "Pinned theme-stack inputs (rule 4, D-004). For git sources the full 40-hex commit SHA is the hash. Re-checked in Phase 0 (P0-05). Add-on extensions (option set) are pinned by commit; re-checked 2026-12-14.",
+  "read": "2026-12-15",
+  "note": "Pinned theme-stack inputs (rule 4, D-004). For git sources the full 40-hex commit SHA is the hash. Re-checked in Phase 0 (P0-05). Add-on extensions (option set) are pinned by commit; re-checked 2026-12-15 for GNOME Shell 51 (D-027): Logo Menu has a second pin for 51 only; Search Light, Dash2Dock Lite and Rounded Window Corners have no pinned release for 51 yet.",
   "components": [
     {
       "id": "whitesur-theme",
@@ -23,7 +23,8 @@
         "47",
         "48",
         "49",
-        "50"
+        "50",
+        "51"
       ]
     },
     {
@@ -112,6 +113,24 @@
         "48",
         "49",
         "50"
+      ],
+      "option": "logoMenu"
+    },
+    {
+      "id": "ext-logo-menu-51",
+      "name": "Logo Menu (GNOME 51 release)",
+      "source_id": "docs/whitesur-addons-report.md",
+      "kind": "git",
+      "url": "https://github.com/Aryan20/Logomenu",
+      "tag": "v25.2_280926",
+      "commit": "0afd438be9bf8261988881dd7632689bb5dac090",
+      "licence": "GPL-2.0",
+      "licence_files": [
+        "LICENSE"
+      ],
+      "uuid": "logomenu@aryan_k",
+      "shell_versions": [
+        "51"
       ],
       "option": "logoMenu"
     },
