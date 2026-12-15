@@ -24,7 +24,7 @@ Sources S16–S20, S27–S29, S31, S37–S45, S49, S50, S54 as reachable from th
 - [x] `features.md` with the new IDs; `development.md` with the end-to-end pipeline and one heading per feature group.
 - [ ] Spike inside WSL2 — **not run** (E-001).
 - [ ] Spike on 26.04.1 — **not run** (time; dict form of `install-sources.yaml` not handled yet).
-- [ ] `docs/cubic-analysis.md` — not in `build-old.zip`; still to copy from `daw-iso/docs/`.
+- [x] `docs/cubic-analysis.md` — copied from the owner's `daw-iso/docs/` (2026-12-15).
 
 ## Theme-stack matrix
 
