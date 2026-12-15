@@ -6,6 +6,7 @@
 #
 # Runs on Linux (cross-compile, no cgo needed: Wails uses WebView2 through pure Go on Windows)
 # or in Git Bash on Windows. Needs Go (version from go.mod) and zip.
+# On Windows without bash or zip use packaging/windows/Build-Package.ps1 instead (same output).
 # Output: dist/isobuilder-<version>-windows-x64/ and dist/isobuilder-<version>-windows-x64.zip
 set -euo pipefail
 
