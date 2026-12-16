@@ -299,7 +299,7 @@ Closes P1 (O1). The single hash over every engine file is replaced by one hash p
 
 **State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
 
-**Checked** on a real 24.04.5.1 work dir; timings are in `docs/phases/v2-u2-stage-hash.md`.
+**Checked** on a real 24.04.5.1 work dir: a boot-script change, a `lib.sh` change and audio changes, plus a full build with four boots (112 passed, 0 failed, 13 not run). Timings are in `docs/phases/v2-u2-stage-hash.md`.
 
 ## Environment notes (this session)
 

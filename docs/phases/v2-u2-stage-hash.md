@@ -41,12 +41,12 @@ Real 24.04.5.1 work dir, project `studio-desk` (U0 settings), CLI built from thi
 | `audio.rtirq` off, before the extract fix (`u2-c-audio.txt`) | restart at `audio` (plan) | verify-source to theme skipped, audio onward ran; **`rtirq-init` still installed**, which found the flaw | 9 min 35 s |
 | `audio.rtirq` back on, with the fix (`u2-d-extract.txt`) | restart at `extract` | verify-source and analyze skipped, extract onward ran; `rtirq-init` installed | 9 min 46 s |
 | `audio.rtirq` off, with the fix (`u2-e-rtirq-off.txt`) | restart at `extract`, package gone | verify-source and analyze skipped; `rtirq-init` **not** in the image's dpkg status | 6 min 28 s |
-| `lib.sh` changed (a comment appended), boot tests on (`u2-b-lib.txt`) | everything reruns | LIBRESULT | LIBTIME |
+| `lib.sh` changed (a comment appended), boot tests on (`u2-b-lib.txt`) | everything reruns | no stage skipped; 22 stages ran; **112 passed, 0 failed, 13 not run** (`u2-b-lib-verify.txt`) | image in 7 min 2 s; with four boots 52 min 8 s |
 
 ## Exit criteria
 | Criterion | Status |
 |---|---|
 | The three resume cases behave as stated on a real 24.04 work dir | **Met** for boot and `lib.sh`; audio **met with the deviation above** (restart at extract) |
 | Time saved is recorded | **Met** (table above) |
-| Rule 12 holds | REGRESSION |
+| Rule 12 holds | **Met.** U0 and U1 ran two boots: 62 passed, 0 failed, 7 not run. This run added the two low-RAM boots (`--floor-boot` default): 112 passed, 0 failed, 13 not run, which is 12 structure checks plus 25 passed and 3 not run per boot, the same per boot as U0. Boots took 571 s / 571 s (U0: 511 s / 511 s) and 771 s / 720 s at the floor. The not-run checks are the same hardware-only ones (governor, PipeWire quantum, latency) and the installer (P14). |
 | Declaration-drift test fails on a planted dependency | **Met** (`TestDeclarationCheckCatchesPlantedDependency`) |

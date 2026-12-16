@@ -1,0 +1,48 @@
+17:32:27 [passed ] sandbox        project locked, build namespace 9652
+17:32:27 [running] verify-source  stage 1 of 22
+17:32:39 [passed ] verify-source  sha256 ok, signature passed
+17:32:39 [running] analyze        stage 2 of 22
+17:32:41 [passed ] analyze        Ubuntu 24.04, GNOME Shell 46
+17:32:41 [running] extract        stage 3 of 22
+17:34:19 [passed ] extract        root 6.3G, live 1.8G
+17:34:19 [running] fetch-pinned   stage 4 of 22
+17:34:20 [passed ] fetch-pinned   8 pinned inputs checked
+17:34:20 [running] chroot-up      stage 5 of 22
+17:34:36 [passed ] chroot-up      binds up
+17:34:36 [running] theme          stage 6 of 22
+17:34:57 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com']
+17:34:57 [running] audio          stage 7 of 22
+17:35:02 [passed ] audio          audio packages installed
+17:35:02 [running] legacy         stage 8 of 22
+17:35:06 [passed ] legacy         legacy profile packages installed
+17:35:06 [running] wine           stage 9 of 22
+17:35:06 [passed ] wine           Wine off
+17:35:06 [running] yabridge-ilok  stage 10 of 22
+17:35:06 [passed ] yabridge-ilok  done
+17:35:06 [running] apps           stage 11 of 22
+17:35:48 [passed ] apps           apps, overlay files and 1 shell steps done
+17:35:48 [running] chroot-down    stage 12 of 22
+17:35:49 [passed ] chroot-down    binds released
+17:35:49 [running] manifest       stage 13 of 22
+17:35:49 [passed ] live-layer     dpkg status: 1757 root + 113 live-only stanzas
+17:35:50 [passed ] manifest       root 6845837312 bytes, live 1860595712 bytes
+17:35:50 [running] live-layer     stage 14 of 22
+17:35:50 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+17:35:50 [running] boot           stage 15 of 22
+17:35:50 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+17:35:50 [running] squash         stage 16 of 22
+17:38:45 [passed ] squash         layers written; one source, list form kept, size 6845837312
+17:38:45 [running] iso            stage 17 of 22
+17:39:16 [passed ] iso            6222297088 bytes, sha256 d356162edf53b9fb7121013134f23ab61fe074b62f80566c1e4745233350e643
+17:39:16 [running] verify         stage 18 of 22
+17:39:29 [passed ] verify         12 structure checks passed
+17:39:29 [running] boot-bios      stage 19 of 22
+17:50:00 [passed ] boot-bios      booted in 571s (tcg)
+17:50:00 [running] boot-uefi      stage 20 of 22
+17:59:35 [passed ] boot-uefi      booted in 571s (tcg)
+17:59:35 [running] boot-bios-floor stage 21 of 22
+18:12:30 [passed ] boot-bios-floor booted in 771s (tcg)
+18:12:30 [running] boot-uefi-floor stage 22 of 22
+18:24:35 [passed ] boot-uefi-floor booted in 720s (tcg)
+Verification: 112 passed, 0 failed, 13 not run.
+exit 22
