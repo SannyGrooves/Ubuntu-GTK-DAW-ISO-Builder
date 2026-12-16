@@ -60,6 +60,8 @@ uses the progress line format `STAGE|STATUS|message` already used by `spikes/`.
 ### HOST-01 … HOST-09
 `internal/host` contract unchanged. Preflight (HOST-05) dropped the Vib and container-engine checks (P0-11); Phase 1
 adds the sudo/sandbox check (U3) and replaces the provisional thresholds with measured ones (P0-12).
+D-026 added HOST-10 … HOST-13: the `linuxnative` adapter has a WSL2 mode (`internal/host/linuxnative/wsl.go`), and
+preflight gained `PF-ROOT`, `PF-THEME-TOOLS`, `PF-ENGINE-TOOLS`, `PF-WSL`, `PF-WSLG`, `PF-WSL-INTEROP`, `PF-WSLCONFIG`.
 
 ### PLN-01 … PLN-07
 Phase 3. Own schema, not Vib's. Theme step ids: `whitesur-theme`, `whitesur-icons`, `whitesur-cursors`,

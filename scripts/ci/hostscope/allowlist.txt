@@ -15,3 +15,18 @@ internal/theme/theme_test.go	"apple"
 internal/theme/theme_test.go	"--monterey"
 internal/recipe/recipe_test.go	nautilusstyle = "mojave"
 internal/theme/theme.go	not offered (rule 10)
+# The default icon pack the owner chose (D-028): its name, source and licence warning.
+internal/theme/iconpack.go	macOS-27-Icons
+internal/theme/iconpack.go	macOS 27 icons
+internal/theme/theme.go	Apple's own icons
+internal/recipe/recipe.go	none: Apple's artwork
+frontend/app/main.js	Apple's icons
+frontend/test/fake-backend.js	macOS 27 icons
+engine/30-theme.sh	macOS-27-Icons
+testdata/golden/*.yml	macOS-27-Icons
+testdata/golden/*.yml	Apple''s artwork
+docs/decisions.md	macOS-27-Icons
+docs/licences.md	macOS-27-Icons
+docs/user-guide.md	macOS 27 icons
+phasereport.md	macOS-27-Icons
+README.md	macOS 27 icons

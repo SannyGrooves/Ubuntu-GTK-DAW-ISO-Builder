@@ -82,6 +82,13 @@ type InputTheme struct {
 	GrubDir        string `json:"grub_dir"`
 	WallpaperLight string `json:"wallpaper_light"`
 	WallpaperDark  string `json:"wallpaper_dark"`
+	Background     string `json:"background"`
+	BackgroundFile string `json:"background_file,omitempty"`
+	// Icon pack (page 6). IconFolder empty: the engine uses the fetched pin.
+	IconPack   string          `json:"icon_pack"`
+	IconTheme  string          `json:"icon_theme"`
+	IconFolder string          `json:"icon_folder,omitempty"`
+	IconMap    []theme.IconMap `json:"icon_map,omitempty"`
 }
 
 // InputAudio for 40-audio.sh.
@@ -127,6 +134,9 @@ type Paths struct {
 	ISO       string // source ISO, Linux path
 	Sums      string // SHA256SUMS, Linux path (optional)
 	OutputISO string // Linux path of the built ISO
+	// The user's own picture and icon folder as the build environment sees them ("" when unused).
+	BackgroundFile string
+	IconFolder     string
 }
 
 // MakeInput builds the engine input from a generated recipe.
@@ -147,13 +157,18 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			AddonPackages: pl.Packages, AddonExtensions: pl.Extensions,
 			LoginScreen: pl.LoginScreen, Wallpaper: p.Theme.Wallpaper, FirefoxTheme: p.Theme.FirefoxTheme, FirefoxVariant: "WhiteSur",
 			FirefoxDir: theme.FirefoxChromeDir(p.ID), GrubTheme: pl.GrubTheme, GrubDir: theme.GrubThemeDir(p.ID),
-			WallpaperLight: theme.WallpaperPath(p.ID, "light"), WallpaperDark: theme.WallpaperPath(p.ID, "dark")},
+			WallpaperLight: p.Theme.WallpaperPath(p.ID, "light"), WallpaperDark: p.Theme.WallpaperPath(p.ID, "dark"),
+			Background: p.Theme.Backdrop(), BackgroundFile: paths.BackgroundFile,
+			IconPack: p.Theme.Pack(), IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), IconFolder: paths.IconFolder},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, I386: r.Wine.I386, Options: toMap(p.Wine)},
 		Apps:   InputApps{Ubuntu: r.Apps.Ubuntu}, Bundles: bundles,
 		RemoveSnaps: r.RemoveSnaps, RemovePackages: r.RemovePackages, ShellSteps: r.ShellSteps,
 		KernelParams: r.KernelParams, Units: r.Units, Overlay: r.Overlay,
+	}
+	if p.Theme.Pack() == theme.IconsIcons27 {
+		in.Theme.IconMap = theme.Icons27Map()
 	}
 	if blur, ok := pins.Get("blur-my-shell"); ok {
 		in.Theme.BlurUUID, in.Theme.BlurTag = blur.UUID, blur.Tag

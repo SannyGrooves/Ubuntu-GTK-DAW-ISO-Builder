@@ -61,6 +61,10 @@ pins:
     commit: f484422fc4d263d46a3e78bd8ed495b3d933528f
     sha256: 3d185f80edd7bedb218b013f7ec6c716fdeb4e9bebef55c9f6752f41d52304e5
     licence: GPL-3.0
+  - id: iconpack-macos27
+    url: https://github.com/zagnut531/macOS-27-Icons
+    commit: f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7
+    licence: 'none: Apple''s artwork'
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -69,6 +73,11 @@ pins:
     tag: 5.1.1
     sha256: d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47
     licence: GPL-3.0
+  - id: wine-ilok-src
+    url: https://gitlab.winehq.org/wine/wine.git
+    tag: wine-9.4
+    commit: 1719aef8cbc99994ec93848ae6e9e29e5c4beb78
+    licence: LGPL-2.1-or-later
   - id: rtcqs
     url: https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz
     tag: 0.6.7
@@ -97,11 +106,13 @@ theme:
     dock_magnify: false
     global_menu: false
     wallpaper: true
+    background: builder
+    icon_pack: macos27
     firefox_theme: false
     grub_theme: false
     flatpak_theme: false
   gtk_theme: WhiteSur-Light-solid-purple
-  icon_theme: WhiteSur-purple-light
+  icon_theme: studio-desk-icons27
   cursor_theme: WhiteSur-cursors
   whitesur_shell_theme: true
   blur_my_shell_installed: true
@@ -327,7 +338,7 @@ overlay_files:
     layer: root
     feature: WIN-ILOK
     source: SC7, S55
-    sha256: b172387c4cb118d867842d618844a95966af8b4fdbd024b3f5383298b995f770
+    sha256: fca2f75e80414780273071abbf04b90c931d53b7d45aa4c5404d86c70267c46c
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root
@@ -339,7 +350,7 @@ overlay_files:
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: 303cf8a25e4221acdedceddf15d894fbdf1c82289307207e471c258011f83384
+    sha256: 1d68184ec2b7060ec421aa465c8977f8a227a4a7470d784b86ddc9e24c50a908
   - path: /usr/share/gnome-background-properties/studio-desk-wallpapers.xml
     mode: "0644"
     layer: root
@@ -386,6 +397,9 @@ steps:
   - id: theme-addon-extensions
     stage: 30-theme.sh
     does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47, ext-rounded-corners-46'
+  - id: theme-icon-pack
+    stage: 30-theme.sh
+    does: make an icon theme over WhiteSur from the pictures in the pinned commit of https://github.com/zagnut531/macOS-27-Icons
   - id: theme-wallpaper
     stage: 30-theme.sh
     does: install the builder's own light and dark wallpaper
@@ -412,7 +426,7 @@ steps:
     does: WineHQ repository with the pinned key, exact versions, hold
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
-    does: yabridge release, iLok first-login script
+    does: yabridge release, Wine 9.4 built from source for iLok, iLok first-login script
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

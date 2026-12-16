@@ -38,17 +38,101 @@ func TestResolveTable(t *testing.T) {
 	}
 }
 
-func TestI386OnlyOnNoble(t *testing.T) {
-	if r := Resolve("24.04", Defaults("24.04")); !r.I386 || !strings.Contains(strings.Join(r.Packages, " "), ":i386") {
-		t.Fatal("24.04 must use i386 multiarch")
-	}
-	if r := Resolve("26.04", Defaults("26.04")); r.I386 || strings.Contains(strings.Join(r.Packages, " "), ":i386") {
-		t.Fatal("26.04 has no i386 at WineHQ")
+// WineHQ publishes i386 for noble, oracular and plucky only (read 2026-12-15).
+func TestI386PerSuite(t *testing.T) {
+	want := map[string]bool{"24.04": true, "24.10": true, "25.04": true, "25.10": false, "26.04": false, "26.10": false}
+	for rel, i386 := range want {
+		r := Resolve(rel, Defaults(rel))
+		if !r.OK {
+			t.Errorf("%s: default does not resolve: %s", rel, r.Problem)
+			continue
+		}
+		has := strings.Contains(strings.Join(r.Packages, " "), ":i386")
+		if r.I386 != i386 || has != i386 {
+			t.Errorf("%s: I386=%v, i386 package=%v; want %v", rel, r.I386, has, i386)
+		}
 	}
 }
 
-func TestCmpVer(t *testing.T) {
-	if cmpVer("9.21", "9.8") <= 0 || cmpVer("10.0", "9.22") <= 0 || cmpVer("12.0~rc2", "12.0") != 0 {
-		t.Fatal("version order")
+// Every release from 24.04 to 26.10 has a WineHQ suite, a default that resolves, and the
+// package version WineHQ writes (<version>~<codename>-1).
+func TestEveryReleaseHasASuite(t *testing.T) {
+	codenames := map[string]string{"24.04": "noble", "24.10": "oracular", "25.04": "plucky", "25.10": "questing", "26.04": "resolute", "26.10": "stonking"}
+	for rel, code := range codenames {
+		s, ok := Suites[rel]
+		if !ok || s.Codename != code {
+			t.Errorf("%s: suite %+v, want codename %s", rel, s, code)
+			continue
+		}
+		d := Defaults(rel)
+		r := Resolve(rel, d)
+		if !r.OK || !strings.Contains(strings.Join(r.Packages, " "), "="+d.Version+"~"+code+"-1") {
+			t.Errorf("%s: default %+v -> ok=%v %q %v", rel, d, r.OK, r.Problem, r.Packages)
+		}
+		if rel != "24.04" && (d.Yabridge || d.Branch != "stable") {
+			t.Errorf("%s: default must be winehq-stable without yabridge: %+v", rel, d)
+		}
+		if !Available(rel, "staging", s.StagingMax) || Available(rel, "staging", "5.8") {
+			t.Errorf("%s: staging range %s..%s", rel, s.StagingMin, s.StagingMax)
+		}
+		if rel != "24.04" {
+			y := Resolve(rel, Options{Enabled: true, Branch: "stable", Version: d.Version, Source: "winehq", Yabridge: true})
+			if y.OK || !strings.Contains(y.Problem, rel) {
+				t.Errorf("%s: yabridge must be refused and name the release: %+v", rel, y)
+			}
+		}
+	}
+	if Resolve("22.04", Defaults("22.04")).OK {
+		t.Error("22.04 resolved")
+	}
+}
+
+// Package names as WineHQ publishes them (read from each suite's Packages index, 2026-12-15):
+// only the suites that carry i386 have per-architecture packages.
+func TestPackageNamesPerSuite(t *testing.T) {
+	for release, s := range Suites {
+		for _, o := range []Options{
+			{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq"},
+			{Enabled: true, Branch: "staging", Version: s.StagingMin, Source: "winehq"},
+		} {
+			name := "wine-" + o.Branch
+			want := []string{"winehq-" + o.Branch, name}
+			if s.I386 {
+				want = append(want, name+"-amd64", name+"-i386:i386")
+			}
+			r := Resolve(release, o)
+			if !r.OK || strings.Join(r.Hold, " ") != strings.Join(want, " ") {
+				t.Errorf("%s %s: ok=%v %q holds %v, want %v", release, o.Branch, r.OK, r.Problem, r.Hold, want)
+			}
+		}
+	}
+}
+
+// The dropdown only offers versions the release accepts, and every listed one resolves.
+func TestVersionsForEveryRelease(t *testing.T) {
+	for release := range Suites {
+		v := Versions(release)
+		for branch, list := range map[string][]string{"stable": v.Stable, "staging": v.Staging, "devel": v.Devel} {
+			for _, ver := range list {
+				if r := Resolve(release, Options{Enabled: true, Branch: branch, Version: ver, Source: "winehq"}); !r.OK {
+					t.Errorf("%s offers %s %s but refuses it: %s", release, branch, ver, r.Problem)
+				}
+			}
+		}
+		if len(v.Stable) == 0 || len(v.Staging) < 2 {
+			t.Errorf("%s: %+v", release, v)
+		}
+		if v.ILok != (release == "24.04" || release == "24.10" || release == "25.04") {
+			t.Errorf("%s: iLok offered = %v", release, v.ILok)
+		}
+	}
+	for release, s := range Suites {
+		if len(s.Staging) == 0 || s.Staging[0] != s.StagingMin || s.Staging[len(s.Staging)-1] != s.StagingMax || len(s.Devel) < len(s.Staging) {
+			t.Errorf("%s: published list %d/%d does not match the range %s..%s", release, len(s.Staging), len(s.Devel), s.StagingMin, s.StagingMax)
+		}
+	}
+	got := Versions("26.04")
+	if got.Staging[0] != "12.0~rc2" || Available("26.04", "staging", "11.17") || Available("26.04", "staging", "12.0") {
+		t.Errorf("26.04 lists what the suite publishes and nothing else: %+v", got.Staging)
 	}
 }

@@ -65,6 +65,9 @@ func (r Report) Failed() bool {
 var checkIDs = [][2]string{
 	{"PF-WORKDIR", "Work directory on the Linux file system"},
 	{"PF-ISO-TOOLS", "ISO tools"},
+	{"PF-THEME-TOOLS", "Theme build tools"},
+	{"PF-ENGINE-TOOLS", "Engine tools"},
+	{"PF-ROOT", "Root access for chroot and mounts"},
 	{"PF-GIT", "git"},
 	{"PF-QEMU", "QEMU and UEFI firmware for the boot test"},
 	{"PF-DISK", "Free disk space"},
@@ -103,7 +106,7 @@ func Run(ctx context.Context, a host.Adapter, th Thresholds) Report {
 		if err := host.Check(ctx, a, "mkdir", "-p", wd); err != nil {
 			add(Result{ID: "PF-WORKDIR", Title: "Work directory on the Linux file system", Status: Fail, Detail: err.Error()})
 		} else {
-			add(Result{ID: "PF-WORKDIR", Title: "Work directory on the Linux file system", Status: Pass, Detail: wd})
+			add(checkWorkFS(ctx, a, wd))
 		}
 	}
 
@@ -113,6 +116,11 @@ func Run(ctx context.Context, a host.Adapter, th Thresholds) Report {
 	add(checkTools(ctx, a, "PF-ISO-TOOLS", "ISO tools", Fail,
 		[]string{"xorriso", "unsquashfs", "mksquashfs", "gpgv"},
 		"Install xorriso, squashfs-tools and gpgv in the build environment (sudo apt install xorriso squashfs-tools gpgv ubuntu-keyring)."))
+	add(checkTools(ctx, a, "PF-THEME-TOOLS", "Theme build tools", Fail,
+		[]string{"sassc", "glib-compile-schemas", "xmllint"},
+		"Install the WhiteSur build tools in the build environment (sudo apt install sassc libglib2.0-dev-bin libxml2-utils)."))
+	add(checkEngineTools(ctx, a))
+	add(checkRoot(ctx, a))
 	add(checkTools(ctx, a, "PF-GIT", "git", Fail, []string{"git"}, "Install git in the build environment."))
 	add(checkTools(ctx, a, "PF-QEMU", "QEMU and UEFI firmware for the boot test", Warn,
 		[]string{"qemu-system-x86_64"}, "Install qemu-system-x86 and ovmf; without them the boot test is skipped."))
@@ -125,6 +133,9 @@ func Run(ctx context.Context, a host.Adapter, th Thresholds) Report {
 	add(checkCPU(ctx, a, th.CPUs))
 	add(checkKVM(ctx, a))
 	add(checkDNS(ctx, a))
+	for _, r := range wslChecks(ctx, a) {
+		add(r)
+	}
 	return rep
 }
 

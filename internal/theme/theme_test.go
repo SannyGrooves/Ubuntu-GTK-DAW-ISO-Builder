@@ -45,7 +45,8 @@ func TestResolveTable(t *testing.T) {
 		{"24.04 defaults", "24.04", "46", nil, true, true, true, ""},
 		{"24.04 blur off", "24.04", "46", func(o *Options) { o.Blur = false }, true, false, true, ""},
 		{"26.04 shell theme and blur on (pinned WhiteSur builds Shell 50)", "26.04", "50", nil, true, true, true, ""},
-		{"shell 51: no native shell theme yet", "26.04", "51", nil, false, true, true, ""},
+		{"shell 51: WhiteSur shell theme on (experimental, D-027), blur on", "26.10", "51", nil, true, true, true, ""},
+		{"shell 52: no native shell theme yet", "26.10", "52", func(o *Options) { o.OmitBlur = true }, false, false, false, ""},
 		{"unsupported shell for blur", "24.04", "45", nil, false, false, false, "THM-BLUR-SHELL"},
 		{"user omits blur", "24.04", "45", func(o *Options) { o.OmitBlur = true }, false, false, false, ""},
 		{"login screen without a Shell theme", "24.04", "52", func(o *Options) { o.LoginScreen = true; o.OmitBlur = true }, false, false, false, "THM-LOGIN"},
@@ -115,9 +116,15 @@ func TestOverride(t *testing.T) {
 			t.Errorf("override lacks %q", want)
 		}
 	}
-	pl = Resolve(p, "26.04", "51", o)
-	if strings.Contains(Override("my-os", pl, o), "user-theme") {
-		t.Error("Shell 51 override sets the user-theme name (SC3)")
+	o45 := o
+	o45.OmitBlur = true
+	pl = Resolve(p, "24.04", "45", o45) // Shell 45: WhiteSur has no Shell theme, so no user-theme name
+	if strings.Contains(Override("my-os", pl, o45), "user-theme") {
+		t.Error("an override for a Shell without a WhiteSur theme sets the user-theme name (SC3)")
+	}
+	pl = Resolve(p, "26.10", "51", o)
+	if !strings.Contains(Override("my-os", pl, o), "[org.gnome.shell.extensions.user-theme:ubuntu]") {
+		t.Error("Shell 51 override lacks the user-theme name although WhiteSur's Shell theme is on")
 	}
 	if got := MergeEnabled([]string{"ubuntu-dock@ubuntu.com", "ding@rastersoft.com"}, []string{UserThemesUUID, "ubuntu-dock@ubuntu.com"}); got !=
 		"['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com', '"+UserThemesUUID+"']" {
@@ -260,6 +267,100 @@ func TestAddonsCatalog(t *testing.T) {
 	for _, a := range Addons(p, "26.04", "50") {
 		if a.Key == "globalMenu" && !a.Available {
 			t.Error("global menu should be available on Shell 50")
+		}
+	}
+}
+
+// GNOME Shell 47 to 51 (Ubuntu 24.10 to 26.10, D-027): the User Themes package, the add-on rows,
+// the Logo Menu pin that matches and the login-screen policy.
+func TestShellsFrom47To51(t *testing.T) {
+	p, _ := LoadPins()
+	o := DefaultOptions()
+	cases := []struct {
+		rel, shell, userThemes string
+		logo                   string // the Logo Menu pin that must be picked ("" = none)
+		wsNative               bool
+		loginOK                bool
+	}{
+		{"24.10", "47", "gnome-shell-extension-user-theme", "ext-logo-menu", true, true},
+		{"25.04", "48", "gnome-shell-extension-user-theme", "ext-logo-menu", true, true},
+		{"25.10", "49", "gnome-shell-extension-user-theme", "ext-logo-menu", true, true},
+		{"26.04", "50", "gnome-shell-extension-user-theme", "ext-logo-menu", true, true},
+		{"26.10", "51", "gnome-shell-extension-user-theme", "ext-logo-menu-51", true, false},
+	}
+	for _, c := range cases {
+		pl := Resolve(p, c.rel, c.shell, o)
+		if pl.UserThemesPkg != c.userThemes {
+			t.Errorf("%s: user themes package %q", c.rel, pl.UserThemesPkg)
+		}
+		if pl.ShellTheme != c.wsNative {
+			t.Errorf("%s: WhiteSur shell theme = %v, want %v", c.rel, pl.ShellTheme, c.wsNative)
+		}
+		var logo string
+		for _, e := range pl.Extensions {
+			if e.UUID == "logomenu@aryan_k" {
+				logo = e.ID
+			}
+		}
+		if logo != c.logo {
+			t.Errorf("%s: Logo Menu pin %q, want %q", c.rel, logo, c.logo)
+		}
+		// The wizard row for the login screen is unavailable exactly where Resolve refuses it.
+		var row *Addon
+		rows := Addons(p, c.rel, c.shell)
+		for i := range rows {
+			if rows[i].Key == "loginScreen" {
+				row = &rows[i]
+			}
+		}
+		if row == nil || row.Available != (c.wsNative && c.loginOK) {
+			t.Errorf("%s: login-screen row %+v", c.rel, row)
+		}
+		lo := o
+		lo.LoginScreen = true
+		lf := Resolve(p, c.rel, c.shell, lo).Findings
+		hasLoginErr := false
+		for _, f := range lf {
+			if f.ID == "THM-LOGIN" && f.Severity == "error" {
+				hasLoginErr = true
+			}
+		}
+		if hasLoginErr == (c.wsNative && c.loginOK) {
+			t.Errorf("%s: login screen requested: THM-LOGIN error = %v", c.rel, hasLoginErr)
+		}
+	}
+	// 24.04 keeps its own package.
+	if Resolve(p, "24.04", "46", o).UserThemesPkg != "gnome-shell-extensions" {
+		t.Error("24.04 must keep gnome-shell-extensions")
+	}
+	// Shell 51 builds are flagged: WhiteSur's 48 style is unchecked there.
+	found := false
+	for _, f := range Resolve(p, "26.10", "51", o).Findings {
+		if f.ID == "THM-SHELL-UNCHECKED" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("no THM-SHELL-UNCHECKED finding on Shell 51")
+	}
+}
+
+// Rounded Window Corners, Search Light and Dash2Dock Lite have no pinned release for Shell 51:
+// they must be unavailable with a reason, never silently dropped.
+func TestShell51LeavesOutUnpinnedAddons(t *testing.T) {
+	p, _ := LoadPins()
+	left := map[string]bool{}
+	for _, r := range Addons(p, "26.10", "51") {
+		if !r.Available {
+			if r.Reason == "" {
+				t.Errorf("%s is unavailable without a reason", r.Key)
+			}
+			left[r.Key] = true
+		}
+	}
+	for _, want := range []string{"roundedCorners", "searchLauncher", "dockMagnify"} {
+		if !left[want] {
+			t.Errorf("%s should be unavailable on Shell 51; unavailable: %v", want, left)
 		}
 	}
 }

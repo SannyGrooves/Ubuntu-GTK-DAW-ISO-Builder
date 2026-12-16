@@ -24,7 +24,7 @@ func Files(osID string, pl Plan, o Options) overlay.Set {
     <options>zoom</options>
     <shade_type>solid</shade_type>
   </wallpaper>
-</wallpapers>`, osID, WallpaperPath(osID, "light"), WallpaperPath(osID, "dark"))})
+</wallpapers>`, osID, o.WallpaperPath(osID, "light"), o.WallpaperPath(osID, "dark"))})
 	}
 	if pl.GrubTheme {
 		// Ubuntu hides the menu by default; a theme is only seen if the menu shows.

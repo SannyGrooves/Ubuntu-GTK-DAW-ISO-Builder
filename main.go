@@ -34,6 +34,7 @@ func main() {
 		},
 		OnStartup: app.startup,
 		Bind:      []interface{}{app},
+		Linux:     platformOptions(),
 	})
 	if err != nil {
 		log.Fatal(err)
