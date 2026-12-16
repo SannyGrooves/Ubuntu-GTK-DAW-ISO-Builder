@@ -284,6 +284,23 @@ Every build, `new` analysis and `check --simulate` now starts `engine/run-sandbo
 
 All of these are recorded in `docs/phases/v2-u1-safe-runs.md`. WSL2 behaviour (V1, V2) is **not run** until U8.
 
+### D-025 Per-stage checkpoint hash (v2 U2, 2026-12-16)
+Closes P1 (O1). The single hash over every engine file is replaced by one hash per stage (`internal/build/stagehash.go`).
+
+**What a stage's hash covers:**
+- the previous stage's hash, the stage ID and its arguments;
+- its own script, `lib.sh` and `lib/jget.py`;
+- the helpers it declares in `Uses` (`lib/*.py`, `lib/*.sh`);
+- the inputs it declares in `Reads`: `build.json` keys (a key covers everything under it), `*` for the whole input, `@overlay` (every overlay file), `@overlay:<prefix>` (overlay files under one path), `@bundles` (the offline bundles). `work`, `source.iso` and `os.id` are read by every stage.
+
+**Declarations cannot drift.** `TestStageDeclarations` reads every script and fails when it calls a `lib/` helper, `jget`s a key, reads `$INPUT` whole, or reads the overlay or bundles without a matching declaration. `TestDeclarationCheckCatchesPlantedDependency` proves the check fails on a planted dependency. Both run in the normal `go test ./...` CI step.
+
+**Deviation from the plan (rule 14): a stage that writes the system image restarts from extract.** The plan says a change to `audio.*` restarts at `audio`. A real test showed this is wrong: after `audio.rtirq` was turned off, the resumed build skipped the earlier stages and reran `audio`, but `rtirq-init` was still installed in the image, because the root from the earlier run was kept and a stage only adds packages. So the stages that change the root (`theme`, `audio`, `legacy`, `wine`, `yabridge-ilok`, `apps`, flag `WritesRoot`) restart from a fresh `extract` when their inputs changed after an earlier finish. A stage that never finished (a crash or cancel) still resumes in place, as before. Stages after `chroot-down` (manifest, live layer, boot, squash, iso, verify) and their helpers still restart where they changed.
+
+**State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
+
+**Checked** on a real 24.04.5.1 work dir; timings are in `docs/phases/v2-u2-stage-hash.md`.
+
 ## Environment notes (this session)
 
 ### D-024 WhiteSur add-ons and automatic updates off (2026-12-14)
