@@ -37,37 +37,50 @@ type Stage struct {
 	Args   []string
 	// Chroot stages need the binds that 20-chroot-up.sh sets up.
 	Chroot bool
+	// Uses lists the engine helpers the script calls besides lib.sh and lib/jget.py, and Reads
+	// the build.json keys it reads besides work, source.iso and os.id (plus "*", "@overlay",
+	// "@bundles"). Both feed the stage's checkpoint hash (D-029); TestStageDeclarations keeps
+	// them in step with the scripts.
+	Uses  []string
+	Reads []string
+	// WritesRoot marks the chroot stages that install into the extracted root. Their changes
+	// pile up, so when one of them must rerun because its inputs changed, the build restarts
+	// from extract with a fresh root instead (D-029). An unfinished stage resumes in place.
+	WritesRoot bool
 }
 
 // Stages returns the stage graph in order (Phase 11). bootTest adds the QEMU boot tests; floor
 // adds a second pair at the legacy hardware floor (memory from the recipe, 2 vCPU, section 9).
 func Stages(bootTest, floor bool) []Stage {
+	boot := func(id string, args ...string) Stage {
+		return Stage{ID: id, Script: "97-boot-test.sh", Args: args, Uses: []string{"lib/boot-check.sh"},
+			Reads: []string{"output_iso", "legacy.floor_ram_mib"}}
+	}
 	s := []Stage{
-		{ID: "verify-source", Script: "05-verify.sh"},
-		{ID: "analyze", Script: "00-analyze.sh"},
-		{ID: "extract", Script: "10-extract.sh"},
-		{ID: "fetch-pinned", Script: "15-fetch.sh"},
-		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true},
-		{ID: "theme", Script: "30-theme.sh", Chroot: true},
-		{ID: "audio", Script: "40-audio.sh", Chroot: true},
-		{ID: "legacy", Script: "45-legacy.sh", Chroot: true},
-		{ID: "wine", Script: "50-wine.sh", Chroot: true},
-		{ID: "yabridge-ilok", Script: "55-yabridge-ilok.sh", Chroot: true},
-		{ID: "apps", Script: "58-apps.sh", Chroot: true},
+		{ID: "verify-source", Script: "05-verify.sh", Reads: []string{"source.sums"}},
+		{ID: "analyze", Script: "00-analyze.sh", Uses: []string{"lib/analyze.py"}},
+		{ID: "extract", Script: "10-extract.sh", Uses: []string{"lib/analyze.py", "lib/merge_layer.py"}, Reads: []string{"legacy.options.lean"}},
+		{ID: "fetch-pinned", Script: "15-fetch.sh", Reads: []string{"pins"}},
+		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite"}},
+		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
+		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Reads: []string{"audio.enabled", "audio.packages"}},
+		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},
+		{ID: "wine", WritesRoot: true, Script: "50-wine.sh", Chroot: true, Reads: []string{"source.suite", "wine"}},
+		{ID: "yabridge-ilok", WritesRoot: true, Script: "55-yabridge-ilok.sh", Chroot: true, Reads: []string{"wine.options.yabridge", "wine.options.ilok", "wine.yabridge_version"}},
+		{ID: "apps", WritesRoot: true, Script: "58-apps.sh", Chroot: true, Uses: []string{"lib/seed.py"},
+			Reads: []string{"apps.ubuntu", "overlay_files", "remove_packages", "remove_snaps", "shell_steps", "units", readOverlay, readBundles}},
 		{ID: "chroot-down", Script: "59-chroot-down.sh"},
-		{ID: "manifest", Script: "60-manifest.sh"},
+		{ID: "manifest", Script: "60-manifest.sh", Uses: []string{"lib/live_layer.py"}, Reads: []string{readAll}},
 		{ID: "live-layer", Script: "65-live-layer.sh"},
-		{ID: "boot", Script: "70-boot.sh"},
-		{ID: "squash", Script: "80-squash.sh"},
-		{ID: "iso", Script: "90-iso.sh"},
-		{ID: "verify", Script: "95-verify.sh"},
+		{ID: "boot", Script: "70-boot.sh", Reads: []string{"kernel_params"}},
+		{ID: "squash", Script: "80-squash.sh", Uses: []string{"lib/install_sources.py"}, Reads: []string{"legacy.options.blockSize", "legacy.options.compression"}},
+		{ID: "iso", Script: "90-iso.sh", Reads: []string{"os.iso_label", "output_iso"}},
+		{ID: "verify", Script: "95-verify.sh", Reads: []string{"os.iso_label", "output_iso"}},
 	}
 	if bootTest {
-		s = append(s, Stage{ID: "boot-bios", Script: "97-boot-test.sh", Args: []string{"bios"}},
-			Stage{ID: "boot-uefi", Script: "97-boot-test.sh", Args: []string{"uefi"}})
+		s = append(s, boot("boot-bios", "bios"), boot("boot-uefi", "uefi"))
 		if floor {
-			s = append(s, Stage{ID: "boot-bios-floor", Script: "97-boot-test.sh", Args: []string{"bios", "floor"}},
-				Stage{ID: "boot-uefi-floor", Script: "97-boot-test.sh", Args: []string{"uefi", "floor"}})
+			s = append(s, boot("boot-bios-floor", "bios", "floor"), boot("boot-uefi-floor", "uefi", "floor"))
 		}
 	}
 	return s
@@ -76,13 +89,17 @@ func Stages(bootTest, floor bool) []Stage {
 // SimulateStages is the stage list for check --simulate (section 11 check 2): a fresh stock
 // root in a separate work directory, apt-get -s, and the binds released again.
 func SimulateStages() []Stage {
-	return []Stage{
-		{ID: "analyze", Script: "00-analyze.sh"},
-		{ID: "extract", Script: "10-extract.sh"},
-		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true},
-		{ID: "simulate", Script: "sim-apt.sh", Chroot: true},
-		{ID: "chroot-down", Script: "59-chroot-down.sh"},
+	all := Stages(false, false)
+	pick := func(id string) Stage {
+		for _, st := range all {
+			if st.ID == id {
+				return st
+			}
+		}
+		panic("no stage " + id)
 	}
+	return []Stage{pick("analyze"), pick("extract"), pick("chroot-up"),
+		{ID: "simulate", Script: "sim-apt.sh", Chroot: true, Reads: []string{readAll}}, pick("chroot-down")}
 }
 
 // Event is one progress line or log line from the engine.
@@ -115,6 +132,31 @@ func (s State) done(stage, hash string) bool {
 		}
 	}
 	return false
+}
+
+// has reports whether stage has any checkpoint, whatever its hash.
+func (s State) has(stage string) bool {
+	for _, c := range s.Checkpoints {
+		if c.Stage == stage {
+			return true
+		}
+	}
+	return false
+}
+
+// drop removes the checkpoints of the given stages.
+func (s *State) drop(stages []Stage) {
+	ids := map[string]bool{}
+	for _, st := range stages {
+		ids[st.ID] = true
+	}
+	kept := s.Checkpoints[:0]
+	for _, c := range s.Checkpoints {
+		if !ids[c.Stage] {
+			kept = append(kept, c)
+		}
+	}
+	s.Checkpoints = kept
 }
 
 func (s *State) set(c Checkpoint) {
@@ -186,7 +228,10 @@ type Runner struct {
 type Prepared struct {
 	EngineDir string // Linux path
 	InputFile string // Linux path of build.json
+	// InputHash seeds the hash chain. With hash inputs from Prepare each stage then hashes only
+	// what it depends on (D-029); without them (tests) every stage hashes InputHash alone.
 	InputHash string
+	hi        *hashInputs
 }
 
 // Prepare writes the engine, build.json, the overlay files and the bundles to a host temp dir
@@ -243,19 +288,18 @@ func (r *Runner) Prepare(ctx context.Context, work string, in Input, ov overlay.
 			return Prepared{}, err
 		}
 	}
-	h := sha256.New()
-	h.Write(b)
-	for _, f := range ov {
-		h.Write([]byte(f.Path + "\x00" + f.Content))
+	hi := &hashInputs{raw: b}
+	if err := json.Unmarshal(b, &hi.input); err != nil {
+		return Prepared{}, err
 	}
-	_ = fs.WalkDir(engine.Files, ".", func(p string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			c, _ := engine.Files.ReadFile(p)
-			h.Write([]byte(p))
-			h.Write(c)
-		}
-		return nil
-	})
+	ovm := map[string]string{}
+	for _, f := range ov {
+		ovm[f.Layer+"/"+f.Path] = f.Content
+	}
+	hi.overlay, hi.ovFiles = digestOverlay(ovm), ovm
+	if hi.bundles, err = digestDir(filepath.Join(inDir, "bundles")); err != nil && bundleDir != "" {
+		return Prepared{}, err
+	}
 	for _, sub := range []string{"engine", "input"} {
 		dst := path.Join(work, sub)
 		if err := host.Check(ctx, r.Host, "rm", "-rf", dst); err != nil {
@@ -265,7 +309,7 @@ func (r *Runner) Prepare(ctx context.Context, work string, in Input, ov overlay.
 			return Prepared{}, err
 		}
 	}
-	return Prepared{EngineDir: path.Join(work, "engine"), InputFile: path.Join(work, "input", "build.json"), InputHash: hex.EncodeToString(h.Sum(nil))}, nil
+	return Prepared{EngineDir: path.Join(work, "engine"), InputFile: path.Join(work, "input", "build.json"), InputHash: "v2", hi: hi}, nil
 }
 
 func copyDir(src, dst string) error {
@@ -363,6 +407,27 @@ func (r *Runner) runScript(ctx context.Context, p Prepared, st Stage) (string, [
 	return "", tail, nil
 }
 
+// restartIndex is the first stage a resume must run. Normally that is the first stage whose
+// checkpoint does not match. If that stage writes into the root and finished earlier with other
+// inputs, the root holds the old choices (installed packages, files), so the resume restarts at
+// extract, which makes a fresh root (D-029).
+func restartIndex(stages []Stage, hashes []string, state State) int {
+	for i, st := range stages {
+		if state.done(st.ID, hashes[i]) {
+			continue
+		}
+		if st.WritesRoot && state.has(st.ID) {
+			for j, e := range stages {
+				if e.ID == "extract" {
+					return j
+				}
+			}
+		}
+		return i
+	}
+	return len(stages)
+}
+
 // Run runs the graph. On failure or cancel it runs chroot-down with a fresh context before
 // returning, so no cleanup can follow while binds are mounted.
 func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
@@ -388,13 +453,30 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 	hash := p.InputHash
 	chrootUp := false
 	var runErr error
+	hashes := make([]string, len(stages))
 	for i, st := range stages {
-		h := sha256.Sum256([]byte(hash + "\x00" + st.ID + "\x00" + strings.Join(st.Args, " ")))
-		hash = hex.EncodeToString(h[:])
+		if p.hi != nil {
+			nh, err := stageHash(hash, st, p.hi)
+			if err != nil {
+				return err
+			}
+			hash = nh
+		} else {
+			h := sha256.Sum256([]byte(hash + "\x00" + st.ID + "\x00" + strings.Join(st.Args, " ")))
+			hash = hex.EncodeToString(h[:])
+		}
+		hashes[i] = hash
+	}
+	restartAt := len(stages)
+	if r.Resume {
+		restartAt = restartIndex(stages, hashes, state)
+	}
+	for i, st := range stages {
+		hash = hashes[i]
 		// A chroot stage that will run needs the binds even if chroot-up itself is done.
 		needUp := st.Chroot && st.ID != "chroot-up" && !chrootUp
 		mustDown := st.ID == "chroot-down" && chrootUp
-		if r.Resume && state.done(st.ID, hash) && !mustDown {
+		if r.Resume && i < restartAt && state.done(st.ID, hash) && !mustDown {
 			r.emit(Event{Stage: st.ID, Status: "skipped", Message: "finished earlier with the same inputs", Step: i + 1, Total: len(stages)})
 			continue
 		}
@@ -410,6 +492,13 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 			break
 		}
 		r.emit(Event{Stage: st.ID, Status: "running", Message: fmt.Sprintf("stage %d of %d", i+1, len(stages)), Step: i + 1, Total: len(stages)})
+		// Later checkpoints describe a root this run will replace.
+		state.drop(stages[i:])
+		if r.StateFile != "" {
+			if err := saveState(r.StateFile, state); err != nil {
+				return err
+			}
+		}
 		msg, tail, err := r.runScript(ctx, p, st)
 		if err != nil {
 			if ctx.Err() != nil {

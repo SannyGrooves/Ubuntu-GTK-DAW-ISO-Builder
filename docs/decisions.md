@@ -347,6 +347,23 @@ Owner's request: "Background select" and "Change Icon pack" in the theme options
 
 Kept as written apart from the superseded marks. H6, D-001, D-003, D-004, E-001 and E-002 still apply.
 
+### D-029 Per-stage checkpoint hash (v2 U2, 2026-12-16)
+Closes P1 (O1). The single hash over every engine file is replaced by one hash per stage (`internal/build/stagehash.go`).
+
+**What a stage's hash covers:**
+- the previous stage's hash, the stage ID and its arguments;
+- its own script, `lib.sh` and `lib/jget.py`;
+- the engine files it declares in `Uses`: helpers (`lib/*.py`, `lib/*.sh`) and vendored files it names (`vendor/*.jpg`; vendored zips are covered by their sha256 pin in `pins`);
+- the inputs it declares in `Reads`: `build.json` keys (a key covers everything under it), `*` for the whole input, `@overlay` (every overlay file), `@overlay:<prefix>` (overlay files under one path), `@bundles` (the offline bundles). `work`, `source.iso` and `os.id` are read by every stage.
+
+**Declarations cannot drift.** `TestStageDeclarations` reads every script and fails when it calls a `lib/` helper, `jget`s a key, reads `$INPUT` whole (or hands it to a helper without declaring the keys that helper reads, `helperInput`), names a vendored file, or reads the overlay or bundles without a matching declaration. `TestDeclarationCheckCatchesPlantedDependency` proves the check fails on a planted dependency. Both run in the normal `go test ./...` CI step.
+
+**Deviation from the plan (rule 14): a stage that writes the system image restarts from extract.** The plan says a change to `audio.*` restarts at `audio`. A real test showed this is wrong: after `audio.rtirq` was turned off, the resumed build skipped the earlier stages and reran `audio`, but `rtirq-init` was still installed in the image, because the root from the earlier run was kept and a stage only adds packages. So the stages that change the root (`theme`, `audio`, `legacy`, `wine`, `yabridge-ilok`, `apps`, flag `WritesRoot`) restart from a fresh `extract` when their inputs changed after an earlier finish. A stage that never finished (a crash or cancel) still resumes in place, as before. Stages after `chroot-down` (manifest, live layer, boot, squash, iso, verify) and their helpers still restart where they changed.
+
+**State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
+
+**Checked** on a real 24.04.5.1 work dir: a boot-script change, a `lib.sh` change and audio changes, plus a full build with four boots (112 passed, 0 failed, 13 not run). Timings are in `docs/phases/v2-u2-stage-hash.md`.
+
 ## Hypotheses from section 2
 
 ### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)

@@ -1,0 +1,34 @@
+17:03:30 [passed ] sandbox        project locked, build namespace 505
+17:03:30 [skipped] verify-source  finished earlier with the same inputs
+17:03:30 [skipped] analyze        finished earlier with the same inputs
+17:03:30 [skipped] extract        finished earlier with the same inputs
+17:03:30 [skipped] fetch-pinned   finished earlier with the same inputs
+17:03:30 [skipped] chroot-up      finished earlier with the same inputs
+17:03:30 [skipped] theme          finished earlier with the same inputs
+17:05:06 [passed ] chroot-up      binds up
+17:05:06 [running] audio          stage 7 of 18
+17:05:09 [passed ] audio          audio packages installed
+17:05:09 [running] legacy         stage 8 of 18
+17:05:10 [passed ] legacy         legacy profile packages installed
+17:05:10 [running] wine           stage 9 of 18
+17:05:10 [passed ] wine           Wine off
+17:05:10 [running] yabridge-ilok  stage 10 of 18
+17:05:10 [passed ] yabridge-ilok  done
+17:05:10 [running] apps           stage 11 of 18
+17:05:14 [passed ] apps           apps, overlay files and 1 shell steps done
+17:05:14 [running] chroot-down    stage 12 of 18
+17:05:14 [passed ] chroot-down    binds released
+17:05:14 [running] manifest       stage 13 of 18
+17:05:16 [passed ] live-layer     dpkg status: 1757 root + 158 live-only stanzas
+17:06:04 [passed ] manifest       root 6845837312 bytes, live 1860620288 bytes
+17:06:04 [running] live-layer     stage 14 of 18
+17:06:06 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+17:06:06 [running] boot           stage 15 of 18
+17:06:06 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+17:06:06 [running] squash         stage 16 of 18
+17:11:16 [passed ] squash         layers written; one source, list form kept, size 6845837312
+17:11:16 [running] iso            stage 17 of 18
+17:12:52 [passed ] iso            6222297088 bytes, sha256 2c0767e7eb50305b652a305b53d8c111f996cd2fdbb958f5456ed1330d8b37fa
+17:12:52 [running] verify         stage 18 of 18
+17:13:05 [passed ] verify         12 structure checks passed
+Verification: 12 passed, 0 failed, 5 not run.
