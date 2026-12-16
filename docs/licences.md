@@ -33,7 +33,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 
 | Component | Licence | How it gets in | Obligation |
 |---|---|---|---|
-| Ubuntu Desktop 24.04 / 26.04 (S38, S41) | Each package's own licence (mostly GPL family); Ubuntu trademarks under the IP policy | The stock ISO we remaster | Keep every `/usr/share/doc/*/copyright` file (never strip). Show the Ubuntu IP-policy notice before a build meant for redistribution (rule 10, U13 open). The rebuilt ISO is no longer Canonical-signed (SC10). |
+| Ubuntu Desktop 24.04 to 26.10 (S38, S41) | Each package's own licence (mostly GPL family); Ubuntu trademarks under the IP policy | The stock ISO we remaster | Keep every `/usr/share/doc/*/copyright` file (never strip). Show the Ubuntu IP-policy notice before a build meant for redistribution (rule 10, U13 open). The rebuilt ISO is no longer Canonical-signed (SC10). |
 | WhiteSur GTK theme (S16) | MIT | Built in the chroot from git at a pinned commit | Ship `COPYING` in `/usr/share/doc/whitesur-gtk-theme/` (done in the spike). |
 | WhiteSur icon theme (S43) | **GPL-3.0** | Installed from git at a pinned commit | Ship `COPYING`; GPL-3.0 needs the corresponding source available to recipients: the pinned public commit plus a written offer in the image manifest, or ship the source tree in `/usr/share/doc`. Decide in Phase 4. |
 | WhiteSur cursors (S44) | **GPL-3.0** | Installed from git at a pinned commit | As for the icon theme. |
@@ -43,9 +43,12 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | WineHQ Wine packages (S52) | LGPL-2.1-or-later | WineHQ apt repository, version held (SC5) | The packages carry their copyright files. |
 | Ubuntu `wine` (fallback) | LGPL-2.1-or-later | Ubuntu archive | As above. |
 | yabridge 5.1.1 (S54) | GPL-3.0 | Release tarball, sha256 `d11f0307…` (U11) | Ship the licence; source at the pinned tag. 24.04 only (SC6). |
+| Wine 9.4, for iLok only | LGPL-2.1-or-later | Built from the `wine-9.4` tag of gitlab.winehq.org/wine/wine, commit `1719aef8…` | Ship the licence; the image's `/usr/share/doc/<os>-wine-9.4/README` names the source commit. 24.04 to 25.04 only. |
 | iLok License Manager (S55) | Proprietary (PACE) | Not bundled; fetched or supplied at first login with consent (section 10) | Do not redistribute the installer unless its licence allows it. **Open** (Phase 6). |
 | Penguins' Eggs (S31) | MIT or GPL-2.0, recipient's choice (`LICENSE`, read 2026-12-13) | Opt-in, pinned release (SC8) | Ship the licence. No longer a blocker. |
-| Wallpaper and Activities icon | Must be a licensed asset free of other vendors' marks (rule 10) | Not chosen yet | Record the asset's licence here before Phase 4 ships it. |
+| Wallpaper and the two Ubuntu-DAW backgrounds | Original artwork of this project | `engine/vendor` | "Ubuntu" in a background name: read Ubuntu's IP policy before redistributing (U13). |
+| Activities icon | Part of the WhiteSur theme (`simple` or `gnome` only) | WhiteSur pin | As WhiteSur. |
+| Default icon pack, zagnut531/macOS-27-Icons | **None stated**; the artwork is another vendor's | Pinned commit or the user's own folder; not stored here | Do not publish or sell an image that holds it (D-028). Pick WhiteSur or Yaru for an image to share. |
 | Vanilla OS base image | GPL-3.0 | **Retired** | — |
 
 ## Reference only (no code copied)

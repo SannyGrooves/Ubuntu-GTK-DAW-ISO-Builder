@@ -15,7 +15,15 @@ var (
 	reInput   = regexp.MustCompile(`\$\{?INPUT\}?[^_]`)
 	reOverlay = regexp.MustCompile(`INPUT_DIR\}?/overlay`)
 	reBundles = regexp.MustCompile(`INPUT_DIR\}?/bundles`)
+	reVendor  = regexp.MustCompile(`vendor/[A-Za-z0-9_.-]+\.[a-z]+`)
 )
+
+// helperInput lists the keys a helper reads when a script hands it the whole input
+// ("${INPUT}"). Such a line needs those keys declared instead of "*".
+// TestHelperInputKeys checks each key against the helper's source.
+var helperInput = map[string][]string{
+	"lib/iconpack.py": {"theme.icon_map"},
+}
 
 // undeclared lists what a script uses or reads that st does not declare.
 func undeclared(st Stage, script string) []string {
@@ -51,8 +59,30 @@ func undeclared(st Stage, script string) []string {
 			miss = append(miss, "reads "+m[1])
 		}
 	}
-	if reInput.MatchString(script) && !has(readAll) {
-		miss = append(miss, "reads the whole input")
+	for _, l := range strings.Split(script, "\n") {
+		if !reInput.MatchString(l) {
+			continue
+		}
+		var keys []string
+		for _, h := range reHelper.FindAllString(l, -1) {
+			keys = append(keys, helperInput[h]...)
+		}
+		if keys == nil {
+			if !has(readAll) {
+				miss = append(miss, "reads the whole input")
+			}
+			continue
+		}
+		for _, k := range keys {
+			if !covered(k) {
+				miss = append(miss, "reads "+k)
+			}
+		}
+	}
+	for _, v := range reVendor.FindAllString(script, -1) {
+		if !uses[v] {
+			miss = append(miss, "uses "+v)
+		}
 	}
 	if reOverlay.MatchString(script) && !has(readOverlay) {
 		miss = append(miss, "reads "+readOverlay)
@@ -88,14 +118,33 @@ func TestStageDeclarations(t *testing.T) {
 	}
 }
 
+func TestHelperInputKeys(t *testing.T) {
+	for h, keys := range helperInput {
+		b, err := engine.Files.ReadFile(h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range keys {
+			var idx []string
+			for _, part := range strings.Split(k, ".") {
+				idx = append(idx, `["`+part+`"]`)
+			}
+			if !strings.Contains(string(b), strings.Join(idx, "")) {
+				t.Errorf("%s does not read %s as declared in helperInput", h, k)
+			}
+		}
+	}
+}
+
 func TestDeclarationCheckCatchesPlantedDependency(t *testing.T) {
 	st := Stage{ID: "x", Script: "x.sh", Reads: []string{"audio.enabled"}}
 	script := `python3 -I "${ENGINE_DIR}/lib/seed.py" "${ROOT}"
 v=$(jget audio.quantum)
 w=$(jget audio.enabled)
-cp -r "${INPUT_DIR}/overlay" /x`
+cp -r "${INPUT_DIR}/overlay" /x
+cp "${ENGINE_DIR}/vendor/wall.jpg" /x`
 	got := strings.Join(undeclared(st, script), "; ")
-	for _, want := range []string{"uses lib/seed.py", "reads audio.quantum", "reads @overlay"} {
+	for _, want := range []string{"uses lib/seed.py", "reads audio.quantum", "reads @overlay", "uses vendor/wall.jpg"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("planted %q not caught: %s", want, got)
 		}

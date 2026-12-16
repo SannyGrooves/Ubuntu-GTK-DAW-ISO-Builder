@@ -1,23 +1,350 @@
-# ISO Builder (working name)
+# <img src="marketing/assets/isobuilder.svg" width="36" height="36" alt=""> Ubuntu-GTK-DAW-ISO-Builder
+<img width="3832" height="740" alt="ubuntu-daw-gtk-edition - kopie" src="https://github.com/user-attachments/assets/2e482fd7-31ed-424a-827f-9d441f2296e0" />
 
-A desktop wizard and a headless CLI that remaster a **stock Ubuntu Desktop ISO** (24.04 LTS tier 1, 26.04 LTS
-tier 2) into a verified, bootable ISO with the WhiteSur theme stack, a low-latency audio profile, legacy-hardware
-support and optional Windows `.exe` support through Wine. Hosts: **Windows 11 x64** (build work in WSL2) and
-**Linux x64**.
+**Build your own Ubuntu studio ISO from the stock image.** A desktop wizard and a command line that remaster a stock
+Ubuntu Desktop ISO into a verified, bootable ISO with the WhiteSur look, a low-latency audio setup, support for older
+hardware and, if you want it, Windows `.exe` support through Wine.
 
-The full specification is [`optimized-prompt.md`](optimized-prompt.md). The task that produced this tree is in
+**Hosts:** Windows 11 x64 (the build runs inside WSL2) and Linux x64.
+
+[Install](#installation-guide) · [Use](#usage-guide) · [Status and limits](#status-and-limits) ·
+[Develop](#for-developers)
+
+<p align="center">
+  <img src="marketing/screenshots/desktop-workspace.jpg" width="900" alt="Illustration of the default desktop: top bar, dock, a file manager with a space-bar audio preview and a multitrack audio window">
+  <br>
+  <sub>Illustration of the default desktop, with placeholder apps and files. It is not a screenshot of a booted image.</sub>
+</p>
+
+## What goes into your ISO
+
+- **WhiteSur look:** GTK, Shell and icon themes, translucent top bar and dock, and add-ons you switch on one by one.
+- **Low-latency audio:** PipeWire quantum and sample rate, `threadirqs`, performance governor, rtirq.
+- **Older hardware:** zram and adaptive effects.
+- **Windows plug-ins and apps (optional):** Wine from WineHQ, in the version you pick; yabridge on 24.04.
+- **Your apps:** packages from the Ubuntu archive and projects from GitHub, pinned to a commit.
+- **Checked, then booted:** the source ISO is checked against Ubuntu's signed checksums, and the finished ISO is
+  checked and boot-tested in QEMU under BIOS and UEFI.
+
+<table>
+  <tr>
+    <td width="50%"><img src="marketing/screenshots/desktop-search.jpg" alt="Illustration of the Ctrl+Space search launcher"></td>
+    <td width="50%"><img src="marketing/screenshots/desktop-menu.jpg" alt="Illustration of the top-bar system menu"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Search launcher (illustration)</sub></td>
+    <td align="center"><sub>System menu (illustration)</sub></td>
+  </tr>
+</table>
+
+## Installation guide
+
+There is no published release yet, so you build the app from this repository. That takes a few minutes and needs a
+network connection.
+
+| You have | Use | Where the window runs |
+|---|---|---|
+| Windows 11 with WSL2 | [A. Linux app inside WSL2](#a-linux-app-inside-wsl2) | Windows desktop, through WSLg |
+| Windows 11 with WSL2 | [B. Windows app](#b-windows-app) | Windows |
+| Ubuntu on the machine itself | [C. Linux](#c-linux) | Linux |
+
+**For every option:** 60 GiB free on the Linux disk, 8 GiB of memory and 4 processors (the margins the pre-flight
+check asks for).
+
+### Set up WSL2 (Windows, options A and B)
+
+In PowerShell as Administrator, then restart if asked:
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+`Ubuntu-26.04` works too. Recommended settings in `%UserProfile%\.wslconfig`:
+
+```ini
+[wsl2]
+memory=8GB
+processors=4
+nestedVirtualization=true
+```
+
+Then run `wsl --shutdown` once. Without nested virtualization the boot tests run in software and are very slow.
+
+### A. Linux app inside WSL2
+
+No sudo password is needed for builds, Windows paths are accepted, and the finished ISO lands in
+`C:\Users\<you>\isobuilder-output`.
+
+Open your Ubuntu distro and run:
+
+```bash
+sudo apt update && sudo apt install -y git
+cd ~
+git clone https://github.com/SannyGrooves/Ubuntu-GTK-DAW-ISO-Builder.git
+cd Ubuntu-GTK-DAW-ISO-Builder
+sudo scripts/wsl/setup.sh
+GOTOOLCHAIN=auto scripts/wsl/install.sh
+~/.local/bin/isobuilder-cli preflight
+~/.local/bin/isobuilder
+```
+
+Keep the clone in your Linux home, not under `/mnt/c`. The app also appears in the Windows Start menu as
+**ISO Builder** (after a `wsl --shutdown` if it is not there yet). More detail and troubleshooting:
+[`docs/linux-wsl2-app.md`](docs/linux-wsl2-app.md).
+
+### B. Windows app
+
+1. Install the build tools inside Ubuntu:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y xorriso squashfs-tools python3 python3-yaml gpgv curl git sassc \
+     libglib2.0-dev-bin libxml2-utils util-linux qemu-system-x86 ovmf
+   ```
+
+2. Install [Go](https://go.dev/dl/) 1.27.5 or newer and [Git](https://git-scm.com/download/win) on Windows.
+
+3. In PowerShell, outside OneDrive-synced folders:
+
+   ```powershell
+   git clone https://github.com/SannyGrooves/Ubuntu-GTK-DAW-ISO-Builder.git
+   cd Ubuntu-GTK-DAW-ISO-Builder
+   go build -trimpath -tags "desktop,production" -ldflags "-H windowsgui" -o isobuilder.exe .
+   go build -trimpath -o isobuilder-cli.exe ./cmd/isobuilder-cli
+   .\isobuilder.exe
+   ```
+
+The window needs the Microsoft Edge WebView2 Runtime, which ships with Windows 11.
+
+### C. Linux
+
+On Ubuntu 24.04 or 26.04:
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/SannyGrooves/Ubuntu-GTK-DAW-ISO-Builder.git
+cd Ubuntu-GTK-DAW-ISO-Builder
+sudo scripts/wsl/setup.sh
+GOTOOLCHAIN=auto scripts/wsl/install.sh
+```
+
+The desktop app cannot ask for a sudo password. Unless your user has password-less sudo, run builds with
+`~/.local/bin/isobuilder-cli` from a terminal.
+
+### Update or uninstall (Linux and WSL2)
+
+In the cloned folder:
+
+```bash
+git pull && GOTOOLCHAIN=auto scripts/wsl/install.sh   # then close and reopen the app
+scripts/wsl/install.sh --uninstall
+```
+
+## Usage guide
+
+### Before you start
+
+Download a stock Ubuntu **Desktop** ISO together with its `SHA256SUMS` and `SHA256SUMS.gpg` from
+[releases.ubuntu.com](https://releases.ubuntu.com/) into one folder.
+
+| Source ISO | State |
+|---|---|
+| 24.04 LTS | Tier 1, tested |
+| 26.04 LTS | Tier 2, tested |
+| 24.10, 25.04, 25.10, 26.10 | Experimental: nobody has booted a build from them yet |
+
+Open the app and click **Check build environment**. Anything missing is listed with the command that installs it.
+
+The pictures below show the real wizard filled with sample data.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/00-start-dark.png">
+  <img src="marketing/screenshots/00-start-light.png" width="720" alt="The start page of the wizard">
+</picture>
+
+### 1. Project and source ISO
+
+Pick the ISO, a project folder, and the name and id of your system. The ISO is checked against the signed checksums
+before anything else.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/01-project-and-iso-dark.png">
+  <img src="marketing/screenshots/01-project-and-iso-light.png" width="720" alt="Step 1: project and source ISO">
+</picture>
+
+### 2. Sources
+
+The three official Ubuntu archive lines are shown and locked.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/02-sources-dark.png">
+  <img src="marketing/screenshots/02-sources-light.png" width="720" alt="Step 2: package sources">
+</picture>
+
+### 3. Official Ubuntu apps
+
+Search the Ubuntu archive and add apps to the **Selected apps** box. Do not add Ubuntu's own `wine` when the Wine
+option is on; the Review page reports the conflict and offers to remove it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/03-ubuntu-apps-dark.png">
+  <img src="marketing/screenshots/03-ubuntu-apps-light.png" width="720" alt="Step 3: official Ubuntu apps">
+</picture>
+
+### 4. GitHub apps
+
+Search GitHub. Each pick is pinned to a commit and placed as a zip on every new user's desktop.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/04-github-apps-dark.png">
+  <img src="marketing/screenshots/04-github-apps-light.png" width="720" alt="Step 4: GitHub apps">
+</picture>
+
+### 5. Included and options
+
+The theme and older-hardware support are always on. Audio, Wine and "Disable automatic Ubuntu updates" are on by
+default; with updates off, run `sudo apt update && sudo apt upgrade` yourself for security fixes. The rest is opt-in:
+
+- **iLok License Manager** (experimental, not known to work) is offered on Ubuntu 24.04 to 25.04 only. It also
+  installs Wine 9.4, compiled from its official source during the build, which takes much longer and makes the ISO
+  larger.
+- **yabridge** is offered on 24.04 only.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/05-included-and-options-dark.png">
+  <img src="marketing/screenshots/05-included-and-options-light.png" width="720" alt="Step 5: included components and options">
+</picture>
+
+### 6. Customize
+
+Theme colour, accent, opacity and dock; PipeWire settings; older-hardware settings; removals. **Background select**
+sets the desktop picture (the builder's wallpaper, two Ubuntu-DAW backgrounds, your own JPG or PNG, or Ubuntu's own).
+**Change icon pack** offers the macOS 27 icons (the default), WhiteSur or Yaru; the default icons are another vendor's
+artwork with no licence, so do not publish or sell an ISO that holds them. Under **Wine**, pick the
+branch and then the version from a list of what WineHQ publishes for your ISO's release.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/06-customize-dark.png">
+  <img src="marketing/screenshots/06-customize-light.png" width="720" alt="Step 6: customize theme and audio">
+</picture>
+
+### 7. Theme addon
+
+One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. An add-on your ISO cannot take is greyed
+out with the reason.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/07-theme-addon-dark.png">
+  <img src="marketing/screenshots/07-theme-addon-light.png" width="720" alt="Step 7: theme add-ons">
+</picture>
+
+### 8. Review
+
+The compatibility check. Errors block the next step; most have an **Apply fix** button. **Simulate with apt** tries
+the installation in a copy of the stock image.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/08-review-dark.png">
+  <img src="marketing/screenshots/08-review-light.png" width="720" alt="Step 8: review">
+</picture>
+
+### 9. Confirm recipe
+
+Read the recipe and every generated file, tick **I have checked this recipe**, and write it. After any later change
+you confirm it again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/09-confirm-recipe-dark.png">
+  <img src="marketing/screenshots/09-confirm-recipe-light.png" width="720" alt="Step 9: confirm the recipe">
+</picture>
+
+### 10. Build
+
+Press **Build**. You see each stage, the log and a progress bar, and you can **Cancel**. Building again resumes:
+finished stages are skipped.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/10-build-dark.png">
+  <img src="marketing/screenshots/10-build-light.png" width="720" alt="Step 10: build stages and log">
+</picture>
+
+### 11. Result
+
+The path of your ISO, its SHA-256 and every check as passed, failed or not run, with the reason.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/11-result-dark.png">
+  <img src="marketing/screenshots/11-result-light.png" width="720" alt="Step 11: result and checks">
+</picture>
+
+### Command line
+
+The same engine without a window. A project made in the app works here and the other way round.
+
+```bash
+isobuilder-cli preflight
+isobuilder-cli new --project ~/isobuilder-projects/studio --iso ~/Downloads/ubuntu-24.04.5-desktop-amd64.iso \
+  --name "Studio Desk" --id studio-desk
+isobuilder-cli generate --project ~/isobuilder-projects/studio --show-files   # read the recipe
+isobuilder-cli generate --project ~/isobuilder-projects/studio --confirm      # write it
+isobuilder-cli check    --project ~/isobuilder-projects/studio
+isobuilder-cli build    --project ~/isobuilder-projects/studio
+```
+
+By default `build` boots the new ISO four times (BIOS, UEFI, and both again at the low-memory floor).
+`--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Other commands: `dry-run`,
+`verify`, `diag`. On Windows, `Build-Iso.ps1` runs the same steps:
+
+```powershell
+.\Build-Iso.ps1 -Project C:\Projects\studio -New -Iso D:\isos\ubuntu-24.04.5-desktop-amd64.iso -Name "Studio Desk" -Id studio-desk
+```
+
+```powershell
+.\Build-Iso.ps1 -Project C:\Projects\studio -Confirm
+```
+
+If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first.
+
+### Troubleshooting
+
+- **A build stopped:** the message names the stage, the error code and what to do. Fix it and build again. All codes:
+  [`docs/errors.md`](docs/errors.md), [`docs/exit-codes.md`](docs/exit-codes.md).
+- **The WSL distro will not start:** `wsl --shutdown`, open it again; then `wsl --update` and restart Windows.
+- **No window, or "root is not available" (WSL2):** see [`docs/linux-wsl2-app.md`](docs/linux-wsl2-app.md).
+- **Leftover mounts:** the next build unmounts them; if that fails, `wsl --shutdown` (Windows) or reboot (Linux).
+- **GitHub search rate limit:** wait until the time shown, or save a personal access token (kept in the system
+  keyring only).
+- **Need help:** **Copy diagnostics bundle** in the wizard (or `isobuilder-cli diag`) writes a zip with secrets,
+  e-mail addresses and user names masked.
+
+Full user guide: [`docs/user-guide.md`](docs/user-guide.md).
+
+### Sharing your ISO
+
+Read the redistribution notice in the recipe first: Ubuntu's trademark policy applies to remixes, and some components
+(WhiteSur, Blur my Shell) carry their own licences, listed in [`docs/licences.md`](docs/licences.md) and inside the
+image.
+
+## Status and limits
+
+- Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted under BIOS and UEFI. Results, including
+  every check that did not run, are in [`docs/test-report.md`](docs/test-report.md).
+- The Wine 9.4 build for iLok has **not been run yet**, and whether iLok License Manager works under it is unknown.
+- The programs are not code-signed.
+- Open items per phase are in [`docs/phases/`](docs/phases/); decisions you can change are in
+  [`docs/decisions.md`](docs/decisions.md).
+
+## For developers
+
+The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that produced this tree is in
 [`docs/rebuild-task.md`](docs/rebuild-task.md).
 
-## Status
+<details>
+<summary>How it fits together (schematic tree)</summary>
 
-Phases 1–13 are built on branch `phases-01-13` (stacked on `phase-00-research`). A real Ubuntu 24.04.5.1 ISO was
-remastered end to end by the engine and booted under SeaBIOS and OVMF; results, including every check that did not
-run, are in [`docs/test-report.md`](docs/test-report.md). Open items per phase are in [`docs/phases/`](docs/phases/).
-Checkpoint 1 defaults are in [`docs/decisions.md`](docs/decisions.md) (C1-1 … C1-8) and can be changed.
+<a href="marketing/assets/schematic-tree.svg"><img src="marketing/assets/schematic-tree.svg" width="900" alt="Schematic tree of the program"></a>
 
-User guide: [`docs/user-guide.md`](docs/user-guide.md).
-
-## Layout
+</details>
 
 | Path | What |
 |---|---|
@@ -27,21 +354,19 @@ User guide: [`docs/user-guide.md`](docs/user-guide.md).
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
 | `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
 | `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
+| `scripts/wsl/` | Setup and install scripts for the Linux app (`setup.sh`, `install.sh`, `Setup-WslApp.ps1`) |
 | `Build-Iso.ps1` | Thin Windows wrapper over the CLI |
+| `marketing/` | Static one-page site and its images |
 | `scripts/ci/` | Host-scope and hygiene checks run in CI |
 | `spikes/` | Phase 0 feasibility scripts for the Ubuntu remaster (not product code) |
 | `docs/` | Decisions, licences, exit codes, phase docs, test report, evidence |
 | `old-build/` | The earlier Vib-based build, archived for reference; never built or shipped |
 
-## Develop on Windows
+**Windows:** install Go 1.27.5 and the Wails v2.17.2 CLI
+(`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`). Line endings stay LF (`.gitattributes`). Test with
+`go test ./internal/... ./cmd/... ./scripts/...`, `go run ./scripts/ci/hostscope .` and
+`go run ./scripts/ci/hygiene .`.
 
-1. Install Go 1.27.5 and the Wails v2.17.2 CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`).
-2. Clone or unzip this tree anywhere **outside** OneDrive-synced folders. Line endings stay LF (`.gitattributes`).
-3. `go test ./internal/... ./cmd/... ./scripts/...` and `go run ./scripts/ci/hostscope .` / `go run ./scripts/ci/hygiene .`.
-4. `go run ./cmd/isobuilder-cli preflight` checks the WSL2 build environment. The spike runs inside WSL2:
-   `sudo SPIKE_ISO=/path/to.iso spikes/run-all.sh` (work tree on the WSL ext4 disk, never under `/mnt/c`).
-
-## Develop on Linux
-
-Same Go commands. The spike runs natively as root (see `spikes/README.md`). The Wails build needs
-`libwebkit2gtk-4.1-dev` and the `webkit2_41` build tag.
+**Linux:** the same Go commands. The Wails build needs `libwebkit2gtk-4.1-dev` and the `webkit2_41` build tag. The
+Phase 0 spike runs with `sudo SPIKE_ISO=/path/to.iso spikes/run-all.sh` on a Linux file system, never under `/mnt/c`
+(see [`spikes/README.md`](spikes/README.md)).

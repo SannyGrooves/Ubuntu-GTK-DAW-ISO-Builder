@@ -26,6 +26,7 @@ import (
 	"isobuilder/internal/theme"
 	"isobuilder/internal/verify"
 	"isobuilder/internal/version"
+	"isobuilder/internal/wine"
 	"isobuilder/internal/workflow"
 )
 
@@ -101,13 +102,13 @@ func (a *App) Preflight() (PreflightResult, error) {
 
 // PickFile opens a native file dialog (page 1: the ISO).
 func (a *App) PickFile(title, pattern string) (string, error) {
-	return wruntime.OpenFileDialog(a.context(), wruntime.OpenDialogOptions{Title: title,
+	return wruntime.OpenFileDialog(a.context(), wruntime.OpenDialogOptions{Title: title, DefaultDirectory: a.dialogDir(true),
 		Filters: []wruntime.FileFilter{{DisplayName: pattern, Pattern: pattern}}})
 }
 
 // PickFolder opens a native folder dialog (page 1: project and output folders).
 func (a *App) PickFolder(title string) (string, error) {
-	return wruntime.OpenDirectoryDialog(a.context(), wruntime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
+	return wruntime.OpenDirectoryDialog(a.context(), wruntime.OpenDialogOptions{Title: title, DefaultDirectory: a.dialogDir(false), CanCreateDirectories: true})
 }
 
 // CreateProject verifies and analyzes the ISO and saves a project (page 1). Progress is sent
@@ -117,6 +118,8 @@ func (a *App) CreateProject(o workflow.NewOptions) (project.Project, error) {
 	if err != nil {
 		return project.Project{}, err
 	}
+	// Inside WSL2 a user may paste Windows paths (C:\Users\me\a.iso); the build needs Linux ones.
+	o.Dir, o.ISO, o.Sums = a.NormalizePath(o.Dir), a.NormalizePath(o.ISO), a.NormalizePath(o.Sums)
 	p, _, err := workflow.Create(a.context(), h, o, a.event)
 	return p, err
 }
@@ -196,15 +199,29 @@ type ThemeChoices struct {
 	NautilusStyles  []string `json:"nautilusStyles"`
 	ActivitiesIcons []string `json:"activitiesIcons"`
 	DockPositions   []string `json:"dockPositions"`
+	// "Background select" and "Change icon pack".
+	Backgrounds []theme.Choice `json:"backgrounds"`
+	IconPacks   []theme.Choice `json:"iconPacks"`
 }
 
 // ThemeOptions returns the page 6 choices.
 func (a *App) ThemeOptions() ThemeChoices {
 	return ThemeChoices{Colors: theme.Colors, Accents: theme.Accents, Opacities: theme.Opacities, Schemes: theme.Schemes,
-		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions}
+		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions,
+		Backgrounds: theme.Backgrounds(), IconPacks: theme.IconPacks()}
 }
 
-// Check runs the compatibility checks (page 5 live status, page 7).
+// ThemeAddons lists the "Theme addon" page (page 7): every add-on from
+// docs/whitesur-addons-report.md, with whether it can be installed on this release and Shell.
+func (a *App) ThemeAddons(release, shellMajor string) ([]theme.Addon, error) {
+	pins, err := theme.LoadPins()
+	if err != nil {
+		return nil, err
+	}
+	return theme.Addons(pins, release, shellMajor), nil
+}
+
+// Check runs the compatibility checks (page 5 live status, page 8).
 func (a *App) Check(dir string) ([]compat.Finding, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -223,7 +240,10 @@ func (a *App) Check(dir string) ([]compat.Finding, error) {
 	return compat.Static(p, res, o), nil
 }
 
-// ApplyFix applies a one-click fix (page 7) and saves the project.
+// WineVersions lists the Wine versions of the ISO's release (page 6).
+func (a *App) WineVersions(release string) wine.VersionList { return wine.Versions(release) }
+
+// ApplyFix applies a one-click fix (page 8) and saves the project.
 func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -235,7 +255,7 @@ func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	return p, project.Save(dir, p, time.Now())
 }
 
-// Simulate runs apt-get -s in a stock root (page 7, optional; takes minutes).
+// Simulate runs apt-get -s in a stock root (page 8, optional; takes minutes).
 func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	h, err := a.adapter()
 	if err != nil {
@@ -244,7 +264,7 @@ func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	return workflow.Simulate(a.context(), h, dir, a.event)
 }
 
-// Gate returns everything page 8 shows.
+// Gate returns everything page 9 shows.
 func (a *App) Gate(dir string) (workflow.Gate, error) {
 	g, _, err := workflow.Open(dir)
 	if err != nil && g.Project.ID != "" && len(g.Problems) > 0 {
@@ -266,7 +286,7 @@ type BuildDone struct {
 	Summary string        `json:"summary"`
 }
 
-// StartBuild runs the build in the background (page 9). Progress arrives as "progress"
+// StartBuild runs the build in the background (page 10). Progress arrives as "progress"
 // events and the end as one "build-done" event.
 func (a *App) StartBuild(dir string, resume, bootTest bool) error {
 	h, err := a.adapter()
@@ -305,7 +325,7 @@ func (a *App) CancelBuild() {
 	}
 }
 
-// Result is page 10.
+// Result is page 11.
 type Result struct {
 	ISO    string        `json:"iso"`
 	SHA256 string        `json:"sha256"`
@@ -319,6 +339,10 @@ func (a *App) LastResult(dir string) (Result, error) {
 		return Result{}, err
 	}
 	r := Result{ISO: filepath.Join(p.OutputDir, fmt.Sprintf("%s-%s-amd64.iso", p.ID, p.Version))}
+	// A build that stopped half way leaves no ISO; do not show a path that is not there.
+	if _, err := os.Stat(r.ISO); errors.Is(err, os.ErrNotExist) {
+		r.ISO = ""
+	}
 	if b, err := os.ReadFile(r.ISO + ".sha256"); err == nil && len(b) >= 64 {
 		r.SHA256 = string(b[:64])
 	}

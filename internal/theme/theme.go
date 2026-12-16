@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"isobuilder/internal/release"
 )
 
 //go:embed pins.json
@@ -35,6 +37,8 @@ type Component struct {
 	// "logoMenu", "searchLauncher"). Several pins may share an option and a UUID: Resolve picks
 	// the one whose shell_versions list the image's Shell.
 	Option string `json:"option,omitempty"`
+	// Subdir is the extension's folder inside the source when it is not the top level.
+	Subdir string `json:"subdir,omitempty"`
 }
 
 // Pins is the versioned pins file.
@@ -68,6 +72,11 @@ func ParsePins(b []byte) (Pins, error) {
 		case "zip":
 			if !hex64.MatchString(c.SHA256) || c.Tag == "" {
 				return p, fmt.Errorf("%s: a zip pin needs a release tag and a sha256", c.ID)
+			}
+		case "vendored":
+			// Built from a pinned upstream commit by scripts/vendor/ and shipped in engine/vendor/<id>.zip.
+			if !hex64.MatchString(c.SHA256) || !hex40.MatchString(c.Commit) {
+				return p, fmt.Errorf("%s: a vendored pin needs the upstream commit and the zip's sha256", c.ID)
 			}
 		default:
 			return p, fmt.Errorf("%s: unknown kind %q", c.ID, c.Kind)
@@ -116,7 +125,7 @@ var (
 	DockPositions   = []string{"BOTTOM", "LEFT", "RIGHT"}
 )
 
-// Options are the user's theme choices (page 6).
+// Options are the user's theme choices (page 6, add-ons on page 7 "Theme addon").
 type Options struct {
 	Color          string `yaml:"color" json:"color"`
 	Accent         string `yaml:"accent" json:"accent"`
@@ -144,6 +153,28 @@ type Options struct {
 	LogoMenu bool `yaml:"logo_menu" json:"logoMenu"`
 	// SearchLauncher: a centred search pop-up on Ctrl+Space (pinned extension).
 	SearchLauncher bool `yaml:"search_launcher" json:"searchLauncher"`
+	// RoundedCorners: rounded corners on every window (vendored build of a pinned commit).
+	RoundedCorners bool `yaml:"rounded_corners" json:"roundedCorners"`
+	// DockMagnify replaces Ubuntu Dock with Dash2Dock Lite (icon magnification and bounce).
+	DockMagnify bool `yaml:"dock_magnify" json:"dockMagnify"`
+	// GlobalMenu: the focused app's menus in the top bar (Shell 48+ only).
+	GlobalMenu bool `yaml:"global_menu" json:"globalMenu"`
+	// Wallpaper: set the chosen Background; false keeps Ubuntu's own.
+	Wallpaper bool `yaml:"wallpaper" json:"wallpaper"`
+	// Background is one of Backgrounds(); "" is the builder's own. BackgroundFile is the user's
+	// picture when Background is "custom".
+	Background     string `yaml:"background,omitempty" json:"background"`
+	BackgroundFile string `yaml:"background_file,omitempty" json:"backgroundFile"`
+	// IconPack is one of IconPacks(); "" is the default. IconFolder is the user's own copy of the
+	// default pack; empty means the build downloads the pinned commit.
+	IconPack   string `yaml:"icon_pack,omitempty" json:"iconPack"`
+	IconFolder string `yaml:"icon_folder,omitempty" json:"iconFolder"`
+	// FirefoxTheme: WhiteSur's Firefox theme, copied into each Firefox profile at login.
+	FirefoxTheme bool `yaml:"firefox_theme" json:"firefoxTheme"`
+	// GrubTheme: a themed boot menu, shown for a few seconds at start-up.
+	GrubTheme bool `yaml:"grub_theme" json:"grubTheme"`
+	// FlatpakTheme installs Flatpak and gives Flatpak apps the WhiteSur theme.
+	FlatpakTheme bool `yaml:"flatpak_theme" json:"flatpakTheme"`
 }
 
 // DefaultOptions are the section 2 defaults: Dark, default accent, normal opacity.
@@ -151,7 +182,8 @@ func DefaultOptions() Options {
 	return Options{Color: "dark", Accent: "default", Opacity: "normal", Scheme: "standard",
 		NautilusStyle: "stable", ActivitiesIcon: "simple", Libadwaita: true, Blur: true,
 		DockPosition: "BOTTOM", DockIconSize: 48, DockIntellihide: true,
-		InterFont: true, FilePreview: true, MagicLamp: true, LogoMenu: true, SearchLauncher: true}
+		InterFont: true, FilePreview: true, MagicLamp: true, LogoMenu: true, SearchLauncher: true,
+		RoundedCorners: true, Wallpaper: true, Background: BackgroundBuilder, IconPack: IconsIcons27}
 }
 
 func oneOf(field, v string, allowed []string) error {
@@ -163,6 +195,14 @@ func oneOf(field, v string, allowed []string) error {
 	return fmt.Errorf("theme.%s: %q is not one of %s", field, v, strings.Join(allowed, ", "))
 }
 
+func values(c []Choice) []string {
+	var out []string
+	for _, x := range c {
+		out = append(out, x.Value)
+	}
+	return out
+}
+
 // Validate checks every option against the confirmed values.
 func (o Options) Validate() error {
 	for _, c := range []struct {
@@ -172,6 +212,8 @@ func (o Options) Validate() error {
 		{"color", o.Color, Colors}, {"accent", o.Accent, Accents}, {"opacity", o.Opacity, Opacities},
 		{"scheme", o.Scheme, Schemes}, {"nautilus_style", o.NautilusStyle, NautilusStyles},
 		{"activities_icon", o.ActivitiesIcon, ActivitiesIcons}, {"dock_position", o.DockPosition, DockPositions},
+		{"icon_pack", o.Pack(), values(IconPacks())},
+		{"background", o.Backdrop(), []string{BackgroundBuilder, BackgroundDAWGTK, BackgroundDAWName, BackgroundCustom}},
 	} {
 		if err := oneOf(c.f, c.v, c.a); err != nil {
 			return err
@@ -245,15 +287,23 @@ func (o Options) optionOn(name string) bool {
 		return o.LogoMenu
 	case "searchLauncher":
 		return o.SearchLauncher
+	case "roundedCorners":
+		return o.RoundedCorners
+	case "dockMagnify":
+		return o.DockMagnify
+	case "globalMenu":
+		return o.GlobalMenu
 	}
 	return false
 }
 
 // Extension is a pinned GNOME Shell extension chosen for the image.
 type Extension struct {
-	ID   string `json:"id"`   // pin id (cache directory name)
-	UUID string `json:"uuid"` // install directory under /usr/share/gnome-shell/extensions
-	Tag  string `json:"tag,omitempty"`
+	ID     string `json:"id"`   // pin id (cache directory name)
+	UUID   string `json:"uuid"` // install directory under /usr/share/gnome-shell/extensions
+	Tag    string `json:"tag,omitempty"`
+	Commit string `json:"commit"`
+	Subdir string `json:"subdir,omitempty"`
 }
 
 // Plan is the resolved theme stack for one image.
@@ -269,20 +319,38 @@ type Plan struct {
 	Extensions      []Extension `json:"extensions,omitempty"`  // pinned add-on extensions, all enabled
 	Packages        []string    `json:"packages,omitempty"`    // add-on packages from the Ubuntu archive
 	AccentColor     string      `json:"accentColor,omitempty"` // org.gnome.desktop.interface accent-color (Shell 47+)
-	Findings        []Finding   `json:"findings,omitempty"`
+	// DisabledExtensions go to org.gnome.shell disabled-extensions, which wins over Ubuntu's
+	// session-mode list (gnome-shell extensionSystem.js _getEnabledExtensions).
+	DisabledExtensions []string  `json:"disabledExtensions,omitempty"`
+	LoginScreen        bool      `json:"loginScreen"` // WhiteSur gdm-theme.gresource alternative
+	GrubTheme          bool      `json:"grubTheme"`
+	Findings           []Finding `json:"findings,omitempty"`
 }
 
 // UserThemesUUID is the User Themes extension UUID (S18, decision H6).
 const UserThemesUUID = "user-theme@gnome-shell-extensions.gcampax.github.com"
 
-// Resolve matches the pins to the image (release "24.04"/"26.04", Shell major) and the options.
-func Resolve(p Pins, release, shellMajor string, o Options) Plan {
+// loginThemeMaxShell is the newest GNOME Shell the WhiteSur login-screen theme is offered for.
+// GNOME Shell 51 rewrote the sign-in screen (several sign-in methods, web login, a new
+// authentication menu); the theme is built from older Shell CSS and was not checked against it (D-027).
+const loginThemeMaxShell = 50
+
+// uncheckedShell is the first GNOME Shell whose WhiteSur Shell theme has been built but never
+// seen on a booted ISO. WhiteSur's installer maps every Shell from 48 up to its 48 style.
+const uncheckedShell = 51
+
+// shellAtLeast reports whether the Shell major is a number of at least n.
+func shellAtLeast(shellMajor string, n int) bool {
+	v, err := strconv.Atoi(shellMajor)
+	return err == nil && v >= n
+}
+
+// Resolve matches the pins to the image (release "24.04" to "26.10", Shell major) and the options.
+func Resolve(p Pins, rel, shellMajor string, o Options) Plan {
 	pl := Plan{ShellMajor: shellMajor, Names: ThemeNames(o)}
-	switch release {
-	case "26.04":
-		pl.UserThemesPkg = "gnome-shell-extension-user-theme" // SC4
-	default:
-		pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
+	pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
+	if r, ok := release.Get(rel); ok {
+		pl.UserThemesPkg = r.UserThemesPackage // SC4: 24.04 has no split package; every later release does
 	}
 	pl.ExtraExtensions = []string{UserThemesUUID}
 
@@ -291,6 +359,10 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 	if !pl.ShellTheme {
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-SHELL-NATIVE", Severity: Info,
 			Message: fmt.Sprintf("WhiteSur has no Shell theme of its own for GNOME Shell %s (SC3). Ubuntu's Shell theme stays; the GTK, icon and cursor themes are still WhiteSur.", shellMajor)})
+	} else if shellAtLeast(shellMajor, uncheckedShell) {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-SHELL-UNCHECKED", Severity: Warning,
+			Message: fmt.Sprintf("WhiteSur's Shell theme for GNOME Shell %s uses its 48 style and has not been checked on a booted ISO.", shellMajor),
+			Fixes:   []string{"Keep it and look at the booted ISO before using it.", "Build from Ubuntu 24.04 LTS or 26.04 LTS for the tested theme."}})
 	}
 
 	blur, _ := p.Get("blur-my-shell")
@@ -315,10 +387,10 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 		if c.Option == "" || !o.optionOn(c.Option) || !contains(c.ShellVersions, shellMajor) || hasUUID(pl.Extensions, c.UUID) {
 			continue
 		}
-		pl.Extensions = append(pl.Extensions, Extension{ID: c.ID, UUID: c.UUID, Tag: c.Tag})
+		pl.Extensions = append(pl.Extensions, Extension{ID: c.ID, UUID: c.UUID, Tag: c.Tag, Commit: c.Commit, Subdir: c.Subdir})
 		pl.ExtraExtensions = append(pl.ExtraExtensions, c.UUID)
 	}
-	for _, opt := range []string{"magicLamp", "logoMenu", "searchLauncher"} {
+	for _, opt := range []string{"magicLamp", "logoMenu", "searchLauncher", "roundedCorners", "dockMagnify", "globalMenu"} {
 		if !o.optionOn(opt) {
 			continue
 		}
@@ -339,13 +411,38 @@ func Resolve(p Pins, release, shellMajor string, o Options) Plan {
 	if o.FilePreview {
 		pl.Packages = append(pl.Packages, "gnome-sushi")
 	}
+	if o.FlatpakTheme {
+		pl.Packages = append(pl.Packages, "flatpak")
+	}
+	if o.DockMagnify && hasUUID(pl.Extensions, DockMagnifyUUID) {
+		pl.DisabledExtensions = append(pl.DisabledExtensions, UbuntuDockUUID)
+	}
+	if o.GrubTheme {
+		if _, ok := p.Get("grub2-themes"); ok {
+			pl.GrubTheme = true
+		}
+	}
 	if n, err := strconv.Atoi(shellMajor); err == nil && n >= 47 {
 		pl.AccentColor = AccentColor(o)
 	}
-	if o.LoginScreen {
+	if o.Pack() == IconsIcons27 {
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-ICONS-LICENCE", Severity: Info,
+			Message: "The default icon pack is PNG exports of Apple's own icons and has no licence. Keep an ISO that holds them to yourself; do not publish or sell it.",
+			Fixes:   []string{"Pick WhiteSur or Yaru under Icon pack on page 6."}})
+	}
+	switch {
+	case o.LoginScreen && shellAtLeast(shellMajor, loginThemeMaxShell+1):
 		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
-			Message: "Login-screen theming is not verified on a booted ISO of this release yet (section 7), so it cannot be built.",
+			Message: fmt.Sprintf("The login-screen theme is not offered for GNOME Shell %s: Shell 51 rewrote the sign-in screen and the WhiteSur theme was made for the older one.", shellMajor),
 			Fixes:   []string{"Switch login-screen theming off."}})
+	case o.LoginScreen && !pl.ShellTheme:
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Error,
+			Message: fmt.Sprintf("The login-screen theme is built from the WhiteSur Shell theme, which has no version for GNOME Shell %s.", shellMajor),
+			Fixes:   []string{"Switch login-screen theming off."}})
+	case o.LoginScreen:
+		pl.LoginScreen = true
+		pl.Findings = append(pl.Findings, Finding{ID: "THM-LOGIN", Severity: Warning,
+			Message: "The login-screen theme is installed as a higher-priority gdm-theme.gresource alternative, so Ubuntu updates keep it; it has not been checked on a booted ISO yet."})
 	}
 	return pl
 }
@@ -371,6 +468,12 @@ func AccentColor(o Options) string {
 	}
 	return "blue"
 }
+
+// Extension UUIDs the override refers to.
+const (
+	UbuntuDockUUID  = "ubuntu-dock@ubuntu.com"
+	DockMagnifyUUID = "dash2dock-lite@icedman.github.com"
+)
 
 // SearchShortcut opens the search launcher; Super+Space stays GNOME's input-source switch.
 const SearchShortcut = "<Control>space"
@@ -410,7 +513,7 @@ func Override(osID string, pl Plan, o Options) string {
 	}
 	for _, sec := range []string{"", ":ubuntu"} {
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.interface%s]\n", sec)
-		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, pl.Names.Icons, pl.Names.Cursor, scheme)
+		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, IconThemeName(osID, pl, o), pl.Names.Cursor, scheme)
 		if o.InterFont {
 			// Inter 4.0 from fonts-inter registers the family "Inter". Keys exist since GNOME 41.
 			b.WriteString("font-name='Inter 11'\ndocument-font-name='Inter 11'\nfont-antialiasing='grayscale'\nfont-hinting='slight'\n")
@@ -420,6 +523,14 @@ func Override(osID string, pl Plan, o Options) string {
 		}
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.wm.preferences%s]\nbutton-layout='close,minimize,maximize:'\n", sec)
 		fmt.Fprintf(&b, "\n[org.gnome.shell%s]\nenabled-extensions=%s\n", sec, EnabledPlaceholder)
+		if len(pl.DisabledExtensions) > 0 {
+			fmt.Fprintf(&b, "disabled-extensions=['%s']\n", strings.Join(pl.DisabledExtensions, "', '"))
+		}
+		if o.Wallpaper {
+			fmt.Fprintf(&b, "\n[org.gnome.desktop.background%s]\npicture-uri='file://%s'\npicture-uri-dark='file://%s'\npicture-options='zoom'\n",
+				sec, o.WallpaperPath(osID, "light"), o.WallpaperPath(osID, "dark"))
+			fmt.Fprintf(&b, "\n[org.gnome.desktop.screensaver%s]\npicture-uri='file://%s'\n", sec, o.WallpaperPath(osID, o.Color))
+		}
 		if pl.ShellTheme {
 			fmt.Fprintf(&b, "\n[org.gnome.shell.extensions.user-theme%s]\nname='%s'\n", sec, pl.Names.GTK)
 		}
@@ -433,6 +544,16 @@ func Override(osID string, pl Plan, o Options) string {
 		}
 	}
 	return b.String()
+}
+
+// WallpaperPath is where the chosen background is installed ("light" or "dark"). Pictures
+// with one variant only are installed under both names.
+func (o Options) WallpaperPath(osID, variant string) string {
+	ext := ".jpg"
+	if o.Backdrop() == BackgroundCustom && o.CustomExt() != "" {
+		ext = o.CustomExt()
+	}
+	return "/usr/share/backgrounds/" + osID + "/" + osID + "-" + variant + ext
 }
 
 // MergeEnabled returns Ubuntu's list followed by the extras, without duplicates, in GVariant
@@ -492,4 +613,108 @@ func (p Pins) SortedIDs() []string {
 	}
 	sort.Strings(ids)
 	return ids
+}
+
+// Addon is one row of the wizard's "Theme addon" page (docs/whitesur-addons-report.md).
+// Key is the Options JSON field it switches; rows that cannot be offered have Available false
+// and say why.
+type Addon struct {
+	Key         string `json:"key"`
+	Group       string `json:"group"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Available   bool   `json:"available"`
+	Reason      string `json:"reason,omitempty"`
+}
+
+// Addon groups, in page order.
+const (
+	GroupDesktop = "On the desktop"
+	GroupAround  = "Around the desktop"
+	GroupNot     = "Not offered"
+)
+
+// Addons lists every add-on from the report for an image's release and Shell.
+func Addons(p Pins, rel, shellMajor string) []Addon {
+	ext := func(option string) (bool, string) {
+		var lists []string
+		for _, c := range p.Components {
+			if c.Option == option {
+				if contains(c.ShellVersions, shellMajor) {
+					return true, ""
+				}
+				lists = append(lists, c.ShellVersions...)
+			}
+		}
+		if len(lists) == 0 {
+			return false, "no pinned release"
+		}
+		u := uniq(lists)
+		sort.Slice(u, func(i, j int) bool { a, _ := strconv.Atoi(u[i]); b, _ := strconv.Atoi(u[j]); return a < b })
+		span := u[0]
+		if len(u) > 1 {
+			span = u[0] + " to " + u[len(u)-1]
+		}
+		return false, fmt.Sprintf("needs GNOME Shell %s; this ISO has %s", span, shellMajor)
+	}
+	blur, _ := p.Get("blur-my-shell")
+	blurOK := contains(blur.ShellVersions, shellMajor)
+	ws, _ := p.Get("whitesur-theme")
+	shellOK := contains(ws.NativeShellMajors, shellMajor)
+	row := func(key, group, title, desc string, ok bool, reason string) Addon {
+		return Addon{Key: key, Group: group, Title: title, Description: desc, Available: ok, Reason: reason}
+	}
+	var out []Addon
+	add := func(a Addon) { out = append(out, a) }
+	reasonIf := func(ok bool, r string) string {
+		if ok {
+			return ""
+		}
+		return r
+	}
+	add(row("blur", GroupDesktop, "Blur my Shell", "Translucent, blurred top bar, overview and dock. Off at first login on machines without a GPU.",
+		blurOK, reasonIf(blurOK, "no pinned Blur my Shell release lists GNOME Shell "+shellMajor)))
+	add(row("interFont", GroupDesktop, "Inter font and smooth text", "Inter as the interface font, greyscale antialiasing and slight hinting.", true, ""))
+	add(row("filePreview", GroupDesktop, "Space-bar file preview", "Select a file in Files and press Space to see or hear it (GNOME Sushi).", true, ""))
+	for _, e := range []struct{ key, title, desc string }{
+		{"magicLamp", "Magic lamp minimise", "Minimised windows pour into their dock icon. Off at first login on machines without a GPU."},
+		{"roundedCorners", "Rounded window corners", "Rounded corners on every window, including older GTK, Qt and Wine plug-in windows."},
+		{"logoMenu", "System menu in the top bar", "About this computer, settings, force quit, restart and shut down at the left of the top bar (Logo Menu, neutral icon)."},
+		{"searchLauncher", "Search launcher", "Ctrl+Space opens a search bar for apps, files and settings (Search Light)."},
+		{"globalMenu", "Global menu bar", "The focused app's menus in the top bar. Apps without exported menus get a menu of their keyboard shortcuts (experimental)."},
+		{"dockMagnify", "Dock magnification", "Replaces Ubuntu Dock with Dash2Dock Lite: icons grow and bounce under the pointer. The dock settings on step 6 no longer apply."},
+	} {
+		ok, r := ext(e.key)
+		add(row(e.key, GroupDesktop, e.title, e.desc, ok, r))
+	}
+	loginOK := shellOK && !shellAtLeast(shellMajor, loginThemeMaxShell+1)
+	loginWhy := "the WhiteSur Shell theme has no version for GNOME Shell " + shellMajor
+	if shellOK {
+		loginWhy = "GNOME Shell " + shellMajor + " rewrote the sign-in screen and the WhiteSur login theme was made for the older one"
+	}
+	add(row("loginScreen", GroupAround, "Login screen theme", "The WhiteSur Shell theme on the login screen, installed so Ubuntu updates keep it.",
+		loginOK, reasonIf(loginOK, loginWhy)))
+	add(row("wallpaper", GroupAround, "Wallpaper", "The background picked on page 6. Off keeps Ubuntu's own.", true, ""))
+	add(row("firefoxTheme", GroupAround, "Firefox theme", "WhiteSur's Firefox theme, added to each Firefox profile at the next login after Firefox first runs.", true, ""))
+	_, grubOK := p.Get("grub2-themes")
+	add(row("grubTheme", GroupAround, "Boot menu theme", "A WhiteSur-style boot menu on the installed system, shown for 3 seconds at start-up.", grubOK, reasonIf(grubOK, "no pinned GRUB theme")))
+	add(row("flatpakTheme", GroupAround, "Flatpak apps", "Installs Flatpak and gives Flatpak apps the WhiteSur theme. Add Flathub yourself with one command.", true, ""))
+	add(row("vendorWallpapers", GroupNot, "WhiteSur wallpapers", "", false, "copies of another vendor's wallpapers (rule 10); the builder's own wallpaper above replaces them"))
+	add(row("bootSplash", GroupNot, "Boot splash", "", false, "no freely licensed WhiteSur-style splash was found, and changing it means rebuilding the installer's initrd; Ubuntu's own splash stays"))
+	add(row("soundTheme", GroupNot, "Sound theme", "", false, "no freely licensed sound theme in this style was found"))
+	add(row("newerTheme", GroupNot, "Newer WhiteSur-based theme", "", false, "a replacement for WhiteSur rather than an add-on, and named after another vendor's OS release"))
+	_ = rel
+	return out
+}
+
+func uniq(l []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, v := range l {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
 }

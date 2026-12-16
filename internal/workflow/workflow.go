@@ -24,6 +24,7 @@ import (
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/theme"
 	"isobuilder/internal/verify"
 )
 
@@ -157,7 +158,7 @@ func ValidateBasics(p project.Project) error {
 	return nil
 }
 
-// Gate is everything page 8 shows before the recipe is written (rule 3).
+// Gate is everything page 9 shows before the recipe is written (rule 3).
 type Gate struct {
 	Project  project.Project  `json:"project"`
 	Recipe   string           `json:"recipe"`
@@ -234,7 +235,18 @@ func Paths(a host.Adapter, p project.Project) (build.Paths, error) {
 		return build.Paths{}, err
 	}
 	name := fmt.Sprintf("%s-%s-amd64.iso", p.ID, p.Version)
-	return build.Paths{Work: p.WorkDir, ISO: iso, OutputISO: path.Join(p.WorkDir, "out", name)}, nil
+	paths := build.Paths{Work: p.WorkDir, ISO: iso, OutputISO: path.Join(p.WorkDir, "out", name)}
+	if p.Theme.Wallpaper && p.Theme.Backdrop() == theme.BackgroundCustom && p.Theme.BackgroundFile != "" {
+		if paths.BackgroundFile, err = a.ToLinuxPath(p.Theme.BackgroundFile); err != nil {
+			return build.Paths{}, fmt.Errorf("background picture: %w", err)
+		}
+	}
+	if p.Theme.Pack() == theme.IconsIcons27 && p.Theme.IconFolder != "" {
+		if paths.IconFolder, err = a.ToLinuxPath(p.Theme.IconFolder); err != nil {
+			return build.Paths{}, fmt.Errorf("icon folder: %w", err)
+		}
+	}
+	return paths, nil
 }
 
 // BuildOptions for Build.
@@ -263,6 +275,15 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	paths, err := Paths(a, p)
 	if err != nil {
 		return rep, fail(exitcode.ValidationFailed, err)
+	}
+	// Fail now, not minutes into the build, when a chosen file is not there.
+	for _, f := range []struct{ what, test, path string }{{"background picture", "-f", paths.BackgroundFile}, {"icon folder", "-d", paths.IconFolder}} {
+		if f.path == "" {
+			continue
+		}
+		if _, err := host.Output(ctx, a, "test", f.test, f.path); err != nil {
+			return rep, fail(exitcode.ValidationFailed, fmt.Errorf("%s not found: %s (pick it again on page 6)", f.what, f.path))
+		}
 	}
 	fetch := o.Bundles
 	if fetch == nil {

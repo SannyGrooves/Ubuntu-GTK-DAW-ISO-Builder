@@ -24,12 +24,23 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $cli = Join-Path $PSScriptRoot "isobuilder-cli.exe"
-if (-not (Test-Path $cli)) { $cli = "isobuilder-cli.exe" }
+if (-not (Test-Path $cli)) {
+  $found = Get-Command "isobuilder-cli.exe" -ErrorAction SilentlyContinue
+  if ($found) { $cli = $found.Source }
+  else {
+    Write-Host "isobuilder-cli.exe was not found next to this script or on PATH."
+    Write-Host "Unzip the Windows package (it holds isobuilder-cli.exe and this script), or build it with"
+    Write-Host "  packaging\windows\Build-Package.ps1   (or: go build -o isobuilder-cli.exe ./cmd/isobuilder-cli)"
+    exit 2
+  }
+}
 
+# The CLI's own output goes straight to the console (Out-Host). If it were left in the pipeline it would be
+# returned together with the exit code and every "$code -ne 0" below would be true.
 function Invoke-Cli([string[]] $CliArgs) {
   if ($Distro -ne "") { $CliArgs += @("--distro", $Distro) }
-  & $cli @CliArgs
-  return $LASTEXITCODE
+  & $cli @CliArgs | Out-Host
+  return [int] $LASTEXITCODE
 }
 
 $code = Invoke-Cli @("preflight")

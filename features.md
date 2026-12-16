@@ -32,6 +32,10 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | HOST-07 | Guidance when WSL2 is missing or a distro will not start (never installs silently) | P0 | 1 | done |
 | HOST-08 | Antivirus and VHDX-growth warnings, cleanup guidance (S22) | P1 | 1 | planned |
 | HOST-09 | Container runner (Podman/Docker) | — | — | retired |
+| HOST-10 | Linux app inside WSL2 (`linuxnative` WSL2 mode, D-026): root through `wsl.exe -u root`, no password | P1 | — | done; built and opened under WSLg; full build from the app not run |
+| HOST-11 | Preflight for root, theme tools, engine tools, file system of the work dir, WSL1/WSLg/interop/`.wslconfig` | P1 | — | done |
+| HOST-12 | Windows paths accepted on Linux, default folders, ISO shown in Windows Explorer | P1 | — | done |
+| HOST-13 | `scripts/wsl/` setup and install scripts, `.deb` icons and desktop entry | P1 | — | done; `setup.sh`, `install.sh` and a `.deb` build run in the owner's distro |
 
 ## Build plan, recipe and project (PLN)
 | ID | Feature | Pri | Phase | Status |
@@ -59,6 +63,8 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | ISO-10 | `70-boot.sh`: kernel parameters in `grub.cfg` and `loopback.cfg`, fallback entries | P0 | 2/5 | done, booted (build 3, 24.04) |
 | ISO-11 | `95-verify.sh`: structure checks that need Linux tools | P0 | 2 | done (12 structure checks passed, build 3) |
 | ISO-12 | Cancel and kill leave no mounts behind; leftover mounts detected on start | P0 | 2 | done (chroot-down on failure and cancel, mount check; fake-engine tests) |
+| ISO-13 | Every stock Ubuntu Desktop release from 24.04 to 26.10, LTS and interim (D-027, `internal/release`); 24.04 tier 1, 26.04 tier 2, the other four tier 3 experimental | P1 | — | done; no new release built or booted |
+| ISO-14 | End-of-life releases build from `old-releases.ubuntu.com` when the archive no longer serves the suite; sources restored in chroot-down | P1 | — | done; tested on a sample sources file only |
 
 ## Theme stack (THM)
 | ID | Feature | Pri | Phase | Status |
@@ -76,8 +82,8 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-11 | Build deps out of the image (purge, or build outside, P0-08) | P0 | 4 | done (built outside the image, C1-2) |
 | THM-12 | Licences and manifest entries in the image | P0 | 4 | done |
 | THM-13 | Version matching (Shell major vs `metadata.json` and WhiteSur Shell dirs, SC3) | P0 | 4 | done |
-| THM-14 | Login-screen theming (opt-in, off until verified) | P2 | 4 | planned (off) |
-| THM-15 | Flatpak theme access (opt-in) | P2 | 4 | planned |
+| THM-14 | Login-screen theming (opt-in on page 7): WhiteSur gresource registered as the `gdm-theme.gresource` alternative at priority 100 | P2 | theme addon | done, unverified (D-025) |
+| THM-15 | Flatpak theme access (opt-in on page 7): installs Flatpak, first-login `flatpak override` with the WhiteSur theme | P2 | theme addon | done, unverified (D-025) |
 | THM-16 | Theme preview assets for page 6 | P1 | 4 | done (CSS preview on page 6) |
 | THM-17 | Licensed wallpaper and Activities icon without other vendors' marks | P0 | 4 | done (no vendor wallpaper; neutral Activities icon) |
 | THM-18 | WhiteSur Shell theme on Shell 49/50 (26.04) | P1 | add-ons | done, unverified (pinned install.sh builds Shell 50; not booted, D-024) |
@@ -87,7 +93,14 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | THM-22 | Magic lamp minimise effect (pinned extension; off at first login on weak machines) | P2 | add-ons | done, unverified |
 | THM-23 | Logo Menu system menu in the top bar (pinned extension, neutral icon) | P2 | add-ons | done, unverified |
 | THM-24 | Search Light launcher on Ctrl+Space (pinned extension, per-Shell commit) | P2 | add-ons | done, unverified |
-| THM-25 | Rounded window corners | P2 | — | planned (needs a TypeScript build; D-024) |
+| THM-25 | Rounded window corners (vendored build of pinned commits, on by default, off at first login on weak machines) | P2 | theme addon | done, unverified (D-025) |
+| THM-26 | "Theme addon" wizard page 7: one checkbox per add-on, unavailable ones greyed with the reason, "Not offered" group | P1 | theme addon | done (wizard test) |
+| THM-27 | Dock magnification (Dash2Dock Lite, opt-in; Ubuntu Dock listed in `disabled-extensions`) | P2 | theme addon | done, unverified (D-025) |
+| THM-28 | Global menu bar (Orbit Global Menu, opt-in, Shell 48+) | P2 | theme addon | done, unverified (D-025) |
+| THM-29 | The builder's own wallpaper, light and dark (original artwork, on by default) | P2 | theme addon | done, unverified (D-025) |
+| THM-30 | WhiteSur Firefox theme, copied into each profile at login (opt-in) | P2 | theme addon | done, unverified (D-025) |
+| THM-31 | Boot menu theme on the installed system (grub2-themes layout, own background, opt-in) | P2 | theme addon | done, unverified (D-025) |
+| THM-32 | GNOME Shell 47 to 51 (Ubuntu 24.10 to 26.10): WhiteSur Shell theme on 51 with a warning, Logo Menu 51 pin, login-screen theme refused above Shell 50, three add-ons left out on 51 with the reason (D-027) | P2 | — | done, unverified (not booted) |
 
 ## System updates (UPD)
 | ID | Feature | Pri | Phase | Status |
@@ -130,6 +143,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | WIN-04 | yabridge 5.1.1 (24.04 only) | P1 | 6 | done, not booted |
 | WIN-05 | iLok first-login flow (opt-in, experimental) | P2 | 6 | done, not booted (experimental) |
 | WIN-06 | Source-build option for a requested version | P2 | 6 | planned (option only) |
+| WIN-07 | WineHQ suites for oracular, plucky, questing and stonking; default is winehq-stable (10.0.0.0 on 24.10, 11.0.0.0 elsewhere); i386 on noble, oracular and plucky only (D-027) | P2 | — | done, not booted |
 
 ## Ubuntu package data (APT)
 | ID | Feature | Pri | Phase | Status |

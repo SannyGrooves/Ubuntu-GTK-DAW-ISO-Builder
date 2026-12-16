@@ -131,7 +131,7 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 	} else {
 		fmt.Fprintf(e.stdout, "Build environment: %s, work directory %s\n\n", rep.Host, rep.WorkDir)
 		for _, r := range rep.Results {
-			fmt.Fprintf(e.stdout, "[%-7s] %-12s %s: %s\n", strings.ToUpper(string(r.Status)), r.ID, r.Title, r.Detail)
+			fmt.Fprintf(e.stdout, "[%-7s] %-16s %s: %s\n", strings.ToUpper(string(r.Status)), r.ID, r.Title, r.Detail)
 			if r.Fix != "" && r.Status != preflight.Pass {
 				fmt.Fprintf(e.stdout, "            fix: %s\n", r.Fix)
 			}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- The builder's own wallpaper (original artwork, rule 10): soft colour fields and faint rings.
+     The same drawing is used in marketing/scenes/desktop.html. Rendered by render-wallpapers.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallpaper</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  .wall { position: absolute; inset: 0; background:
+      radial-gradient(60% 70% at 18% 82%, #ffd2a6 0%, transparent 60%),
+      radial-gradient(55% 60% at 82% 78%, #f3a6c4 0%, transparent 62%),
+      radial-gradient(70% 80% at 70% 12%, #a8b8ff 0%, transparent 60%),
+      radial-gradient(60% 70% at 12% 8%, #6fa8ff 0%, transparent 65%),
+      linear-gradient(160deg, #7fa9f6, #c6b2f2 55%, #ffd6b4); }
+  .wall::after { content: ""; position: absolute; inset: 0; background:
+      repeating-radial-gradient(circle at 50% 120%, rgba(255,255,255,0.10) 0 0.14vw, transparent 0.14vw 4.9vw); mix-blend-mode: soft-light; }
+  body.dark .wall { background:
+      radial-gradient(60% 70% at 15% 85%, #3a2a66 0%, transparent 62%),
+      radial-gradient(55% 60% at 85% 80%, #5a2346 0%, transparent 62%),
+      radial-gradient(70% 80% at 72% 10%, #1f3f8a 0%, transparent 60%),
+      linear-gradient(160deg, #101a38, #241b44 55%, #2c1830); }
+  /* Fine grain so the gradients do not band on 8-bit screens. */
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: overlay; opacity: 0.35; }
+</style>
+</head>
+<body>
+<div class="wall"></div>
+<canvas id="grain"></canvas>
+<script>
+  const v = new URLSearchParams(location.search).get("v") || "light";
+  if (v === "dark") document.body.classList.add("dark");
+  const c = document.getElementById("grain");
+  c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
+  const ctx = c.getContext("2d"), img = ctx.createImageData(c.width, c.height);
+  let s = 12345; // fixed seed: the same picture every run
+  for (let i = 0; i < img.data.length; i += 4) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    const g = 118 + (s % 21);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = g; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+</script>
+</body>
+</html>

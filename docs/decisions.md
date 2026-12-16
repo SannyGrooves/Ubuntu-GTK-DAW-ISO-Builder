@@ -284,23 +284,6 @@ Every build, `new` analysis and `check --simulate` now starts `engine/run-sandbo
 
 All of these are recorded in `docs/phases/v2-u1-safe-runs.md`. WSL2 behaviour (V1, V2) is **not run** until U8.
 
-### D-025 Per-stage checkpoint hash (v2 U2, 2026-12-16)
-Closes P1 (O1). The single hash over every engine file is replaced by one hash per stage (`internal/build/stagehash.go`).
-
-**What a stage's hash covers:**
-- the previous stage's hash, the stage ID and its arguments;
-- its own script, `lib.sh` and `lib/jget.py`;
-- the helpers it declares in `Uses` (`lib/*.py`, `lib/*.sh`);
-- the inputs it declares in `Reads`: `build.json` keys (a key covers everything under it), `*` for the whole input, `@overlay` (every overlay file), `@overlay:<prefix>` (overlay files under one path), `@bundles` (the offline bundles). `work`, `source.iso` and `os.id` are read by every stage.
-
-**Declarations cannot drift.** `TestStageDeclarations` reads every script and fails when it calls a `lib/` helper, `jget`s a key, reads `$INPUT` whole, or reads the overlay or bundles without a matching declaration. `TestDeclarationCheckCatchesPlantedDependency` proves the check fails on a planted dependency. Both run in the normal `go test ./...` CI step.
-
-**Deviation from the plan (rule 14): a stage that writes the system image restarts from extract.** The plan says a change to `audio.*` restarts at `audio`. A real test showed this is wrong: after `audio.rtirq` was turned off, the resumed build skipped the earlier stages and reran `audio`, but `rtirq-init` was still installed in the image, because the root from the earlier run was kept and a stage only adds packages. So the stages that change the root (`theme`, `audio`, `legacy`, `wine`, `yabridge-ilok`, `apps`, flag `WritesRoot`) restart from a fresh `extract` when their inputs changed after an earlier finish. A stage that never finished (a crash or cancel) still resumes in place, as before. Stages after `chroot-down` (manifest, live layer, boot, squash, iso, verify) and their helpers still restart where they changed.
-
-**State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
-
-**Checked** on a real 24.04.5.1 work dir: a boot-script change, a `lib.sh` change and audio changes, plus a full build with four boots (112 passed, 0 failed, 13 not run). Timings are in `docs/phases/v2-u2-stage-hash.md`.
-
 ## Environment notes (this session)
 
 ### D-024 WhiteSur add-ons and automatic updates off (2026-12-14)
@@ -310,16 +293,76 @@ Owner's request: add the add-ons from `docs/whitesur-addons-report.md` and turn 
 - **Archive add-ons**: `fonts-inter` (universe: 4.0 noble, 4.1 resolute; family "Inter") with `font-name`, `document-font-name`, `font-antialiasing='grayscale'`, `font-hinting='slight'`; `gnome-sushi` (universe; 46.0 noble, 50.0 in resolute-updates). `accent-color` is written only for Shell 47+ (GNOME's enum; grey maps to slate). The override was compiled with `--strict` against `gsettings-desktop-schemas` 46.0 and 50.0.
 - **Pinned extensions** (git commit pins, copied like Blur my Shell, schemas compiled): Compiz alike magic lamp effect `69f0a5a` (Shell 45–51), Logo Menu v24.6 `e2a2034` (46–50, default icon `start-here-symbolic`, no vendor logos in its icon set), Search Light `591cadb` (gnome-47 branch, 45–47) and `4e93e0e` (main, 48–50), shortcut Ctrl+Space. The adaptive-effects script also turns the magic lamp off on weak machines.
 - **Deferred**: Rounded Window Corners Reborn needs a TypeScript build and its only tagged release lists Shell 46–48; GDM theme, Firefox theme, GRUB/Plymouth, wallpaper art stay as in the report.
+### D-025 "Theme addon" wizard page (2026-12-14)
+Owner's request: every add-on from `docs/whitesur-addons-report.md` as a checkbox on a new wizard page named "Theme addon", including the items D-024 left out.
+- **Page**: page 7 between Customize and Review (Review, Confirm recipe, Build and Result become 8–11). `ThemeAddons(release, shell)` returns the list from `theme.Addons`; rows the ISO cannot take are disabled with the reason, and a "Not offered" group explains what is left out. Blur my Shell, the login screen and the five D-024 add-ons moved here from page 6.
+- **Rounded corners**: Rounded Window Corners Reborn is TypeScript and the build host has no Node, so `scripts/vendor/build-rounded-corners.sh` compiles two pinned commits (`f484422` for Shell 46–49, `0543f16` for 49–50) into deterministic zips in `engine/vendor`. Pin kind `vendored`: `15-fetch.sh` checks the sha256 and unpacks. On by default; the adaptive-effects script turns it off on weak machines with the magic lamp.
+- **Dock magnification**: Dash2Dock Lite `98ef2ae` (Shell 45–50). Ubuntu Dock is a session-mode extension, so it is put in `disabled-extensions`, which `_getEnabledExtensions` subtracts (gnome-shell 46 `extensionSystem.js`). This leaves SC2's Ubuntu Dock as the default; magnification is opt-in.
+- **Global menu**: Orbit Global Menu `317fb41` (subdir `global-menu@unmade.space`, Shell 48–51), so 26.04 only; opt-in and marked experimental.
+- **Login screen**: the WhiteSur Shell theme is compiled into a gresource (css `url("assets/…")` rewritten to `resource:///org/gnome/shell/theme/assets/…`, WhiteSur's own gresource XML) and registered with `update-alternatives` for `gdm-theme.gresource` at priority 100. Yaru's entry stays at 15, so Yaru updates do not undo it and removing ours falls back. Off by default.
+- **Wallpaper**: rule 10 rules out WhiteSur's wallpapers. The builder's own drawing (the one on the marketing page) is rendered by `scripts/vendor/render-wallpapers.mjs` into `engine/vendor`, set through `picture-uri`/`picture-uri-dark` and listed in `gnome-background-properties`. On by default.
+- **Firefox**: WhiteSur `other/firefox` (the WhiteSur variant only; the variant named after another vendor's OS release is never copied) is staged in `/usr/share/<os>/firefox-chrome`; a first-login script copies it into each snap or deb profile and sets `toolkit.legacyUserProfileCustomizations.stylesheets`. Off by default.
+- **Boot menu**: grub2-themes `4c5a771` files in its own 1080p layout with the builder's background (its `background-whitesur.jpg` is vendor-like), other vendors' OS icons removed, `GRUB_TIMEOUT_STYLE=menu` for 3 s on the installed system. The live ISO menu is unchanged. Off by default.
+- **Flatpak**: installs `flatpak` and gives Flatpak apps the theme at first login with `flatpak override --user`. Flathub is not added. Off by default.
+- **Not offered**: WhiteSur wallpapers (rule 10), a boot splash (no freely licensed one; needs an initrd rebuild), a sound theme (none found), the newer WhiteSur-based theme (a replacement, named after another vendor's OS release).
+### D-026 Linux app optimized for WSL2 (2026-12-15)
+Owner's request: read the README, find what is missing for a Linux app, and write a Linux app optimized for WSL2. Gap list and results: [`linux-wsl2-app.md`](linux-wsl2-app.md).
+- **Not a third host.** Rule 1 stays: two hosts. The app that runs inside a WSL2 distro is the `linuxnative` adapter with a WSL2 mode, found by `DetectWSL` (kernel string, `/etc/wsl.conf`, binfmt interop, `/mnt/wslg`). The `host.Adapter` contract did not change; two optional interfaces were added (`host.Environmental`, `host.Elevator`) so preflight and the app can ask the adapter what it knows.
+- **Root without a password.** In WSL2 with interop, `Run` calls `wsl.exe -d $WSL_DISTRO_NAME -u root --exec …`. A GUI has no terminal for sudo, and a sudo credential can expire in a long build. `wsl.exe -u root` needs no password and is the same route the Windows app already uses. Probed in the owner's distro: multi-line arguments intact, stdin EOF reaches the child (the sandbox keeper depends on it), `unshare` works, about 0.9 s per call. Outside WSL2 the sudo path is unchanged. `PF-ROOT` reports which method is used.
+- **Work and output.** The work directory must be on the distro's Linux disk (`PF-WORKDIR` now fails for 9p, drvfs, ntfs, fuseblk, vfat, exfat, cifs, smb). Projects default to `~/isobuilder-projects`; finished ISOs default to `C:\Users\<you>\isobuilder-output` (the Windows profile is read with `cmd.exe %USERPROFILE%`), and the result page can open Explorer on it.
+- **Windows paths are accepted** in every path field and converted with the Windows adapter's own rules (`C:\x` to `/mnt/c/x`, honouring `[automount] root`).
+- **New preflight checks:** `PF-THEME-TOOLS` (named in C1-2, now real), `PF-ENGINE-TOOLS`, `PF-ROOT`, `PF-WSL`, `PF-WSLG`, `PF-WSL-INTEROP`, `PF-WSLCONFIG`. KVM is probed as root. WSL1 fails (no `unshare` sandbox); missing WSLg, interop and a small `.wslconfig` warn.
+- **Window.** Wails Linux options: software GPU policy (WebKitGTK on WSLg's GPU path blanks the window on some drivers), program name `isobuilder` matching `StartupWMClass`. In WSL2 only, `WEBKIT_DISABLE_DMABUF_RENDERER=1` and `NO_AT_BRIDGE=1` are set when the user has not set them.
+- **Not done, on purpose.** No new error-catalogue entries (`docs/errors.md` is generated). No ISO staging from `/mnt/c`. No AppImage changes (needs FUSE 2). No graphical sudo prompt for a plain Linux machine.
+- **Verified in the owner's Ubuntu 26.04 distro (2026-12-15, after the owner's go-ahead to install packages):** `setup.sh` as root through `wsl.exe`, `install.sh` (Go 1.27.5 toolchain fetched by the Go tool, cgo link against GTK 3 and WebKitGTK 4.1), 17 of 17 preflight checks, and the app window opened under WSLg showing the WSL2 banner from the real backend. A zip from Windows leaves `:Zone.Identifier` markers that Go refuses to embed, so `install.sh` builds from a clean copy (G18).
+- **Not verified:** a full ISO build from the Linux app, clicks on Browse and "Show in Windows Explorer" in the real window, the Start menu entry, and the Playwright e2e. Tracked for U8.
+### D-027 Every Ubuntu Desktop release from 24.04 to 26.10 (2026-12-15)
+Owner's request: add experimental support for Ubuntu 26.10 (GNOME 51), then "all Ubuntu versions from 24 till 26.10, normal and LTS". Facts were read on 2026-12-15 from the Ubuntu archive, Launchpad, `dl.winehq.org` and the upstream extension repositories; no ISO was downloaded and **none of the four new releases has been built or booted**. The published file lists of all six ISOs (not the ISOs) were read: each has `casper/minimal.squashfs`, `minimal.standard.squashfs`, `minimal.standard.live.squashfs`, `install-sources.yaml` and the matching manifests, which is what `00-analyze.sh` needs; 24.10 and later also carry the `*.enhanced-secureboot` layers that 26.04 already has.
+- **One table.** `internal/release` lists 24.04 (noble, Shell 46), 24.10 (oracular, 47), 25.04 (plucky, 48), 25.10 (questing, 49), 26.04 (resolute, 50) and 26.10 (stonking, 51). `isoinfo.Supported`, `recipe.Validate`, `compat`, `theme.Resolve` and the wizard ask it instead of comparing against "24.04" and "26.04". `engine/00-analyze.sh` is a shell script and keeps its own list; `TestEngineListMatches` fails if the two differ.
+- **Tiers.** 24.04 LTS stays tier 1 and 26.04 LTS tier 2 (SC1). The four interim releases are **tier 3, experimental**: the engine accepts them, the compatibility step shows `CMP-RELEASE-EXPERIMENTAL`, and the wizard labels them. Interim releases get nine months of support, so 24.10 (2025-07), 25.04 (2026-01) and 25.10 (2026-07) are already past end of life on 2026-12-15 and raise `CMP-RELEASE-EOL`; 26.10 ends 2027-07.
+- **Old archive.** Ubuntu moves an end-of-life release from `archive.ubuntu.com` to `old-releases.ubuntu.com`, and not on one day. `20-chroot-up.sh` asks the archive for `dists/<suite>/Release`; when it is gone it points the chroot's apt at old-releases for the build, keeps each edited file as `*.isobuilder-orig`, and `59-chroot-down.sh` puts it back, so the shipped image keeps Ubuntu's own sources. If neither server has the suite the build stops with a plain message.
+- **User Themes.** 24.04 has no split package (`gnome-shell-extensions`, SC4); every later release has `gnome-shell-extension-user-theme`.
+- **Wine.** `dl.winehq.org` has suites for all six. i386 exists for noble, oracular and plucky only. The default is Staging 9.21 with yabridge on 24.04 and the newest `winehq-stable` the suite has elsewhere (10.0.0.0 on 24.10, 11.0.0.0 on 25.04 to 26.10). yabridge stays 24.04-only (SC6); its refusal message now names the release.
+- **GNOME Shell 51.** WhiteSur's installer maps every Shell from 48 up to its 48 style, so its Shell theme is offered on 51 with the warning `THM-SHELL-UNCHECKED`. The login-screen theme is **not offered above Shell 50**: Shell 51 rewrote the sign-in screen and the WhiteSur gresource was made for the old one. Logo Menu has a second pin (`ext-logo-menu-51`, v25.2, lists 49 to 51) used only on Shell 51, so 49 and 50 builds stay reproducible. Blur my Shell, magic lamp and the global menu already list 51. **Left out on 51, with the reason shown:** Rounded Window Corners (the pinned builds list 49 and 50; upstream main lists only 51 and needs a vendored build with `scripts/vendor/build-rounded-corners.sh`, which needs Node), Search Light (lists 48 to 50) and Dash2Dock Lite (lists 45 to 50).
+- **Not done, on purpose.** No release older than 24.04 and no flavour (Kubuntu, Xubuntu, Server). The GNOME OS nightly ISO is not Ubuntu and is still refused. `docs/errors.md` was regenerated for the new `SRC-ISO` wording.
+- **Not verified.** A real ISO of 24.10, 25.04, 25.10 or 26.10: the `.disk/info` line and the `install-sources` form (the file lists show the files, not their content), the archive fallback against a live end-of-life suite, and every theme option on a booted Shell 47 to 51. Tracked as U15.
+
 ### E-003 Cloud Linux session (2026-12-13)
 - Phase 0 ran in a cloud Linux container (Ubuntu 24.04, root, 4 vCPUs, 15 GiB, 61 GB free, **no KVM**), not on the owner's Windows machine. E-001 still blocks the WSL2 run.
 - Network allowlist: `releases.ubuntu.com`, `archive.ubuntu.com`, GitHub, PyPI and proxy.golang.org reachable; **`dl.winehq.org` and `ubuntu.com` blocked**, so WineHQ (U11) and the IP policy (U13) were not re-read.
 - The GitHub REST API could not read third-party repositories from this session; tags were read with `git ls-remote` and files from shallow clones at the pinned refs.
+
+### D-028 Background select and icon pack on page 6; the default icons are another vendor's (2026-12-15)
+Owner's request: "Background select" and "Change Icon pack" in the theme options, with `https://github.com/zagnut531/macOS-27-Icons` as the default pack. The owner also put a copy of it on their disk.
+- **The owner overrides rule 10 for icons.** The pack (zagnut531/macOS-27-Icons) is PNG exports of another vendor's application icons and states no licence. It is the default because the owner asked for it. The wizard, the check `CMP-THM-ICONS-LICENCE` (information) and `/usr/share/doc/<os>-icons27/README` in the image say not to publish or sell such an image. WhiteSur and Yaru are the alternatives. The pictures are not stored in this repository.
+- **Not an icon theme upstream:** PNG files in dated folders. The build makes `<os>-icons27` (`engine/lib/iconpack.py`): 27 applications mapped to Linux icon names, the newest copy of each, scaled to 256 and 512 px by the image's own GdkPixbuf, inheriting WhiteSur, Adwaita and hicolor. Snap applications (Firefox, App Center) name their icon by path and keep their own.
+- **Source:** pin `iconpack-macos27` at commit `f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7` (about 250 MB), or the folder the user names, which is used as it is and not compared with the pin.
+- **Background:** the builder's wallpaper (default), "Ubuntu-DAW (GTK Edition)", "Ubuntu-GTK-DAW-ISO-Builder" (original drawings, one picture for light and dark, in `engine/vendor`), the user's JPG or PNG, or Ubuntu's own (the Wallpaper add-on off).
+- **Existing projects** get the new default icon pack, so their recipe changes and has to be confirmed again (rule 3).
+- **Checker fix:** `one-dock` failed on every image with dock magnification, because Dash2Dock Lite was not counted as a dock.
 
 ---
 
 # Earlier entries (Vib-based build)
 
 Kept as written apart from the superseded marks. H6, D-001, D-003, D-004, E-001 and E-002 still apply.
+
+### D-029 Per-stage checkpoint hash (v2 U2, 2026-12-16)
+Closes P1 (O1). The single hash over every engine file is replaced by one hash per stage (`internal/build/stagehash.go`).
+
+**What a stage's hash covers:**
+- the previous stage's hash, the stage ID and its arguments;
+- its own script, `lib.sh` and `lib/jget.py`;
+- the engine files it declares in `Uses`: helpers (`lib/*.py`, `lib/*.sh`) and vendored files it names (`vendor/*.jpg`; vendored zips are covered by their sha256 pin in `pins`);
+- the inputs it declares in `Reads`: `build.json` keys (a key covers everything under it), `*` for the whole input, `@overlay` (every overlay file), `@overlay:<prefix>` (overlay files under one path), `@bundles` (the offline bundles). `work`, `source.iso` and `os.id` are read by every stage.
+
+**Declarations cannot drift.** `TestStageDeclarations` reads every script and fails when it calls a `lib/` helper, `jget`s a key, reads `$INPUT` whole (or hands it to a helper without declaring the keys that helper reads, `helperInput`), names a vendored file, or reads the overlay or bundles without a matching declaration. `TestDeclarationCheckCatchesPlantedDependency` proves the check fails on a planted dependency. Both run in the normal `go test ./...` CI step.
+
+**Deviation from the plan (rule 14): a stage that writes the system image restarts from extract.** The plan says a change to `audio.*` restarts at `audio`. A real test showed this is wrong: after `audio.rtirq` was turned off, the resumed build skipped the earlier stages and reran `audio`, but `rtirq-init` was still installed in the image, because the root from the earlier run was kept and a stage only adds packages. So the stages that change the root (`theme`, `audio`, `legacy`, `wine`, `yabridge-ilok`, `apps`, flag `WritesRoot`) restart from a fresh `extract` when their inputs changed after an earlier finish. A stage that never finished (a crash or cancel) still resumes in place, as before. Stages after `chroot-down` (manifest, live layer, boot, squash, iso, verify) and their helpers still restart where they changed.
+
+**State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
+
+**Checked** on a real 24.04.5.1 work dir: a boot-script change, a `lib.sh` change and audio changes, plus a full build with four boots (112 passed, 0 failed, 13 not run). Timings are in `docs/phases/v2-u2-stage-hash.md`.
 
 ## Hypotheses from section 2
 
@@ -430,6 +473,9 @@ Defaults for all users (decided, spike verification open):
 
 ### D-007 Preflight thresholds (provisional) — values kept as provisional; see SC14 and P0-12
 - The spike has not run (see Environment E-001), so thresholds are provisional: free disk ≥ 60 GiB in the build environment, RAM ≥ 8 GiB, 4+ CPUs recommended. Marked provisional in the UI until measured.
+
+### U15. Releases 24.10, 25.04, 25.10 and 26.10 — open
+- Added in D-027 from archive, Launchpad, WineHQ and upstream facts only. No ISO of these releases was downloaded: the layer layout, the `install-sources` form, the archive fallback and every theme option on Shell 47 to 51 stay unbooted. Wine facts read 2026-12-15: i386 at WineHQ for noble, oracular and plucky only.
 
 ---
 

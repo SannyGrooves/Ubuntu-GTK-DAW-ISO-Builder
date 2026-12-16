@@ -39,13 +39,13 @@ type Stage struct {
 	Chroot bool
 	// Uses lists the engine helpers the script calls besides lib.sh and lib/jget.py, and Reads
 	// the build.json keys it reads besides work, source.iso and os.id (plus "*", "@overlay",
-	// "@bundles"). Both feed the stage's checkpoint hash (D-025); TestStageDeclarations keeps
+	// "@bundles"). Both feed the stage's checkpoint hash (D-029); TestStageDeclarations keeps
 	// them in step with the scripts.
 	Uses  []string
 	Reads []string
 	// WritesRoot marks the chroot stages that install into the extracted root. Their changes
 	// pile up, so when one of them must rerun because its inputs changed, the build restarts
-	// from extract with a fresh root instead (D-025). An unfinished stage resumes in place.
+	// from extract with a fresh root instead (D-029). An unfinished stage resumes in place.
 	WritesRoot bool
 }
 
@@ -62,11 +62,11 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "extract", Script: "10-extract.sh", Uses: []string{"lib/analyze.py", "lib/merge_layer.py"}, Reads: []string{"legacy.options.lean"}},
 		{ID: "fetch-pinned", Script: "15-fetch.sh", Reads: []string{"pins"}},
 		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite"}},
-		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
+		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
 		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Reads: []string{"audio.enabled", "audio.packages"}},
 		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},
 		{ID: "wine", WritesRoot: true, Script: "50-wine.sh", Chroot: true, Reads: []string{"source.suite", "wine"}},
-		{ID: "yabridge-ilok", WritesRoot: true, Script: "55-yabridge-ilok.sh", Chroot: true, Reads: []string{"wine.options.yabridge", "wine.yabridge_version"}},
+		{ID: "yabridge-ilok", WritesRoot: true, Script: "55-yabridge-ilok.sh", Chroot: true, Reads: []string{"wine.options.yabridge", "wine.options.ilok", "wine.yabridge_version"}},
 		{ID: "apps", WritesRoot: true, Script: "58-apps.sh", Chroot: true, Uses: []string{"lib/seed.py"},
 			Reads: []string{"apps.ubuntu", "overlay_files", "remove_packages", "remove_snaps", "shell_steps", "units", readOverlay, readBundles}},
 		{ID: "chroot-down", Script: "59-chroot-down.sh"},
@@ -108,6 +108,8 @@ type Event struct {
 	Stage   string    `json:"stage"`
 	Status  string    `json:"status"` // running, passed, failed, skipped, not-run, log
 	Message string    `json:"message"`
+	Step    int       `json:"step,omitempty"`  // position of the stage in this build, from 1
+	Total   int       `json:"total,omitempty"` // number of stages in this build
 }
 
 // Checkpoint records a finished stage.
@@ -227,7 +229,7 @@ type Prepared struct {
 	EngineDir string // Linux path
 	InputFile string // Linux path of build.json
 	// InputHash seeds the hash chain. With hash inputs from Prepare each stage then hashes only
-	// what it depends on (D-025); without them (tests) every stage hashes InputHash alone.
+	// what it depends on (D-029); without them (tests) every stage hashes InputHash alone.
 	InputHash string
 	hi        *hashInputs
 }
@@ -408,7 +410,7 @@ func (r *Runner) runScript(ctx context.Context, p Prepared, st Stage) (string, [
 // restartIndex is the first stage a resume must run. Normally that is the first stage whose
 // checkpoint does not match. If that stage writes into the root and finished earlier with other
 // inputs, the root holds the old choices (installed packages, files), so the resume restarts at
-// extract, which makes a fresh root (D-025).
+// extract, which makes a fresh root (D-029).
 func restartIndex(stages []Stage, hashes []string, state State) int {
 	for i, st := range stages {
 		if state.done(st.ID, hashes[i]) {
@@ -475,7 +477,7 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 		needUp := st.Chroot && st.ID != "chroot-up" && !chrootUp
 		mustDown := st.ID == "chroot-down" && chrootUp
 		if r.Resume && i < restartAt && state.done(st.ID, hash) && !mustDown {
-			r.emit(Event{Stage: st.ID, Status: "skipped", Message: "finished earlier with the same inputs"})
+			r.emit(Event{Stage: st.ID, Status: "skipped", Message: "finished earlier with the same inputs", Step: i + 1, Total: len(stages)})
 			continue
 		}
 		if needUp {
@@ -489,7 +491,7 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 			runErr = ErrCancelled
 			break
 		}
-		r.emit(Event{Stage: st.ID, Status: "running", Message: fmt.Sprintf("stage %d of %d", i+1, len(stages))})
+		r.emit(Event{Stage: st.ID, Status: "running", Message: fmt.Sprintf("stage %d of %d", i+1, len(stages)), Step: i + 1, Total: len(stages)})
 		// Later checkpoints describe a root this run will replace.
 		state.drop(stages[i:])
 		if r.StateFile != "" {

@@ -55,6 +55,16 @@ pins:
     url: https://github.com/icedman/search-light
     commit: 4e93e0e3e2fba8512dfd588177b7a6a2a71c9f1e
     licence: GPL-3.0
+  - id: ext-rounded-corners
+    kind: vendored
+    url: https://github.com/flexagoon/rounded-window-corners
+    commit: 0543f167cda02f2a013ae7d614a990d241e2352c
+    sha256: aefce6a6f2ecb129acb17ccdb62b6fc7b0135efab14cd9a2fd27a3e36e51d9e2
+    licence: GPL-3.0
+  - id: iconpack-macos27
+    url: https://github.com/zagnut531/macOS-27-Icons
+    commit: f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7
+    licence: 'none: Apple''s artwork'
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -82,22 +92,37 @@ theme:
     magic_lamp: true
     logo_menu: true
     search_launcher: true
+    rounded_corners: true
+    dock_magnify: false
+    global_menu: false
+    wallpaper: true
+    background: builder
+    icon_pack: macos27
+    firefox_theme: false
+    grub_theme: false
+    flatpak_theme: false
   gtk_theme: WhiteSur-Dark
-  icon_theme: WhiteSur-dark
+  icon_theme: studio-desk-icons27
   cursor_theme: WhiteSur-cursors
   whitesur_shell_theme: true
   blur_my_shell_installed: true
   blur_my_shell_enabled: true
   user_themes_package: gnome-shell-extension-user-theme
-  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com
+  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com, rounded-window-corners@fxgn
   addon_extensions:
     - compiz-alike-magic-lamp-effect@hermes83.github.com
     - logomenu@aryan_k
     - search-light@icedman.github.com
+    - rounded-window-corners@fxgn
   addon_packages:
     - fonts-inter
     - gnome-sushi
   accent_color: blue
+  login_screen_theme: false
+  wallpaper: true
+  firefox_theme: false
+  grub_theme: false
+  flatpak_theme: false
 audio:
   options:
     enabled: true
@@ -142,12 +167,10 @@ wine:
   packages:
     - winehq-stable=11.0.0.0~resolute-1
     - wine-stable=11.0.0.0~resolute-1
-    - wine-stable-amd64=11.0.0.0~resolute-1
     - winetricks
   hold:
     - winehq-stable
     - wine-stable
-    - wine-stable-amd64
   i386: false
   key_fingerprint: D43F640145369C51D786DDEA76F1A20FF987672F
 apps:
@@ -252,7 +275,7 @@ overlay_files:
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 233d3172eddd4988ecea74ac20b7095af223e84a168069b0939c91121994d943
+    sha256: 94084ab25fe4de0eda428b9a3ee6b3e81d4dcc1e292c698cb0d0f5eee22ded3d
   - path: /usr/libexec/studio-desk/audio-group
     mode: "0755"
     layer: root
@@ -270,7 +293,13 @@ overlay_files:
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: 8539d5bd6db7e66120a2e096ffbfff93db817586ea39c5a67309cda8b3818a9f
+    sha256: 8c718b07c08f11ee6ab7960486d1e692e016277aae41fa57c1bb77111c6aa8cc
+  - path: /usr/share/gnome-background-properties/studio-desk-wallpapers.xml
+    mode: "0644"
+    layer: root
+    feature: THM-WALLPAPER
+    source: gnome-control-center
+    sha256: 8a44493560db195bab534d5e47970a50abd6117ab43f211ea35c4df35029c06e
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -310,7 +339,13 @@ steps:
     does: install fonts-inter, gnome-sushi from the Ubuntu archive
   - id: theme-addon-extensions
     stage: 30-theme.sh
-    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light'
+    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light, ext-rounded-corners'
+  - id: theme-icon-pack
+    stage: 30-theme.sh
+    does: make an icon theme over WhiteSur from the pictures in the pinned commit of https://github.com/zagnut531/macOS-27-Icons
+  - id: theme-wallpaper
+    stage: 30-theme.sh
+    does: install the builder's own light and dark wallpaper
   - id: theme-defaults
     stage: 30-theme.sh
     does: write and compile the GSettings vendor override

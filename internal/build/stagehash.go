@@ -14,7 +14,7 @@ import (
 	"isobuilder/engine"
 )
 
-// Per-stage checkpoint hashes (v2 U2, D-025). A stage's hash covers only what it can depend
+// Per-stage checkpoint hashes (v2 U2, D-029). A stage's hash covers only what it can depend
 // on: its own script, lib.sh and jget.py (every script sources them), the helpers it declares
 // in Uses, the build.json values it declares in Reads, and the previous stage's hash. So a
 // change to 70-boot.sh reruns boot and what follows, not the extract and chroot stages.

@@ -13,7 +13,7 @@
     schema: 1, name: o.Name, id: o.ID, version: "2026.12.13", isoLabel: o.Label || `${o.Name} 24.04`, outputDir: o.Dir + "/output", workDir: "/work/" + o.ID,
     source: { iso: o.ISO, sha256: "ab".repeat(32), signatureOk: true, release: "24.04", suite: "noble", shellMajor: "46", preemptDynamic: true, volumeId: "Ubuntu 24.04.5 LTS amd64", installSourcesForm: "list" },
     customSources: [], ubuntuApps: [], githubApps: [],
-    theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true, interFont: true, filePreview: true, magicLamp: true, logoMenu: true, searchLauncher: true },
+    theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true, interFont: true, filePreview: true, magicLamp: true, logoMenu: true, searchLauncher: true, roundedCorners: true, dockMagnify: false, globalMenu: false, wallpaper: true, firefoxTheme: false, grubTheme: false, flatpakTheme: false },
     updates: { autoUpdatesOff: true },
     audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, rtcqs: true },
     legacy: { zram: true, zramHostMemoryLimitMiB: 4096, compression: "zstd", blockSize: "128K", lean: false },
@@ -30,6 +30,12 @@
     Preflight: async () => ({ report: { host: "fake", workDir: "/work", results: [{ id: "PF-ROOT", title: "root", status: "pass", detail: "ok" }] } }),
     PickFile: async () => "/isos/ubuntu-24.04.5-desktop-amd64.iso",
     PickFolder: async () => "/projects/studio",
+    // WSL2 app (docs/linux-wsl2-app.md). Default: a plain Linux machine, so the wizard looks as before.
+    // Set localStorage "fake.env" to a JSON EnvironmentInfo with wsl2:true to see the WSL2 banner and defaults.
+    Environment: async () => JSON.parse(localStorage.getItem("fake.env") || "null") || { host: "fake", wsl2: false, gui: true, interop: false, projectsDir: "" },
+    NormalizePath: async (p) => (/^[A-Za-z]:[\\/]/.test(p) ? "/mnt/" + p[0].toLowerCase() + "/" + p.slice(3).replace(/\\/g, "/") : p),
+    WindowsPath: async (p) => (p.startsWith("/mnt/") ? p[5].toUpperCase() + ":\\" + p.slice(7).replace(/\//g, "\\") : p),
+    Reveal: async (p) => { calls.push(["Reveal", p]); },
     CreateProject: async (o) => {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(o.ID)) throw new Error("os.id must be lower-case letters, digits and '-'");
       emit("progress", { stage: "verify-source", status: "passed", message: "sha256 and signature ok" });
@@ -46,8 +52,36 @@
     SearchUbuntu: async (suite, q) => ({ results: ["ardour", "qjackctl", "jackd2"].filter((n) => n.includes(q)).map((n) => ({ origin: "stable official", name: n, version: "1.0", component: "universe", suite, installedSizeKB: 2048, summary: n + " summary" })), stale: [] }),
     SearchGitHub: async (q) => [{ fullName: "example/drums", description: "drum kit", stars: 12, licence: "MIT", sizeKB: 100, archived: false, defaultBranch: "main" }],
     PinGitHub: async () => "c0ffee".padEnd(40, "0"),
-    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"] }),
+    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"],
+      backgrounds: [["builder", "ISO Builder wallpaper (default)"], ["daw-gtk", "Ubuntu-DAW (GTK Edition)"], ["daw-name", "Ubuntu-GTK-DAW-ISO-Builder"], ["custom", "My own picture"], ["ubuntu", "Ubuntu's own background"]].map(([value, label]) => ({ value, label })),
+      iconPacks: [["macos27", "macOS 27 icons (default)"], ["whitesur", "WhiteSur"], ["yaru", "Yaru (Ubuntu's own)"]].map(([value, label]) => ({ value, label })) }),
+    // The same list theme.Addons returns for 24.04 with GNOME Shell 46.
+    ThemeAddons: async (release, shell) => { calls.push(["ThemeAddons", release, shell]); return [
+        {"key": "blur", "group": "On the desktop", "title": "Blur my Shell", "description": "Translucent, blurred top bar, overview and dock. Off at first login on machines without a GPU.", "available": true},
+        {"key": "interFont", "group": "On the desktop", "title": "Inter font and smooth text", "description": "Inter as the interface font, greyscale antialiasing and slight hinting.", "available": true},
+        {"key": "filePreview", "group": "On the desktop", "title": "Space-bar file preview", "description": "Select a file in Files and press Space to see or hear it (GNOME Sushi).", "available": true},
+        {"key": "magicLamp", "group": "On the desktop", "title": "Magic lamp minimise", "description": "Minimised windows pour into their dock icon. Off at first login on machines without a GPU.", "available": true},
+        {"key": "roundedCorners", "group": "On the desktop", "title": "Rounded window corners", "description": "Rounded corners on every window, including older GTK, Qt and Wine plug-in windows.", "available": true},
+        {"key": "logoMenu", "group": "On the desktop", "title": "System menu in the top bar", "description": "About this computer, settings, force quit, restart and shut down at the left of the top bar (Logo Menu, neutral icon).", "available": true},
+        {"key": "searchLauncher", "group": "On the desktop", "title": "Search launcher", "description": "Ctrl+Space opens a search bar for apps, files and settings (Search Light).", "available": true},
+        {"key": "globalMenu", "group": "On the desktop", "title": "Global menu bar", "description": "The focused app's menus in the top bar. Apps without exported menus get a menu of their keyboard shortcuts (experimental).", "available": false, "reason": "needs GNOME Shell 48 to 51; this ISO has 46"},
+        {"key": "dockMagnify", "group": "On the desktop", "title": "Dock magnification", "description": "Replaces Ubuntu Dock with Dash2Dock Lite: icons grow and bounce under the pointer. The dock settings on step 6 no longer apply.", "available": true},
+        {"key": "loginScreen", "group": "Around the desktop", "title": "Login screen theme", "description": "The WhiteSur Shell theme on the login screen, installed so Ubuntu updates keep it.", "available": true},
+        {"key": "wallpaper", "group": "Around the desktop", "title": "Wallpaper", "description": "The background picked on page 6. Off keeps Ubuntu's own.", "available": true},
+        {"key": "firefoxTheme", "group": "Around the desktop", "title": "Firefox theme", "description": "WhiteSur's Firefox theme, added to each Firefox profile at the next login after Firefox first runs.", "available": true},
+        {"key": "grubTheme", "group": "Around the desktop", "title": "Boot menu theme", "description": "A WhiteSur-style boot menu on the installed system, shown for 3 seconds at start-up.", "available": true},
+        {"key": "flatpakTheme", "group": "Around the desktop", "title": "Flatpak apps", "description": "Installs Flatpak and gives Flatpak apps the WhiteSur theme. Add Flathub yourself with one command.", "available": true},
+        {"key": "vendorWallpapers", "group": "Not offered", "title": "WhiteSur wallpapers", "description": "", "available": false, "reason": "copies of another vendor's wallpapers (rule 10); the builder's own wallpaper above replaces them"},
+        {"key": "bootSplash", "group": "Not offered", "title": "Boot splash", "description": "", "available": false, "reason": "no freely licensed WhiteSur-style splash was found, and changing it means rebuilding the installer's initrd; Ubuntu's own splash stays"},
+        {"key": "soundTheme", "group": "Not offered", "title": "Sound theme", "description": "", "available": false, "reason": "no freely licensed sound theme in this style was found"},
+        {"key": "newerTheme", "group": "Not offered", "title": "Newer WhiteSur-based theme", "description": "", "available": false, "reason": "a replacement for WhiteSur rather than an add-on, and named after another vendor's OS release"}
+    ]; },
     Check: async () => findings(store.project),
+    WineVersions: async (release) => ({
+      stable: ["11.0.0.0", "10.0.0.0"], staging: ["12.0~rc2", "9.21", "9.8"], devel: [],
+      ilok: release >= "24.04" && release <= "25.04",
+      ilokNotice: "Only Ubuntu 24.04 to 25.04 supports this: their Universe repository has Wine 9.0~repack-4build3. Higher versions of Ubuntu (newer than 25.04) won't work.",
+    }),
     ApplyFix: async (dir, action) => { const p = store.project; if (action === "mitigations-on") p.audio.mitigationsOff = false; store.project = p; return p; },
     Simulate: async () => [{ id: "CMP-APT-OK", check: 2, severity: "info", message: "apt can install the selection", fixes: [] }],
     Gate: async () => {
@@ -70,7 +104,10 @@
       let i = 0;
       const tick = () => {
         if (window.__cancelled) { emit("progress", { stage: "chroot-down", status: "passed", message: "binds released" }); emit("build-done", { error: "build cancelled; the chroot binds were released", code: 30, report: { checks: [] } }); return; }
-        if (i < stages.length) { emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return; }
+        if (i < stages.length) {
+          emit("progress", { stage: stages[i], status: "running", message: `stage ${i + 1} of ${stages.length}`, step: i + 1, total: stages.length });
+          emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return;
+        }
         localStorage.setItem("fake.result", "1");
         emit("build-done", { code: 22, summary: "Verification: 2 passed, 0 failed, 1 not run.", report: { checks: [] } });
       };

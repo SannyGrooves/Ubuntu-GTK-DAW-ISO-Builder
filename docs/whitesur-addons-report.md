@@ -43,10 +43,26 @@ Second prompt, as optimized and carried out:
 | 5 | accent-color | done, automatic on Shell 47+ (THM-20) |
 | 6 | GNOME Sushi | done, option "Space bar file preview" (THM-21) |
 | 7 | Magic lamp | done, pinned commit, option (THM-22) |
-| 8 | Rounded corners | deferred: needs a TypeScript build, tagged release covers 46–48 only (THM-25) |
+| 8 | Rounded corners | done: vendored build of pinned commits, on by default (THM-25, D-025) |
 | 9 | Logo Menu | done, pinned v24.6 for Shell 46–50, option (THM-23) |
 | 10 | Search launcher | done with Search Light (GPL-3.0), per-Shell commits, Ctrl+Space, option (THM-24) |
 | — | Automatic updates off | done, page 5 switch (UPD-01) |
+| 11 | Login screen | done, opt-in on the Theme addon page (THM-14, D-025) |
+| 12 | Wallpaper | the builder's own original wallpaper, on by default; WhiteSur's are not offered (THM-29) |
+| 13 | Firefox theme | done, opt-in (THM-30) |
+| 14 | Flatpak apps | done, opt-in (THM-15) |
+| 15 | GRUB theme | done, opt-in, installed system only (THM-31) |
+| 16 | Boot splash | not offered: no freely licensed theme |
+| 17 | Dock magnification | done, opt-in, replaces Ubuntu Dock (THM-27) |
+| 18 | Global menu bar | done, opt-in, Shell 48+ only (THM-28) |
+| 19 | Sound theme | not offered: none found |
+
+Third prompt, as optimized and carried out (D-025):
+
+> Add a wizard page named "Theme addon" with one checkbox for every add-on in this report, including those left out
+> so far (rounded corners, login screen, wallpaper, Firefox, GRUB, Flatpak, dock magnification, global menu). Grey out
+> any add-on the ISO's GNOME Shell cannot take and say why, and list the items that cannot be done safely (another
+> vendor's wallpapers, boot splash, sound theme) as "Not offered" with the reason. Pin every source per rule 4.
 
 None of this has been booted yet; every row is "done, unverified" in `features.md` until a booted 24.04 and 26.04 check.
 

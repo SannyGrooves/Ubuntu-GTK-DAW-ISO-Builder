@@ -182,3 +182,70 @@ func TestThemeStepsAlwaysPresent(t *testing.T) {
 		}
 	}
 }
+
+// Every "Theme addon" choice on for 26.04 (Shell 50): each one adds its pin, step and files.
+func TestThemeAddonPageAllOn(t *testing.T) {
+	p := base("26.04")
+	o := &p.Theme
+	o.LoginScreen, o.DockMagnify, o.GlobalMenu, o.FirefoxTheme, o.GrubTheme, o.FlatpakTheme = true, true, true, true, true, true
+	res, err := Generate(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Problems) > 0 {
+		t.Fatalf("problems: %v", res.Problems)
+	}
+	pins := map[string]Pin{}
+	for _, pin := range res.Recipe.Pins {
+		pins[pin.ID] = pin
+	}
+	for _, id := range []string{"ext-rounded-corners", "ext-dash2dock-lite", "ext-global-menu", "grub2-themes"} {
+		if _, ok := pins[id]; !ok {
+			t.Errorf("pin %s missing", id)
+		}
+	}
+	if pins["ext-rounded-corners"].Kind != "vendored" {
+		t.Errorf("rounded corners pin kind = %q", pins["ext-rounded-corners"].Kind)
+	}
+	steps := map[string]bool{}
+	for _, s := range res.Recipe.Steps {
+		steps[s.ID] = true
+	}
+	for _, id := range []string{"theme-login-screen", "theme-wallpaper", "theme-firefox", "theme-grub"} {
+		if !steps[id] {
+			t.Errorf("step %s missing", id)
+		}
+	}
+	files := map[string]bool{}
+	for _, f := range res.Overlay {
+		files[f.Path] = true
+	}
+	for _, path := range []string{"/etc/default/grub.d/96-studio-desk-theme.cfg", "/usr/libexec/studio-desk/firefox-theme",
+		"/usr/libexec/studio-desk/flatpak-theme", "/usr/share/gnome-background-properties/studio-desk-wallpapers.xml"} {
+		if !files[path] {
+			t.Errorf("overlay file %s missing", path)
+		}
+	}
+	if got := res.Recipe.Theme.DisabledExtensions; len(got) != 1 || got[0] != "ubuntu-dock@ubuntu.com" {
+		t.Errorf("disabled extensions = %v", got)
+	}
+	if !contains(res.Recipe.Theme.AddonPackages, "flatpak") {
+		t.Errorf("flatpak package missing: %v", res.Recipe.Theme.AddonPackages)
+	}
+	// Off by default: none of the optional pins are fetched.
+	def, _ := Generate(base("26.04"))
+	for _, pin := range def.Recipe.Pins {
+		if pin.ID == "grub2-themes" || pin.ID == "ext-global-menu" || pin.ID == "ext-dash2dock-lite" {
+			t.Errorf("pin %s present with the add-on off", pin.ID)
+		}
+	}
+}
+
+func contains(l []string, v string) bool {
+	for _, x := range l {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}

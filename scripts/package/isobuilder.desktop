@@ -1,8 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=ISO Builder
+GenericName=Ubuntu ISO remaster wizard
 Comment=Remaster a stock Ubuntu Desktop ISO
 Exec=isobuilder
 Icon=isobuilder
-Categories=Development;System;
 Terminal=false
+Categories=Development;System;
+Keywords=iso;ubuntu;remaster;audio;wsl;
+StartupNotify=true
+StartupWMClass=isobuilder

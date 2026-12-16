@@ -7,10 +7,10 @@ After this phase, a resumed build reruns only the stages whose script, helpers o
 - `internal/build/stagehash.go` (new): the per-stage hash;
 - `internal/build/build.go`: `Uses`, `Reads` and `WritesRoot` per stage, `restartIndex`, dropping stale checkpoints;
 - `internal/build/stagehash_test.go` (new): declaration check and resume tests;
-- `docs/decisions.md` (D-025).
+- `docs/decisions.md` (D-029).
 
 ## What's done
-- [x] Each stage's checkpoint hash covers the previous stage's hash, its ID and arguments, its script, `lib.sh`, `lib/jget.py`, the helpers it declares (`Uses`) and the inputs it declares (`Reads`). The single hash over every engine file is gone (D-025).
+- [x] Each stage's checkpoint hash covers the previous stage's hash, its ID and arguments, its script, `lib.sh`, `lib/jget.py`, the helpers it declares (`Uses`) and the inputs it declares (`Reads`). The single hash over every engine file is gone (D-029).
 - [x] `Reads` takes `build.json` keys (a key covers everything under it), `*` (the whole input), `@overlay`, `@overlay:<prefix>` and `@bundles`.
 - [x] `TestStageDeclarations` fails when a script calls a `lib/` helper, `jget`s a key, reads `$INPUT` whole, or reads the overlay or bundles without declaring it. `TestDeclarationCheckCatchesPlantedDependency` plants a missing dependency and expects the failure.
 - [x] Unit tests: an audio change rehashes only audio onward; the theme hash ignores overlay files outside the schema directory; `restartIndex` for all-done, boot changed, audio changed and audio never finished.

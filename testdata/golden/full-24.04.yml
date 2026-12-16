@@ -55,6 +55,16 @@ pins:
     url: https://github.com/icedman/search-light
     commit: 591cadb98f88635b17a1b9671acc9ff958c9f9f9
     licence: GPL-3.0
+  - id: ext-rounded-corners-46
+    kind: vendored
+    url: https://github.com/flexagoon/rounded-window-corners
+    commit: f484422fc4d263d46a3e78bd8ed495b3d933528f
+    sha256: 3d185f80edd7bedb218b013f7ec6c716fdeb4e9bebef55c9f6752f41d52304e5
+    licence: GPL-3.0
+  - id: iconpack-macos27
+    url: https://github.com/zagnut531/macOS-27-Icons
+    commit: f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7
+    licence: 'none: Apple''s artwork'
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -63,6 +73,11 @@ pins:
     tag: 5.1.1
     sha256: d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47
     licence: GPL-3.0
+  - id: wine-ilok-src
+    url: https://gitlab.winehq.org/wine/wine.git
+    tag: wine-9.4
+    commit: 1719aef8cbc99994ec93848ae6e9e29e5c4beb78
+    licence: LGPL-2.1-or-later
   - id: rtcqs
     url: https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz
     tag: 0.6.7
@@ -87,21 +102,36 @@ theme:
     magic_lamp: true
     logo_menu: true
     search_launcher: true
+    rounded_corners: true
+    dock_magnify: false
+    global_menu: false
+    wallpaper: true
+    background: builder
+    icon_pack: macos27
+    firefox_theme: false
+    grub_theme: false
+    flatpak_theme: false
   gtk_theme: WhiteSur-Light-solid-purple
-  icon_theme: WhiteSur-purple-light
+  icon_theme: studio-desk-icons27
   cursor_theme: WhiteSur-cursors
   whitesur_shell_theme: true
   blur_my_shell_installed: true
   blur_my_shell_enabled: true
   user_themes_package: gnome-shell-extensions
-  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com
+  enabled_extensions: Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + user-theme@gnome-shell-extensions.gcampax.github.com, blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, logomenu@aryan_k, search-light@icedman.github.com, rounded-window-corners@fxgn
   addon_extensions:
     - compiz-alike-magic-lamp-effect@hermes83.github.com
     - logomenu@aryan_k
     - search-light@icedman.github.com
+    - rounded-window-corners@fxgn
   addon_packages:
     - fonts-inter
     - gnome-sushi
+  login_screen_theme: false
+  wallpaper: true
+  firefox_theme: false
+  grub_theme: false
+  flatpak_theme: false
 audio:
   options:
     enabled: true
@@ -290,7 +320,7 @@ overlay_files:
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 233d3172eddd4988ecea74ac20b7095af223e84a168069b0939c91121994d943
+    sha256: 94084ab25fe4de0eda428b9a3ee6b3e81d4dcc1e292c698cb0d0f5eee22ded3d
   - path: /usr/libexec/studio-desk/audio-group
     mode: "0755"
     layer: root
@@ -308,7 +338,7 @@ overlay_files:
     layer: root
     feature: WIN-ILOK
     source: SC7, S55
-    sha256: b172387c4cb118d867842d618844a95966af8b4fdbd024b3f5383298b995f770
+    sha256: fca2f75e80414780273071abbf04b90c931d53b7d45aa4c5404d86c70267c46c
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root
@@ -320,7 +350,13 @@ overlay_files:
     layer: root
     feature: THM-DEFAULTS
     source: S18, S19, S20, S45
-    sha256: fb0944cb1b648527e7321bec2d043eaf4f6f8f97c94f32179d2525c32322a7e9
+    sha256: 1d68184ec2b7060ec421aa465c8977f8a227a4a7470d784b86ddc9e24c50a908
+  - path: /usr/share/gnome-background-properties/studio-desk-wallpapers.xml
+    mode: "0644"
+    layer: root
+    feature: THM-WALLPAPER
+    source: gnome-control-center
+    sha256: 8a44493560db195bab534d5e47970a50abd6117ab43f211ea35c4df35029c06e
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -360,7 +396,13 @@ steps:
     does: install fonts-inter, gnome-sushi from the Ubuntu archive
   - id: theme-addon-extensions
     stage: 30-theme.sh
-    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47'
+    does: 'install the pinned add-on extensions system-wide: ext-magic-lamp, ext-logo-menu, ext-search-light-47, ext-rounded-corners-46'
+  - id: theme-icon-pack
+    stage: 30-theme.sh
+    does: make an icon theme over WhiteSur from the pictures in the pinned commit of https://github.com/zagnut531/macOS-27-Icons
+  - id: theme-wallpaper
+    stage: 30-theme.sh
+    does: install the builder's own light and dark wallpaper
   - id: theme-defaults
     stage: 30-theme.sh
     does: write and compile the GSettings vendor override
@@ -384,7 +426,7 @@ steps:
     does: WineHQ repository with the pinned key, exact versions, hold
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
-    does: yabridge release, iLok first-login script
+    does: yabridge release, Wine 9.4 built from source for iLok, iLok first-login script
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps
