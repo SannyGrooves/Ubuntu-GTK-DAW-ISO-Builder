@@ -16,11 +16,14 @@ machine yet, the line says so. The full engineering list, with IDs and evidence,
   on the page you left.
 - **Windows-safe output**: file names, case collisions, long paths and the 32-character ISO volume label are
   checked before anything is written.
+- **Or run the Linux app inside WSL2** and use it on the Windows desktop through WSLg: no sudo password, Windows
+  paths accepted, finished ISOs in `C:\Users\<you>\isobuilder-output` (see `docs/linux-wsl2-app.md`).
 - **Portable**: unzip and run. No installer and no admin rights; needs the WebView2 runtime (built into Windows 11).
 
 ## The wizard, step by step
 
-1. **Project and source ISO**: picks a stock Ubuntu Desktop 24.04 LTS (tier 1) or 26.04 LTS (tier 2) ISO, checks
+1. **Project and source ISO**: picks a stock Ubuntu Desktop ISO, 24.04 LTS or 26.04 LTS (tested) or 24.10, 25.04,
+   25.10 or 26.10 (experimental, not yet booted; end-of-life ones build from old-releases), checks
    its size, its SHA-256 against `SHA256SUMS` and the `gpgv` signature, then reads the release, Shell version and
    layers from the image.
 2. **Sources**: the three official Ubuntu lines (release, updates, security), shown and locked.
@@ -32,14 +35,15 @@ machine yet, the line says so. The full engineering list, with IDs and evidence,
 5. **Included and options**: theme and legacy support always on; audio and Wine on by default; opt-ins show why
    they are off. **Disable automatic Ubuntu updates** is on by default (recommended for WhiteSur & Audio
    Workstations).
-6. **Customize**: theme, audio, legacy, Wine and removals (below), with a live theme preview.
+6. **Customize**: theme, background, icon pack, audio, legacy, Wine version and removals (below), with a live theme
+   preview.
 7. **Theme addon**: one checkbox per WhiteSur add-on (below), with Turn all on and Turn all off; add-ons the ISO
    cannot take are greyed out with the reason, and a Not offered group says what was left out and why.
 8. **Review**: 13 compatibility checks, each with a message and a fix; errors block Next and most have an
    **Apply fix** button. **Simulate with apt** tries the install in a copy of the stock image.
 9. **Confirm recipe**: shows `build-recipe.yml` and every file that will be written into the image; nothing is
    written until you tick **I have checked this recipe**.
-10. **Build**: live stages and log, **Cancel** at any time (mounts are released first), and building again resumes
+10. **Build**: progress bar, live stages and log, **Cancel** at any time (mounts are released first), and building again resumes
    from the last finished stage.
 11. **Result**: ISO path, SHA-256, and every check as passed, failed or not run, with the reason.
 
@@ -52,14 +56,19 @@ names masked.
 - WhiteSur GTK and Shell theme, icons and cursors, installed system-wide from pinned upstream commits.
 - Colour, accent, opacity, colour scheme, Files style and Activities icon; libadwaita/GTK4 apps themed.
 - Ubuntu Dock tuned: position, icon size, intellihide.
-- User Themes, extension versions matched to the ISO's Shell; the Shell theme also builds for GNOME 49/50 (26.04).
+- Background select: the builder's own wallpaper (default), two more original pictures, your own JPG or PNG, or
+  Ubuntu's own.
+- Change icon pack: the default 27-icon pack (downloaded at build time or from your own folder), WhiteSur or
+  Yaru. The default pack has no licence; the wizard and the image say not to publish or sell an ISO with it.
+- User Themes, extension versions matched to the ISO's Shell; the Shell theme also builds for GNOME 47 to 50; on 26.10
+  (GNOME 51) it is unchecked.
 - libadwaita accent colour matched to the WhiteSur accent (GNOME 47 and newer).
 
 **WhiteSur add-ons** (step 7; built and unit-tested, not yet checked in a booted ISO)
 - On by default: Blur my Shell, Inter font with greyscale antialiasing and slight hinting, space-bar file preview
   (Sushi), magic lamp minimise, rounded window corners, a system menu in the top bar (neutral icon), Search Light
   on Ctrl+Space, and the builder's own light and dark wallpaper.
-- Off by default: global menu bar (GNOME 48 and newer, so 26.04 only, experimental), dock magnification
+- Off by default: global menu bar (GNOME 48 and newer, so 25.04 and later, experimental), dock magnification
   (Dash2Dock Lite instead of Ubuntu Dock), WhiteSur login screen (registered as a GDM theme alternative, so Yaru
   updates do not undo it), WhiteSur Firefox theme (copied into each profile at login), boot menu theme on the
   installed system (3-second menu), and Flatpak apps themed.
@@ -84,7 +93,9 @@ names masked.
 - Optional lean build from the minimal layer.
 
 **Windows programs and plug-ins**
-- WineHQ staging or stable, key fingerprint pinned, version held; winetricks and `.exe`/`.msi` associations.
+- WineHQ staging or stable, key fingerprint pinned, version held, picked from the versions the ISO's release has
+  (default Staging 9.21 on 24.04, the newest stable elsewhere); winetricks and `.exe`/`.msi` associations.
+- With iLok (24.04 to 25.04), Wine 9.4 is compiled from its official source into `/opt/wine-9.4` during the build.
 - yabridge 5.1.1 for Windows VST plug-ins (24.04).
 - iLok first-login flow, opt-in and experimental.
 - The Wine part has not yet been checked in a booted ISO.

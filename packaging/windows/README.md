@@ -1,10 +1,14 @@
 # WhiteSur ISO Builder for Windows
 
-ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS** (tier 2) ISO into your own
+WhiteSur ISO Builder turns a stock **Ubuntu Desktop** ISO into your own
 bootable ISO with the **WhiteSur** look with a translucent top bar and dock, a **low-latency audio** setup, **legacy-hardware** support and,
 optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows; the build itself runs inside WSL2.
 
 ![The ISO Builder wizard](screenshots/00-start-light.png)
+
+**Source releases:** 24.04 LTS and 26.04 LTS are tested. 24.10, 25.04, 25.10 and 26.10 are accepted as
+experimental: nobody has booted a build from them yet, and the Review step warns about them (24.10 to 25.10 are
+past end of life, so their packages come from Ubuntu's old-releases server).
 
 ## What is in this package
 
@@ -66,12 +70,12 @@ optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows;
 | 2. Sources | The three official Ubuntu lines are shown and locked. |
 | 3. Official Ubuntu apps | Search the Ubuntu archive and add apps to the Selected apps box. |
 | 4. GitHub apps | Search GitHub; each pick is pinned to a commit. |
-| 5. Included and options | Theme and legacy support are always on; audio and Wine are on by default. **Disable automatic Ubuntu updates** is on by default (recommended for WhiteSur & Audio Workstations); untick it to keep Ubuntu's automatic updates. |
-| 6. Customize | WhiteSur colour, accent, opacity and dock; PipeWire quantum and sample rate; zram; Wine branch; removals. |
+| 5. Included and options | Theme and legacy support are always on; audio and Wine are on by default. iLok (24.04 to 25.04) also installs Wine 9.4, compiled during the build, which takes much longer. **Disable automatic Ubuntu updates** is on by default (recommended for WhiteSur & Audio Workstations); untick it to keep Ubuntu's automatic updates. |
+| 6. Customize | WhiteSur colour, accent, opacity and dock; **Background select** and **Change icon pack**; PipeWire quantum and sample rate; zram; the Wine version from those available for the ISO's release; removals. |
 | 7. Theme addon | One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. Add-ons this ISO cannot take are greyed out with the reason. |
 | 8. Review | Compatibility check. Errors block the next step; most have an **Apply fix** button. |
 | 9. Confirm recipe | Read the recipe and every generated file, tick **I have checked this recipe**, write it. |
-| 10. Build | Live stages and log, **Cancel** any time; building again resumes where it stopped. |
+| 10. Build | Progress bar, live stages and log, **Cancel** any time; building again resumes where it stopped. |
 | 11. Result | ISO path, SHA-256 and every check as passed, failed or not run, with the reason. |
 
 ## Theme add-ons (step 7)
@@ -80,9 +84,17 @@ On by default: Blur my Shell, the Inter font with smooth text, space-bar file pr
 effect, rounded window corners, a system menu in the top bar, the Ctrl+Space search launcher and the builder's own
 wallpaper (light and dark). The magic lamp and rounded corners turn themselves off on weak machines.
 
-Off by default: a global menu bar (26.04 only), dock magnification (replaces Ubuntu Dock, so the dock settings on
+Off by default: a global menu bar (25.04 and later), dock magnification (replaces Ubuntu Dock, so the dock settings on
 step 6 no longer apply), the login screen theme, the Firefox theme, a boot menu theme on the installed system, and
 Flatpak apps themed (installs Flatpak; add Flathub yourself).
+
+## Background and icons (step 6)
+
+- **Background select:** the builder's own wallpaper (default), "Ubuntu-DAW (GTK Edition)",
+  "Ubuntu-GTK-DAW-ISO-Builder", your own JPG or PNG, or Ubuntu's own.
+- **Change icon pack:** the default pack (27 application icons, downloaded during the build, about 250 MB, or from
+  a folder you point at), WhiteSur, or Ubuntu's Yaru. The default pack has no licence: do not publish or sell an
+  ISO that contains it. Pick WhiteSur or Yaru for an ISO you want to share.
 
 ## Updates on the built system
 
