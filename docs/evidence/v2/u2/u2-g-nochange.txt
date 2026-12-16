@@ -1,0 +1,21 @@
+18:36:06 [passed ] sandbox        project locked, build namespace 20230
+18:36:06 [skipped] verify-source  finished earlier with the same inputs
+18:36:06 [skipped] analyze        finished earlier with the same inputs
+18:36:06 [skipped] extract        finished earlier with the same inputs
+18:36:06 [skipped] fetch-pinned   finished earlier with the same inputs
+18:36:06 [skipped] chroot-up      finished earlier with the same inputs
+18:36:06 [skipped] theme          finished earlier with the same inputs
+18:36:06 [skipped] audio          finished earlier with the same inputs
+18:36:06 [skipped] legacy         finished earlier with the same inputs
+18:36:06 [skipped] wine           finished earlier with the same inputs
+18:36:06 [skipped] yabridge-ilok  finished earlier with the same inputs
+18:36:06 [skipped] apps           finished earlier with the same inputs
+18:36:06 [skipped] chroot-down    finished earlier with the same inputs
+18:36:06 [skipped] manifest       finished earlier with the same inputs
+18:36:06 [skipped] live-layer     finished earlier with the same inputs
+18:36:06 [skipped] boot           finished earlier with the same inputs
+18:36:06 [skipped] squash         finished earlier with the same inputs
+18:36:06 [skipped] iso            finished earlier with the same inputs
+18:36:06 [skipped] verify         finished earlier with the same inputs
+Verification: 12 passed, 0 failed, 5 not run.
+exit 22

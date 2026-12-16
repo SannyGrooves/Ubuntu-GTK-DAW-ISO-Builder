@@ -43,6 +43,15 @@ Real 24.04.5.1 work dir, project `studio-desk` (U0 settings), CLI built from thi
 | `audio.rtirq` off, with the fix (`u2-e-rtirq-off.txt`) | restart at `extract`, package gone | verify-source and analyze skipped; `rtirq-init` **not** in the image's dpkg status | 6 min 28 s |
 | `lib.sh` changed (a comment appended), boot tests on (`u2-b-lib.txt`) | everything reruns | no stage skipped; 22 stages ran; **112 passed, 0 failed, 13 not run** (`u2-b-lib-verify.txt`) | image in 7 min 2 s; with four boots 52 min 8 s |
 
+**After merging main (b7e51eb).** Main gained 26.x release support, the icon pack and vendored wallpapers while U2 was open. `TestStageDeclarations` found three new undeclared dependencies (`lib/iconpack.py` fed the whole input, the vendored images, `wine.options.ilok`); they are now declared, and the test also checks vendored file names and helpers that receive the whole input (`helperInput`, verified against the helper's source by `TestHelperInputKeys`). The tests above ran on the engine before the merge; on the merged engine:
+
+| Test | Expected | Result | Time |
+|---|---|---|---|
+| Resume after the merge (`u2-f-merged.txt`) | everything reruns (main changed `lib.sh`) | no stage skipped; 12 passed, 0 failed | 7 min 5 s |
+| Resume again, nothing changed (`u2-g-nochange.txt`) | every stage skipped | 18 of 18 skipped; verification 12 passed, 0 failed | under 1 min |
+
+Boot tests were **not run** on the merged engine; the four-boot run above is on the engine before the merge.
+
 ## Exit criteria
 | Criterion | Status |
 |---|---|
