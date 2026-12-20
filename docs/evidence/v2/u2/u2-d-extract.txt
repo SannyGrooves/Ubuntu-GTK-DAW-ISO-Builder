@@ -1,0 +1,38 @@
+17:15:36 [passed ] sandbox        project locked, build namespace 2081
+17:15:37 [skipped] verify-source  finished earlier with the same inputs
+17:15:37 [skipped] analyze        finished earlier with the same inputs
+17:15:37 [running] extract        stage 3 of 18
+17:20:01 [passed ] extract        root 6.3G, live 1.8G
+17:20:01 [running] fetch-pinned   stage 4 of 18
+17:20:04 [passed ] fetch-pinned   8 pinned inputs checked
+17:20:04 [running] chroot-up      stage 5 of 18
+17:20:51 [passed ] chroot-up      binds up
+17:20:51 [running] theme          stage 6 of 18
+17:21:17 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com']
+17:21:17 [running] audio          stage 7 of 18
+17:21:22 [passed ] audio          audio packages installed
+17:21:22 [running] legacy         stage 8 of 18
+17:21:27 [passed ] legacy         legacy profile packages installed
+17:21:27 [running] wine           stage 9 of 18
+17:21:27 [passed ] wine           Wine off
+17:21:27 [running] yabridge-ilok  stage 10 of 18
+17:21:27 [passed ] yabridge-ilok  done
+17:21:27 [running] apps           stage 11 of 18
+17:21:48 [passed ] apps           apps, overlay files and 1 shell steps done
+17:21:48 [running] chroot-down    stage 12 of 18
+17:21:48 [passed ] chroot-down    binds released
+17:21:48 [running] manifest       stage 13 of 18
+17:21:49 [passed ] live-layer     dpkg status: 1757 root + 113 live-only stanzas
+17:21:49 [passed ] manifest       root 6845833216 bytes, live 1860599808 bytes
+17:21:49 [running] live-layer     stage 14 of 18
+17:21:49 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+17:21:49 [running] boot           stage 15 of 18
+17:21:49 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+17:21:49 [running] squash         stage 16 of 18
+17:24:39 [passed ] squash         layers written; one source, list form kept, size 6845833216
+17:24:39 [running] iso            stage 17 of 18
+17:25:08 [passed ] iso            6222301184 bytes, sha256 3a2b16db73f713ce049e246de79e82ad1446e39abc8849df669c661fdcbdfef9
+17:25:08 [running] verify         stage 18 of 18
+17:25:22 [passed ] verify         12 structure checks passed
+Verification: 12 passed, 0 failed, 5 not run.
+exit 22

@@ -1,0 +1,35 @@
+21:26:52 [passed ] sandbox        project locked, build namespace 7701
+21:26:52 [skipped] verify-source  finished earlier with the same inputs
+21:26:52 [skipped] analyze        finished earlier with the same inputs
+21:26:52 [skipped] extract        finished earlier with the same inputs
+21:26:52 [skipped] fetch-pinned   finished earlier with the same inputs
+21:26:52 [skipped] chroot-up      finished earlier with the same inputs
+21:27:13 [passed ] chroot-up      binds up
+21:27:13 [running] theme          stage 6 of 18
+21:27:29 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com']
+21:27:29 [running] audio          stage 7 of 18
+21:27:30 [passed ] audio          audio packages installed
+21:27:30 [running] legacy         stage 8 of 18
+21:27:31 [passed ] legacy         legacy profile packages installed
+21:27:31 [running] wine           stage 9 of 18
+21:27:31 [passed ] wine           Wine off
+21:27:31 [running] yabridge-ilok  stage 10 of 18
+21:27:31 [passed ] yabridge-ilok  done
+21:27:31 [running] apps           stage 11 of 18
+21:27:33 [passed ] apps           apps, overlay files and 1 shell steps done
+21:27:33 [running] chroot-down    stage 12 of 18
+21:27:34 [passed ] chroot-down    binds released
+21:27:34 [running] manifest       stage 13 of 18
+21:27:34 [passed ] live-layer     dpkg status: 1757 root + 158 live-only stanzas
+21:27:35 [passed ] manifest       root 6845628416 bytes, live 1860620288 bytes
+21:27:35 [running] live-layer     stage 14 of 18
+21:27:35 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+21:27:35 [running] boot           stage 15 of 18
+21:27:35 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+21:27:35 [running] squash         stage 16 of 18
+21:30:55 [passed ] squash         layers written; one source, list form kept, size 6845628416
+21:30:55 [running] iso            stage 17 of 18
+21:31:21 [passed ] iso            6222215168 bytes, sha256 8a1bc06241e339da61fd28962e7593b9cd892f635264d9205b8519a72d8fbe0c
+21:31:21 [running] verify         stage 18 of 18
+21:31:35 [passed ] verify         12 structure checks passed
+Verification: 12 passed, 0 failed, 5 not run.
