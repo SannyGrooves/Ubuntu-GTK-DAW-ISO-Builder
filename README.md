@@ -181,8 +181,6 @@ The three official Ubuntu archive lines are shown and locked.
   <img src="marketing/screenshots/02-sources-light.png" width="720" alt="Step 2: package sources">
 </picture>
 
-### 3. Official Ubuntu apps
-
 Search the Ubuntu archive and add apps to the **Selected apps** box. Do not add Ubuntu's own `wine` when the Wine
 option is on; the Review page reports the conflict and offers to remove it.
 
@@ -354,7 +352,7 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
 | `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
 | `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
-| `scripts/wsl/` | Setup and install scripts for the Linux app (`setup.sh`, `install.sh`, `Setup-WslApp.ps1`) |
+
 | `Build-Iso.ps1` | Thin Windows wrapper over the CLI |
 | `marketing/` | Static one-page site and its images |
 | `scripts/ci/` | Host-scope and hygiene checks run in CI |
@@ -362,10 +360,7 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 | `docs/` | Decisions, licences, exit codes, phase docs, test report, evidence |
 | `old-build/` | The earlier Vib-based build, archived for reference; never built or shipped |
 
-**Windows:** install Go 1.27.5 and the Wails v2.17.2 CLI
-(`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`). Line endings stay LF (`.gitattributes`). Test with
-`go test ./internal/... ./cmd/... ./scripts/...`, `go run ./scripts/ci/hostscope .` and
-`go run ./scripts/ci/hygiene .`.
+
 
 **Linux:** the same Go commands. The Wails build needs `libwebkit2gtk-4.1-dev` and the `webkit2_41` build tag. The
 Phase 0 spike runs with `sudo SPIKE_ISO=/path/to.iso spikes/run-all.sh` on a Linux file system, never under `/mnt/c`

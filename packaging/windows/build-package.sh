@@ -6,7 +6,7 @@
 #
 # Runs on Linux (cross-compile, no cgo needed: Wails uses WebView2 through pure Go on Windows)
 # or in Git Bash on Windows. Needs Go (version from go.mod) and zip.
-# Output: dist/WhiteSur-ISO-builder-<version>-windows-x64/ and the same name .zip
+
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

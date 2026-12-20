@@ -41,6 +41,7 @@ Spike output: `docs/test-report.md`. 26.04 facts come from the earlier `isoprobe
 ### U3. Privilege — partly confirmed
 - The spike ran as root: plain `chroot` with explicit binds and `policy-rc.d`, merge of overlay whiteouts and xattrs, `mksquashfs -xattrs`. Root is needed for the chroot and for writing ownership, device nodes and `trusted.*` xattrs. The ISO was read with `xorriso -osirrox`, never loop-mounted.
 - **Open:** user-namespace chroot (`unshare`) and rootless Podman were not tested; WSL2 not tested (E-001). Default stays `sudo`, asked once with the reason.
+- **WSL2 (2026-12-15):** in the owner's WSL distro the default user's `sudo` needs a password (`sudo -n true`: "interactive authentication is required"); the app must never type it. `wsl.exe -d <distro> -u root` gives root without a password and is how the spike ran there. So on the Windows host the WSL2 adapter runs the chroot steps as root through `-u root` (`internal/host/wsl2/wsl2.go`); on native Linux the app asks once for `sudo` (or `pkexec`) and says why. `unshare` and rootless Podman are not tested yet.
 
 ### U4. Kernel and installer — confirmed and corrected
 - The merged root (`minimal` + `minimal.standard`) has **no kernel**; the kernel (`7.0.0-31-generic`) is only in the live layer. The installer installs the kernel named in the live layer's `/etc/subiquity/kernel-meta-package` (`linux-generic-hwe-24.04`) from the ISO's own apt pool (`/dists/noble`, `/pool`). Kernel packages installed into our chroot therefore do **not** reach the installed system.
@@ -485,6 +486,7 @@ Defaults for all users (decided, spike verification open):
 - `Ubuntu-26.04` failed with `Wsl/Service/CreateInstance/MountDisk/HCS/ERROR_SHARING_VIOLATION`: its `ext4.vhdx` was attached to Windows as disk 6.
 - Tried with the owner's approval: `wsl --shutdown`, `wsl --unmount`, `Dismount-DiskImage`. The disk stayed attached; releasing it needs an elevated shell (restart `WslService`) or a reboot.
 - Effect: the feasibility spike, Vib integration tests and every Linux-side check are **not run** in this session.
+- **Cleared 2026-12-15** by the owner's reboot: `Ubuntu-26.04` starts (kernel 6.18.54.1-microsoft-standard-WSL2, 8 vCPUs, 15 GiB RAM, 806 GB free on its ext4 disk).
 
 ### E-002 Web access
 - Plain `curl` fetches of web pages were blocked by the session's permission classifier; sources were read with the in-app browser instead.
