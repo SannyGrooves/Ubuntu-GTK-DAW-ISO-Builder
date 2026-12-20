@@ -1,7 +1,7 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
   "name": "isobuilder",
-  "outputfilename": "isobuilder",
+  "outputfilename": "WhiteSur-ISO-builder",
   "frontend:dir": "frontend",
   "frontend:install": "",
   "frontend:build": "",

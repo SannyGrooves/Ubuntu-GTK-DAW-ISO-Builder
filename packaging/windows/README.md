@@ -1,16 +1,20 @@
-# ISO Builder for Windows
+# WhiteSur ISO Builder for Windows
 
-ISO Builder turns a stock **Ubuntu Desktop 24.04 LTS** (tier 1) or **26.04 LTS** (tier 2) ISO into your own
+WhiteSur ISO Builder turns a stock **Ubuntu Desktop** ISO into your own
 bootable ISO with the **WhiteSur** look with a translucent top bar and dock, a **low-latency audio** setup, **legacy-hardware** support and,
 optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows; the build itself runs inside WSL2.
 
 ![The ISO Builder wizard](screenshots/00-start-light.png)
 
+**Source releases:** 24.04 LTS and 26.04 LTS are tested. 24.10, 25.04, 25.10 and 26.10 are accepted as
+experimental: nobody has booted a build from them yet, and the Review step warns about them (24.10 to 25.10 are
+past end of life, so their packages come from Ubuntu's old-releases server).
+
 ## What is in this package
 
 | File | What it is |
 |---|---|
-| `isobuilder.exe` | The desktop wizard (10 steps, from stock ISO to verified ISO) |
+| `WhiteSur-ISO-builder.exe` | The desktop wizard (11 steps, from stock ISO to verified ISO) |
 | `isobuilder-cli.exe` | The same engine without a window: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
 | `Build-Iso.ps1` | PowerShell wrapper over the CLI: preflight, generate, check, build in one go |
 | `FEATURES.md` | Everything the app, the CLI and the script do |
@@ -47,12 +51,12 @@ optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows;
 4. **Check the download** (optional, PowerShell in that folder):
 
    ```powershell
-   Get-FileHash .\isobuilder.exe -Algorithm SHA256
+   Get-FileHash .\WhiteSur-ISO-builder.exe -Algorithm SHA256
    ```
 
    Compare the hash with the line in `SHA256SUMS.txt`.
 
-5. **Start `isobuilder.exe`.** The program is not code-signed yet, so Windows SmartScreen may say "Windows protected
+5. **Start `WhiteSur-ISO-builder.exe`.** The program is not code-signed yet, so Windows SmartScreen may say "Windows protected
    your PC". Choose **More info**, then **Run anyway**.
 
 6. Click **Check build environment**. Everything should say `pass`; anything missing comes with the command that
@@ -66,12 +70,37 @@ optionally, Windows `.exe` support through **Wine**. The wizard runs on Windows;
 | 2. Sources | The three official Ubuntu lines are shown and locked. |
 | 3. Official Ubuntu apps | Search the Ubuntu archive and add apps to the Selected apps box. |
 | 4. GitHub apps | Search GitHub; each pick is pinned to a commit. |
-| 5. Included and options | Theme and legacy support are always on; audio and Wine are on by default. |
-| 6. Customize | WhiteSur colour, accent, dock; PipeWire quantum and sample rate; zram; Wine branch; removals. |
-| 7. Review | Compatibility check. Errors block the next step; most have an **Apply fix** button. |
-| 8. Confirm recipe | Read the recipe and every generated file, tick **I have checked this recipe**, write it. |
-| 9. Build | Live stages and log, **Cancel** any time; building again resumes where it stopped. |
-| 10. Result | ISO path, SHA-256 and every check as passed, failed or not run, with the reason. |
+| 5. Included and options | Theme and legacy support are always on; audio and Wine are on by default. iLok (24.04 to 25.04) also installs Wine 9.4, compiled during the build, which takes much longer. **Disable automatic Ubuntu updates** is on by default (recommended for WhiteSur & Audio Workstations); untick it to keep Ubuntu's automatic updates. |
+| 6. Customize | WhiteSur colour, accent, opacity and dock; **Background select** and **Change icon pack**; PipeWire quantum and sample rate; zram; the Wine version from those available for the ISO's release; removals. |
+| 7. Theme addon | One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. Add-ons this ISO cannot take are greyed out with the reason. |
+| 8. Review | Compatibility check. Errors block the next step; most have an **Apply fix** button. |
+| 9. Confirm recipe | Read the recipe and every generated file, tick **I have checked this recipe**, write it. |
+| 10. Build | Progress bar, live stages and log, **Cancel** any time; building again resumes where it stopped. |
+| 11. Result | ISO path, SHA-256 and every check as passed, failed or not run, with the reason. |
+
+## Theme add-ons (step 7)
+
+On by default: Blur my Shell, the Inter font with smooth text, space-bar file preview, the magic lamp minimise
+effect, rounded window corners, a system menu in the top bar, the Ctrl+Space search launcher and the builder's own
+wallpaper (light and dark). The magic lamp and rounded corners turn themselves off on weak machines.
+
+Off by default: a global menu bar (25.04 and later), dock magnification (replaces Ubuntu Dock, so the dock settings on
+step 6 no longer apply), the login screen theme, the Firefox theme, a boot menu theme on the installed system, and
+Flatpak apps themed (installs Flatpak; add Flathub yourself).
+
+## Background and icons (step 6)
+
+- **Background select:** the builder's own wallpaper (default), "Ubuntu-DAW (GTK Edition)",
+  "Ubuntu-GTK-DAW-ISO-Builder", your own JPG or PNG, or Ubuntu's own.
+- **Change icon pack:** the default pack (27 application icons, downloaded during the build, about 250 MB, or from
+  a folder you point at), WhiteSur, or Ubuntu's Yaru. The default pack has no licence: do not publish or sell an
+  ISO that contains it. Pick WhiteSur or Yaru for an ISO you want to share.
+
+## Updates on the built system
+
+With **Disable automatic Ubuntu updates** ticked (the default), the system never updates by itself, so the theme
+and the audio tuning stay as built. Install security fixes yourself with Software Updater or
+`sudo apt update && sudo apt upgrade`, and `snap refresh` for snaps.
 
 ## Build from PowerShell instead
 

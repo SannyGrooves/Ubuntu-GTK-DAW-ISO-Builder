@@ -1,6 +1,6 @@
 name: windows-package
 
-# Builds the Windows app package (isobuilder.exe, isobuilder-cli.exe, Build-Iso.ps1, README.md,
+# Builds the Windows app package (WhiteSur-ISO-builder.exe, isobuilder-cli.exe, Build-Iso.ps1, README.md,
 # wizard screenshots, checksums) with packaging/windows/build-package.sh, then starts the CLI
 # from the zip on a real Windows runner. The zip is kept as a workflow artifact.
 on:
@@ -34,7 +34,7 @@ jobs:
         run: packaging/windows/build-package.sh "${{ inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: isobuilder-windows-x64
+          name: WhiteSur-ISO-builder-windows-x64
           path: |
             dist/*.zip
             dist/*.zip.sha256
@@ -45,16 +45,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: isobuilder-windows-x64
+          name: WhiteSur-ISO-builder-windows-x64
       - name: Unzip and start the CLI
         shell: pwsh
         run: |
           $zip = Get-ChildItem *.zip | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath pkg
           $dir = Get-ChildItem pkg -Directory | Select-Object -First 1
-          foreach ($f in "isobuilder.exe", "isobuilder-cli.exe", "Build-Iso.ps1", "README.md", "FEATURES.md", "SHA256SUMS.txt") {
+          foreach ($f in "WhiteSur-ISO-builder.exe", "isobuilder-cli.exe", "Build-Iso.ps1", "README.md", "FEATURES.md", "SHA256SUMS.txt") {
             if (-not (Test-Path (Join-Path $dir.FullName $f))) { throw "missing $f" }
           }
-          if ((Get-ChildItem (Join-Path $dir.FullName "screenshots") -Filter *.png).Count -lt 11) { throw "screenshots missing" }
+          if ((Get-ChildItem (Join-Path $dir.FullName "screenshots") -Filter *.png).Count -lt 12) { throw "screenshots missing" }
           & (Join-Path $dir.FullName "isobuilder-cli.exe") version
           if ($LASTEXITCODE -ne 0) { throw "cli exited $LASTEXITCODE" }
