@@ -1,0 +1,24 @@
+21:17:06 [passed ] sandbox        project locked, build namespace 5481
+21:17:06 [skipped] verify-source  finished earlier with the same inputs
+21:17:06 [skipped] analyze        finished earlier with the same inputs
+21:17:06 [skipped] extract        finished earlier with the same inputs
+21:17:06 [skipped] fetch-pinned   finished earlier with the same inputs
+21:17:06 [skipped] chroot-up      finished earlier with the same inputs
+21:17:06 [skipped] theme          finished earlier with the same inputs
+21:17:06 [skipped] audio          finished earlier with the same inputs
+21:17:06 [skipped] legacy         finished earlier with the same inputs
+21:17:06 [skipped] wine           finished earlier with the same inputs
+21:17:06 [skipped] yabridge-ilok  finished earlier with the same inputs
+21:17:06 [skipped] apps           finished earlier with the same inputs
+21:17:06 [skipped] chroot-down    finished earlier with the same inputs
+21:17:06 [skipped] manifest       finished earlier with the same inputs
+21:17:06 [skipped] live-layer     finished earlier with the same inputs
+21:17:06 [running] boot           stage 15 of 18
+21:17:06 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+21:17:06 [running] squash         stage 16 of 18
+21:20:36 [passed ] squash         layers written; one source, list form kept, size 6845657088
+21:20:36 [running] iso            stage 17 of 18
+21:21:02 [passed ] iso            6222223360 bytes, sha256 e07eb5827ccbbf04a346d29af1d31779e40cd39656e095a240df9e9f065442e7
+21:21:02 [running] verify         stage 18 of 18
+21:21:16 [passed ] verify         12 structure checks passed
+Verification: 12 passed, 0 failed, 5 not run.

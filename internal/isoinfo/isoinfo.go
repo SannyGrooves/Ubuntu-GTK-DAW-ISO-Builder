@@ -15,6 +15,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"isobuilder/internal/release"
 )
 
 // Analysis mirrors engine/lib/analyze.py's output. Unknown fields are ignored.
@@ -35,21 +37,19 @@ type Analysis struct {
 	ElTorito           []string            `json:"el_torito"`
 }
 
-// Tier returns 1 for 24.04 and 2 for 26.04 (SC1), 0 for anything else.
+// Tier returns 1 for 24.04 LTS and 2 for 26.04 LTS (SC1), 3 for the other releases from 24.10 to
+// 26.10 (experimental, D-027), and 0 for anything else. The table is internal/release.
 func (a Analysis) Tier() int {
-	switch a.Release {
-	case "24.04":
-		return 1
-	case "26.04":
-		return 2
+	if r, ok := release.Get(a.Release); ok {
+		return r.Tier
 	}
 	return 0
 }
 
-// Supported reports whether the release is one this app builds from (SC1).
+// Supported reports whether the release is one this app builds from (SC1, D-027).
 func (a Analysis) Supported() error {
 	if a.Tier() == 0 {
-		return fmt.Errorf("Ubuntu %q is not supported; use Ubuntu Desktop 24.04 LTS or 26.04 LTS", a.Release)
+		return release.UnsupportedError(a.Release)
 	}
 	if a.InstallSourcesForm != "list" && a.InstallSourcesForm != "dict" {
 		return fmt.Errorf("unexpected install-sources.yaml form %q", a.InstallSourcesForm)

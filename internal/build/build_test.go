@@ -138,3 +138,26 @@ func TestFloorBootStages(t *testing.T) {
 		t.Fatal("floor boot without boot test")
 	}
 }
+
+// The wizard's progress bar counts stages: every stage start carries its position and the total.
+func TestStageEventsCarryPosition(t *testing.T) {
+	r := newRunner(t, &scripted{Fake: hosttest.New()})
+	var got []Event
+	r.OnEvent = func(e Event) {
+		if e.Total > 0 {
+			got = append(got, e)
+		}
+	}
+	stages := Stages(false, false)
+	if err := r.Run(context.Background(), prep, stages); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != len(stages) {
+		t.Fatalf("%d events with a position, want %d", len(got), len(stages))
+	}
+	for i, e := range got {
+		if e.Stage != stages[i].ID || e.Step != i+1 || e.Total != len(stages) {
+			t.Errorf("event %d: %s %d/%d", i, e.Stage, e.Step, e.Total)
+		}
+	}
+}

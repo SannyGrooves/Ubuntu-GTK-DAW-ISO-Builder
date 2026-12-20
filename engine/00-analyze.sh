@@ -34,9 +34,10 @@ done
 python3 -I "${ENGINE_DIR}/lib/analyze.py" iso "${peek}" "${REPORT}" > "${REPORT}/analysis.json"
 release=$(python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" release)
 shell=$(python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" gnome_shell_major)
+# The accepted releases are internal/release (D-027); internal/release/release_test.go checks this list.
 case "${release}" in
-  24.04|26.04) ;;
-  *) die "Ubuntu '${release}' is not supported (24.04 and 26.04 only)" ;;
+  24.04|24.10|25.04|25.10|26.04|26.10) ;;
+  *) die "Ubuntu '${release}' is not supported (24.04 to 26.10: LTS and interim releases only)" ;;
 esac
 grep -q 'minimal.standard.live' "${peek}/files.txt" || die "unexpected layer layout: no minimal.standard.live.squashfs"
 progress passed "Ubuntu ${release}, GNOME Shell ${shell}"

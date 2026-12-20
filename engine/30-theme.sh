@@ -9,8 +9,13 @@ STAGE=theme
 binds_up || die "chroot is not up"
 t() { jget "theme.$1"; }
 shell_major=$(t shell_major)
-stage="${WORK}/theme-stage"
-rm -rf "${stage}"
+# The installers below run as nobody, and nobody cannot enter a work folder under a user's home
+# (Ubuntu creates home folders 750). There WhiteSur could not even resolve its own path, took its
+# source folder to be "." and refused every destination with a dot in it ("Can't install in the
+# source directory"). So they build in a folder of their own under /var/tmp.
+rm -rf "${WORK}/theme-stage"
+stage=$(mktemp -d /var/tmp/isobuilder-theme.XXXXXX)
+trap 'rm -rf "${stage}"' EXIT
 mkdir -p "${stage}/home" "${stage}/skel" "${stage}/out/usr/share/themes" "${stage}/out/usr/share/icons" "${stage}/shim"
 for id in whitesur-theme whitesur-icons; do
   [ -d "${CACHE}/${id}/.git" ] || die "${id} is not fetched; run 15-fetch.sh"
@@ -29,6 +34,8 @@ as_builder() {
     env -i PATH="${stage}/shim:/usr/sbin:/usr/bin:/sbin:/bin" HOME="$1" USER=nobody LOGNAME=nobody LANG=C.UTF-8 TERM=xterm "${@:2}" < /dev/null
 }
 mapfile -t gtk_args < <(t install_args)
+# internal/build names <work>/theme-stage as the destination; use the folder made above.
+gtk_args=("${gtk_args[@]//"${WORK}/theme-stage"/"${stage}"}")
 progress running "whitesur-theme: install.sh ${gtk_args[*]}"
 ( cd "${stage}/whitesur-theme" && as_builder "${stage}/home" ./install.sh "${gtk_args[@]}" ) > "${REPORT}/whitesur-install.log" 2>&1 \
   || { tail -20 "${REPORT}/whitesur-install.log"; die "WhiteSur install.sh failed"; }
@@ -53,6 +60,7 @@ if [ "$(t libadwaita)" = true ]; then
   cp -a "${g4}" "${stage}/out/etc/skel/.config/gtk-4.0"
 fi
 mapfile -t icon_args < <(t icon_args)
+icon_args=("${icon_args[@]//"${WORK}/theme-stage"/"${stage}"}")
 progress running "whitesur-icons: install.sh ${icon_args[*]}"
 ( cd "${stage}/whitesur-icons" && as_builder "${stage}/home" ./install.sh "${icon_args[@]}" ) > "${REPORT}/whitesur-icons.log" 2>&1 \
   || { tail -20 "${REPORT}/whitesur-icons.log"; die "WhiteSur icon install.sh failed"; }
@@ -141,10 +149,45 @@ if [ "$(t login_screen)" = true ]; then
   in_chroot update-alternatives --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource "${gdst}" 100 \
     || die "login screen: update-alternatives failed"
 fi
+icon_theme=$(t icon_theme)
+if [ "$(t icon_pack)" = macos27 ]; then
+  # An icon theme of the pack's pictures over WhiteSur: the folder the user named, or the
+  # pinned commit (15-fetch.sh).
+  pack=$(t icon_folder)
+  [ -n "${pack}" ] || pack="${CACHE}/iconpack-macos27"
+  [ -d "${pack}/" ] || die "icon pack folder not found: ${pack}"
+  progress running "theme-icon-pack: ${pack}"
+  work_icons="/var/tmp/isobuilder-icons"
+  rm -rf "${ROOT}${work_icons}"
+  python3 -I "${ENGINE_DIR}/lib/iconpack.py" pick "${pack}/" "${INPUT}" "${ROOT}${work_icons}" \
+    || die "icon pack: could not read ${pack}"
+  install -m 0644 "${ENGINE_DIR}/lib/iconpack.py" "${ROOT}${work_icons}/iconpack.py"
+  in_chroot python3 -I "${work_icons}/iconpack.py" render "${work_icons}" "/usr/share/icons/${icon_theme}" \
+    "${icon_theme}" "$(t icon_name),Adwaita,hicolor" || die "icon pack: could not make the icon theme"
+  rm -rf "${ROOT}${work_icons}"
+  chown -R root:root "${ROOT}/usr/share/icons/${icon_theme}"; chmod -R a+rX,go-w "${ROOT}/usr/share/icons/${icon_theme}"
+  mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-icons27"
+  printf 'Application icons exported from another vendor'"'"'s system (https://github.com/zagnut531/macOS-27-Icons).\nThe source states no licence: do not publish or sell an image that holds them.\n' \
+    > "${ROOT}/usr/share/doc/${OS_ID}-icons27/README"
+fi
+[ -f "${ROOT}/usr/share/icons/${icon_theme}/index.theme" ] || die "icon theme ${icon_theme} is not in the image"
 if [ "$(t wallpaper)" = true ]; then
   progress running "theme-wallpaper"
-  install -D -m 0644 "${ENGINE_DIR}/vendor/wallpaper-light.jpg" "${ROOT}$(t wallpaper_light)"
-  install -D -m 0644 "${ENGINE_DIR}/vendor/wallpaper-dark.jpg" "${ROOT}$(t wallpaper_dark)"
+  case "$(t background)" in
+    daw-gtk) light="${ENGINE_DIR}/vendor/background-daw-gtk.jpg"; dark="${light}" ;;
+    daw-name) light="${ENGINE_DIR}/vendor/background-daw-name.jpg"; dark="${light}" ;;
+    custom)
+      light=$(t background_file)
+      [ -f "${light}" ] || die "background picture not found: ${light}"
+      case "$(head -c 4 "${light}" | od -An -tx1 | tr -d ' \n')" in
+        ffd8ff*|89504e47) ;;
+        *) die "background picture is not a JPEG or PNG: ${light}" ;;
+      esac
+      dark="${light}" ;;
+    *) light="${ENGINE_DIR}/vendor/wallpaper-light.jpg"; dark="${ENGINE_DIR}/vendor/wallpaper-dark.jpg" ;;
+  esac
+  install -D -m 0644 "${light}" "${ROOT}$(t wallpaper_light)"
+  install -D -m 0644 "${dark}" "${ROOT}$(t wallpaper_dark)"
 fi
 if [ "$(t firefox_theme)" = true ]; then
   # Staged here; the first-login script copies it into each Firefox profile's chrome/ folder.

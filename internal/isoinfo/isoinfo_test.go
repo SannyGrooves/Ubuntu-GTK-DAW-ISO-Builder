@@ -58,3 +58,20 @@ func TestTierAndPreempt(t *testing.T) {
 		t.Fatal("26.04 tier")
 	}
 }
+
+// Every release from 24.04 to 26.10 is accepted (D-027); the four interim ones are tier 3.
+func TestEveryReleaseFrom2404To2610(t *testing.T) {
+	want := map[string]int{"24.04": 1, "24.10": 3, "25.04": 3, "25.10": 3, "26.04": 2, "26.10": 3}
+	for rel, tier := range want {
+		a := Analysis{Release: rel, InstallSourcesForm: "dict"}
+		if a.Tier() != tier || a.Supported() != nil {
+			t.Errorf("%s: tier %d, supported %v; want tier %d and supported", rel, a.Tier(), a.Supported(), tier)
+		}
+	}
+	for _, rel := range []string{"22.04", "23.10", "26.12", "27.04", "", "GNOME OS"} {
+		err := (Analysis{Release: rel, InstallSourcesForm: "dict"}).Supported()
+		if err == nil || !strings.Contains(err.Error(), "26.10") {
+			t.Errorf("%q: want a refusal that names the supported releases, got %v", rel, err)
+		}
+	}
+}

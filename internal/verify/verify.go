@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/theme"
 )
 
 // Status of a check.
@@ -165,7 +166,9 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	}
 	g("theme", "enabled-extensions", ok && !strings.Contains(en, "dash-to-dock@micxgx.gmail.com"), "enabled-extensions="+en)
 	if ue, present := s.Values["user-enabled-extensions"]; present {
-		docks := strings.Count(ue, "ubuntu-dock@ubuntu.com") + strings.Count(ue, "dash-to-dock@micxgx.gmail.com")
+		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).
+		docks := strings.Count(ue, theme.UbuntuDockUUID) + strings.Count(ue, "dash-to-dock@micxgx.gmail.com") +
+			strings.Count(ue, theme.DockMagnifyUUID)
 		g("theme", "one-dock", docks == 1, "live user's enabled extensions: "+ue)
 	} else {
 		nr("theme", "one-dock", "no user session bus to ask gnome-extensions ("+s.Values["user-session"]+")")

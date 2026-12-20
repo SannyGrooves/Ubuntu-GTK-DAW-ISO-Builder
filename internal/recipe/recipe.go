@@ -21,6 +21,7 @@ import (
 	"isobuilder/internal/legacy"
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
+	"isobuilder/internal/release"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/updates"
 	"isobuilder/internal/validate"
@@ -227,12 +228,15 @@ func Generate(p project.Project) (Result, error) {
 		}
 		r.Pins = append(r.Pins, Pin{ID: c.ID, Kind: kind, URL: c.URL, Tag: c.Tag, Commit: c.Commit, SHA256: c.SHA256, Licence: c.Licence})
 	}
+	if p.Theme.Pack() == theme.IconsIcons27 && p.Theme.IconFolder == "" {
+		r.Pins = append(r.Pins, Pin{ID: theme.Icons27Pin, URL: theme.Icons27URL, Commit: theme.Icons27Commit, Licence: "none: Apple's artwork"})
+	}
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
 			res.Problems = append(res.Problems, f.Message)
 		}
 	}
-	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: pl.Names.Icons, CursorTheme: pl.Names.Cursor,
+	r.Theme = Theme{Options: p.Theme, GTKTheme: pl.Names.GTK, IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), CursorTheme: pl.Names.Cursor,
 		ShellTheme: pl.ShellTheme, BlurInstalled: pl.BlurInstalled, BlurEnabled: pl.BlurEnabled, UserThemesPkg: pl.UserThemesPkg,
 		EnabledExtensions: "Ubuntu's own list from /usr/share/gnome-shell/modes/ubuntu.json + " + strings.Join(pl.ExtraExtensions, ", "),
 		AddonPackages:     pl.Packages, AccentColor: pl.AccentColor, DisabledExtensions: pl.DisabledExtensions,
@@ -274,6 +278,10 @@ func Generate(p project.Project) (Result, error) {
 		}
 		if p.Wine.ILok {
 			res.Overlay = append(res.Overlay, ilokFiles(p.ID)...)
+			if wine.ILokSupported(p.Source.Release) {
+				r.Pins = append(r.Pins, Pin{ID: "wine-ilok-src", URL: "https://gitlab.winehq.org/wine/wine.git",
+					Tag: "wine-" + wine.ILokWineVersion, Commit: wine.ILokWineCommit, Licence: "LGPL-2.1-or-later"})
+			}
 		}
 	}
 	if p.Audio.Enabled && p.Audio.Rtcqs {
@@ -367,7 +375,10 @@ if zenity --question --title="iLok License Manager (experimental)" --text="iLok 
   f=$(zenity --file-selection --title="Choose the iLok License Manager installer" --file-filter="*.exe *.msi" 2>/dev/null) || f=""
   if [ -n "$f" ]; then
     sha256sum "$f" > "${stamp%.done}.sha256"
-    case "$f" in *.msi) wine msiexec /i "$f" ;; *) wine "$f" ;; esac
+    # iLok has its own Wine and prefix, apart from the system's Wine.
+    wine=/opt/wine-` + wine.ILokWineVersion + `/bin/wine
+    export WINEPREFIX="$HOME/.wine-ilok"
+    case "$f" in *.msi) "$wine" msiexec /i "$f" ;; *) "$wine" "$f" ;; esac
   fi
 fi
 touch "$stamp"
@@ -403,8 +414,21 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	if pl.LoginScreen {
 		s = append(s, Step{"theme-login-screen", "30-theme.sh", "build the WhiteSur login screen resource and register it as the gdm-theme alternative"})
 	}
+	if p.Theme.Pack() == theme.IconsIcons27 {
+		from := "the pinned commit of " + theme.Icons27URL
+		if p.Theme.IconFolder != "" {
+			from = "your folder " + p.Theme.IconFolder
+		}
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make an icon theme over WhiteSur from the pictures in " + from})
+	}
 	if p.Theme.Wallpaper {
-		s = append(s, Step{"theme-wallpaper", "30-theme.sh", "install the builder's own light and dark wallpaper"})
+		what := map[string]string{theme.BackgroundDAWGTK: "the Ubuntu-DAW (GTK Edition) background",
+			theme.BackgroundDAWName: "the Ubuntu-GTK-DAW-ISO-Builder background",
+			theme.BackgroundCustom:  "your picture " + p.Theme.BackgroundFile}[p.Theme.Backdrop()]
+		if what == "" {
+			what = "the builder's own light and dark wallpaper"
+		}
+		s = append(s, Step{"theme-wallpaper", "30-theme.sh", "install " + what})
 	}
 	if p.Theme.FirefoxTheme {
 		s = append(s, Step{"theme-firefox", "30-theme.sh", "stage WhiteSur's Firefox theme for the first-login copy"})
@@ -427,7 +451,11 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	if p.Wine.Enabled {
 		s = append(s, Step{"wine", "50-wine.sh", "WineHQ repository with the pinned key, exact versions, hold"})
 		if p.Wine.Yabridge || p.Wine.ILok {
-			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", "yabridge release, iLok first-login script"})
+			what := "yabridge release, iLok first-login script"
+			if p.Wine.ILok {
+				what = "yabridge release, Wine " + wine.ILokWineVersion + " built from source for iLok, iLok first-login script"
+			}
+			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", what})
 		}
 	}
 	s = append(s,
@@ -500,8 +528,8 @@ func Validate(r Recipe) error {
 	} else if strings.HasSuffix(r.OS.ISOLabel, " ") || strings.HasSuffix(r.OS.ISOLabel, ".") {
 		add("os.iso_label %q: no trailing space or dot (Windows)", r.OS.ISOLabel)
 	}
-	if r.Source.Release != "24.04" && r.Source.Release != "26.04" {
-		add("source.release %q: only 24.04 and 26.04 are supported", r.Source.Release)
+	if _, ok := release.Get(r.Source.Release); !ok {
+		add("source.release %q: only %s are supported", r.Source.Release, release.SupportedList())
 	}
 	if !hex64Re.MatchString(r.Source.SHA256) {
 		add("source.sha256: the ISO has not been verified")

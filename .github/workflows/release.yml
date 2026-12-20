@@ -32,7 +32,7 @@ jobs:
           go build -trimpath -ldflags "$ld" -o build/bin/isobuilder-cli.exe ./cmd/isobuilder-cli
           mkdir -p dist
           cp Build-Iso.ps1 build/bin/
-          (cd build/bin && 7z a "../../dist/isobuilder-${v}-windows-x64-portable.zip" isobuilder.exe isobuilder-cli.exe Build-Iso.ps1)
+          (cd build/bin && 7z a "../../dist/isobuilder-${v}-windows-x64-portable.zip" WhiteSur-ISO-builder.exe isobuilder-cli.exe Build-Iso.ps1)
           cp build/bin/*installer*.exe "dist/isobuilder-${v}-windows-x64-setup.exe"
       - uses: actions/upload-artifact@v4
         with:

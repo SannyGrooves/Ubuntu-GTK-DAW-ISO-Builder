@@ -16,6 +16,7 @@ const state = {
   stages: {},
   result: null,
   error: "",
+  env: null, // Environment() from Go: WSL2 facts and suggested folders; null when not offered
 };
 
 const pages = [
@@ -87,8 +88,31 @@ async function call(name, ...args) {
   } catch (e) {
     state.error = String(e?.message ?? e);
     render();
+    document.querySelector("#page .error")?.scrollIntoView({ block: "nearest" }); // a button low on the page would otherwise seem to do nothing
     throw e;
   }
+}
+
+// Inside WSL2 a user may paste a Windows path (C:\Users\me\a.iso); Go turns it into the Linux
+// path. Anywhere else, and for a Linux path, it comes back unchanged.
+async function norm(v) {
+  try { return api()?.NormalizePath ? await api().NormalizePath(v) : v; } catch { return v; }
+}
+// A path field that accepts Windows paths: re-render only when the text changed, so tabbing
+// from field to field keeps its focus.
+function pathText(value, set, attrs = {}) {
+  return text(value, async (v) => {
+    const n = await norm(v);
+    set(n);
+    if (n !== v) render();
+  }, attrs);
+}
+// Adds the Windows form of the ISO path to a result when the app runs inside WSL2.
+async function withWindowsPath(r) {
+  if (r?.iso && state.env?.wsl2 && api()?.WindowsPath) {
+    try { r.winPath = await api().WindowsPath(r.iso); } catch { /* shown without it */ }
+  }
+  return r;
 }
 
 async function save() {
@@ -104,8 +128,9 @@ async function go(page) {
   state.page = page;
   if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
   if (page === 5 || page === 8) state.findings = await call("Check", state.dir).catch(() => []);
+  if (page === 5 || page === 6) await loadWineVersions();
   if (page === 9) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
-  if (page === 11) state.result = await call("LastResult", state.dir).catch(() => null);
+  if (page === 11) state.result = await withWindowsPath(await call("LastResult", state.dir).catch(() => null));
   render();
   document.getElementById("page").focus();
 }
@@ -144,20 +169,26 @@ function render() {
   const page = document.getElementById("page");
   const p = pages.find((x) => x.n === state.page);
   const body = p ? p.render() : pageStart();
+  // The page is rebuilt on every build event: keep the log on its newest line unless it was scrolled up.
+  const was = page.querySelector("pre.log");
+  const follow = !was || was.scrollHeight - was.scrollTop - was.clientHeight < 8, top = was?.scrollTop || 0;
   page.replaceChildren(...[
     errorBox(state.error),
     state.notice ? el("p", { class: "notice", role: "status" }, state.notice) : null,
     body].filter(Boolean));
+  const log = page.querySelector("pre.log");
+  if (log) log.scrollTop = follow ? log.scrollHeight : top;
   state.notice = "";
 }
 
 // ---------- start: environment check, open or create ----------
 function pageStart() {
   const out = el("div", { "aria-live": "polite" });
-  const openDir = text(state.dir, (v) => { state.dir = v; });
+  const openDir = pathText(state.dir, (v) => { state.dir = v; });
   return el("section", {},
     el("h2", {}, "Start"),
     el("p", { class: "muted" }, "Check the Linux build environment (WSL2 on Windows, this machine on Linux), then open a project folder or create a new one on page 1."),
+    wslBanner(),
     el("button", { type: "button", onclick: () => checkEnv(out) }, "Check build environment"), out,
     el("h3", {}, "Open an existing project"),
     field("Project folder", openDir),
@@ -166,6 +197,22 @@ function pageStart() {
       el("button", { type: "button", class: "primary", onclick: openProject }, "Open project")),
     el("h3", {}, "New project"),
     el("button", { type: "button", class: "primary", onclick: () => { state.page = 1; render(); } }, "Create a new project"));
+}
+
+// Shown only when the app itself runs inside a WSL2 distro (WSLg). Says what is different there.
+function wslBanner() {
+  const e = state.env;
+  if (!e?.wsl2) return null;
+  return el("div", { class: "notice", role: "note" },
+    el("strong", {}, `Running inside WSL2 (${e.distro}).`),
+    el("ul", {},
+      el("li", {}, "The build works on this distro's Linux disk, never on a Windows drive, so it stays fast and keeps permissions."),
+      el("li", {}, e.interop
+        ? "Root for the build comes from wsl.exe, so no password is asked."
+        : "Windows interop is off: the build asks for sudo, which needs a terminal. Turn interop on in /etc/wsl.conf."),
+      e.outputWin ? el("li", {}, `Finished ISOs go to ${e.outputWin} on Windows by default.`) : null,
+      e.isoDir ? el("li", {}, "The ISO dialog starts in your Windows Downloads folder. You can also paste a Windows path such as C:\\Users\\you\\Downloads\\ubuntu.iso.") : null,
+      !e.gui ? el("li", {}, "No WSLg display was found.") : null));
 }
 
 async function checkEnv(out) {
@@ -178,6 +225,7 @@ async function checkEnv(out) {
 }
 
 async function openProject() {
+  state.dir = await norm(state.dir);
   state.project = await call("OpenProject", state.dir);
   localStorage.setItem("isobuilder.dir", state.dir);
   await go(Math.max(1, state.project.page || 1));
@@ -185,6 +233,7 @@ async function openProject() {
 
 // ---------- page 1 ----------
 const draft = { dir: "", iso: "", sums: "", name: "", id: "", label: "" };
+let creating = false; // page 1 is verifying an ISO: one at a time, and the button says so
 function pageSource() {
   if (state.project) {
     const p = state.project;
@@ -193,38 +242,59 @@ function pageSource() {
       el("h2", {}, "1. Project and source ISO"),
       el("dl", { class: "facts" },
         el("dt", {}, "Source ISO"), el("dd", {}, s.iso),
-        el("dt", {}, "Release"), el("dd", {}, `Ubuntu ${s.release} (${s.suite}), GNOME Shell ${s.shellMajor}, ${s.installSourcesForm} install-sources`),
+        el("dt", {}, "Release"), el("dd", {}, `Ubuntu ${releaseLabel(s.release)} (${s.suite}), GNOME Shell ${s.shellMajor}, ${s.installSourcesForm} install-sources`),
         el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, s.sha256),
         el("dt", {}, "Signature"), el("dd", {}, s.signatureOk ? badge("pass", "passed") : badge("fail", "failed"))),
       field("OS name", text(p.name, (v) => { p.name = v; })),
       field("OS id", text(p.id, (v) => { p.id = v; }, { pattern: "[a-z0-9][a-z0-9-]*" }), "Lower-case letters, digits and '-'."),
       field("Version", text(p.version, (v) => { p.version = v; }), "YYYY.MM.DD, optionally .N"),
       field("ISO label", text(p.isoLabel, (v) => { p.isoLabel = v; }, { maxlength: 32 }), "At most 32 characters."),
-      field("Output folder", text(p.outputDir, (v) => { p.outputDir = v; })),
+      field("Output folder", pathText(p.outputDir, (v) => { p.outputDir = v; })),
       field("Work folder (in the build environment, ext4)", text(p.workDir, (v) => { p.workDir = v; })),
       nav());
   }
+  // Inside WSL2 the project folder defaults to the Linux disk and the output to Windows.
+  const suggestedDir = state.env?.projectsDir ? `${state.env.projectsDir}/${draft.id || "<OS id>"}` : "";
   const create = async () => {
-    const p = await call("CreateProject", { Dir: draft.dir, ISO: draft.iso, Sums: draft.sums, Name: draft.name, ID: draft.id, Label: draft.label });
-    state.dir = draft.dir;
-    localStorage.setItem("isobuilder.dir", state.dir);
-    state.project = p;
-    await go(2);
+    if (creating) return;
+    creating = true;
+    state.error = "";
+    state.stages = {};
+    state.log = [];
+    render();
+    try {
+      const dir = (await norm(draft.dir)) || (state.env?.projectsDir && draft.id ? `${state.env.projectsDir}/${draft.id}` : "");
+      const p = await call("CreateProject", { Dir: dir, ISO: await norm(draft.iso), Sums: await norm(draft.sums), Name: draft.name, ID: draft.id, Label: draft.label });
+      state.dir = dir;
+      localStorage.setItem("isobuilder.dir", state.dir);
+      if (state.env?.outputDir) p.outputDir = `${state.env.outputDir}/${p.id}`; // saved when the page changes
+      state.project = p;
+      await go(2);
+    } finally {
+      creating = false;
+      if (state.page === 1 && !state.project) render();
+    }
   };
   return el("section", {},
     el("h2", {}, "1. Project and source ISO"),
-    el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop 24.04 or 26.04 ISO. It is checked against the signed SHA256SUMS before anything else."),
-    field("Stock ISO", text(draft.iso, (v) => { draft.iso = v; })),
+    el("p", { class: "muted" }, "Pick a stock Ubuntu Desktop ISO from 24.04 to 26.10: the LTS releases (24.04, 26.04) are the tested ones; 24.10, 25.04, 25.10 and 26.10 are experimental. It is checked against the signed SHA256SUMS before anything else."),
+    field("Stock ISO", pathText(draft.iso, (v) => { draft.iso = v; })),
     el("button", { type: "button", onclick: async () => { draft.iso = await call("PickFile", "Stock Ubuntu ISO", "*.iso"); render(); } }, "Browse…"),
-    field("SHA256SUMS (optional, default next to the ISO)", text(draft.sums, (v) => { draft.sums = v; })),
-    field("Project folder", text(draft.dir, (v) => { draft.dir = v; })),
+    field("SHA256SUMS (optional, default next to the ISO)", pathText(draft.sums, (v) => { draft.sums = v; })),
+    field("Project folder", pathText(draft.dir, (v) => { draft.dir = v; }), suggestedDir ? `Leave empty to use ${suggestedDir}` : undefined),
     field("OS name", text(draft.name, (v) => { draft.name = v; })),
     field("OS id", text(draft.id, (v) => { draft.id = v; }), "Lower-case letters, digits and '-'."),
     field("ISO label (optional)", text(draft.label, (v) => { draft.label = v; }, { maxlength: 32 })),
     el("div", { class: "nav" }, el("button", { type: "button", onclick: () => { state.page = 0; render(); } }, "Back"),
-      el("button", { type: "button", class: "primary", onclick: create }, "Verify ISO and create project")),
+      el("button", { type: "button", class: "primary", disabled: creating, onclick: create }, creating ? "Verifying the ISO…" : "Verify ISO and create project")),
+    creating ? el("p", { class: "muted small", role: "status" }, "The whole ISO is read to check it, which takes a few minutes.") : null,
     progressList());
 }
+
+// Ubuntu releases the builder accepts (internal/release, D-027): the two LTS releases are tested,
+// the other four are experimental.
+const RELEASES = { "24.04": "LTS", "24.10": "interim, experimental", "25.04": "interim, experimental", "25.10": "interim, experimental", "26.04": "LTS", "26.10": "interim, experimental" };
+function releaseLabel(v) { return RELEASES[v] ? `${v} (${RELEASES[v]})` : v; }
 
 // ---------- page 2 ----------
 function pageSources() {
@@ -322,9 +392,24 @@ function status(id) {
   if (f.some((x) => x.severity === "warning")) return badge("warn", "warning");
   return badge("pass", "ok");
 }
+// The Wine versions of the ISO's release, and whether iLok is offered on it.
+async function loadWineVersions() {
+  // The app may be an older build without WineVersions().
+  state.wineVersions = state.project && api()?.WineVersions ? await api().WineVersions(state.project.source.release).catch(() => null) : null;
+}
+function ilokOption() {
+  const p = state.project, wv = state.wineVersions;
+  const off = !!wv && !wv.ilok; // not offered on this release; a ticked box stays usable so it can be cleared
+  return el("div", { class: "check-block" },
+    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; render(); },
+      { disabled: !p.wine.enabled || (off && !p.wine.ilok) }), status("CMP-ILOK"),
+    wv && off ? el("p", { class: "error small", role: "note" }, wv.ilokNotice) : null,
+    wv && !off && p.wine.ilok ? el("p", { class: "muted small hint-under", role: "note" },
+      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger.`) : null);
+}
 function pageOptions() {
   const p = state.project;
-  const is2604 = p.source.release === "26.04";
+  const noYabridge = p.source.release !== "24.04"; // yabridge 5.1.1 needs Wine Staging 9.21, which only 24.04 can install (SC6)
   return el("section", {},
     el("h2", {}, "5. Always included and options"),
     el("h3", {}, "Always included"),
@@ -338,13 +423,68 @@ function pageOptions() {
       el("p", { class: "muted small hint-under" }, "recommended for WhiteSur & Audio Workstations")),
     el("h3", {}, "Off by default (opt-in)"),
     check("Penguins' Eggs (SC8)", p.penguinsEggs, (v) => { p.penguinsEggs = v; }), status("CMP-EGGS"),
-    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; }, { disabled: !p.wine.enabled }),
-    check(is2604 ? "yabridge (not tier 1 on 26.04: needs Wine 9.21, unavailable there — SC6)" : "yabridge", p.wine.yabridge,
-      (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || is2604 }),
+    ilokOption(),
+    check(noYabridge ? `yabridge (not offered on ${p.source.release}: needs Wine 9.21, unavailable there — SC6)` : "yabridge", p.wine.yabridge,
+      (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || noYabridge }),
     nav());
 }
 
 // ---------- page 6 ----------
+function wineSection(w) {
+  const wv = state.wineVersions, release = state.project.source.release;
+  if (!wv) return section("Wine", field("Branch", select(w.branch, ["staging", "stable"], (v) => { w.branch = v; })),
+    field("Version", text(w.version, (v) => { w.version = v; })));
+  const list = wv[w.branch] || [];
+  const known = list.includes(w.version);
+  // A version the release does not have stays visible and marked; it is never swapped silently (rule 7).
+  const options = known || !w.version ? list : [w.version, ...list];
+  const label = (v) => v === w.version && !known ? `${v} (not available for Ubuntu ${release})` : v.includes("~rc") ? `${v} (release candidate)` : v;
+  const pick = (branch) => {
+    w.branch = branch;
+    const l = wv[branch] || [];
+    if (l.length && !l.includes(w.version)) w.version = l.find((v) => !v.includes("~")) || l[0];
+    render();
+  };
+  return section("Wine",
+    field("Branch", select(w.branch, ["staging", "stable", "devel"].filter((b) => wv[b]?.length || b === w.branch), pick)),
+    field("Version", el("select", { onchange: (e) => { w.version = e.target.value; render(); } },
+      options.map((v) => el("option", { value: v, selected: v === w.version }, label(v))))));
+}
+// A dropdown whose entries show a label that differs from the stored value.
+function choice(value, choices, onchange) {
+  return el("select", { onchange: (e) => onchange(e.target.value) },
+    choices.map((c) => el("option", { value: c.value, selected: c.value === value }, c.label)));
+}
+// A path field with its own Browse button; browse() resolves to "" when the dialog is closed.
+function browseField(label, value, set, browse, hint) {
+  return el("div", {},
+    el("div", { class: "browse" }, field(label, pathText(value, set)),
+      el("button", { type: "button", "aria-label": `Browse: ${label}`, onclick: async () => {
+        const picked = await browse();
+        if (picked) set(await norm(picked));
+        render();
+      } }, "Browse…")),
+    hint ? el("p", { class: "muted small" }, hint) : null);
+}
+// "Background select" and "Change icon pack" (page 6, Theme).
+function lookFields(t) {
+  const background = t.wallpaper ? t.background || "builder" : "ubuntu";
+  const pack = t.iconPack || "macos27";
+  return [
+    el("div", { class: "grid wide" },
+      field("Background select", choice(background, themeChoices.backgrounds, (v) => {
+        t.wallpaper = v !== "ubuntu"; // the Wallpaper add-on of page 7 is the same setting
+        if (t.wallpaper) t.background = v;
+        render();
+      })),
+      field("Change icon pack", choice(pack, themeChoices.iconPacks, (v) => { t.iconPack = v; render(); }))),
+    background === "custom" ? browseField("Your picture (JPG or PNG)", t.backgroundFile, (v) => { t.backgroundFile = v; },
+      () => call("PickFile", "Background picture", "*.jpg;*.jpeg;*.png")) : null,
+    pack === "macos27" ? browseField("Your copy of the icon pack (folder)", t.iconFolder, (v) => { t.iconFolder = v; },
+      () => call("PickFolder", "Icon pack folder"),
+      "Optional. Left empty, the build downloads the pinned version (about 250 MB). These are Apple's icons and have no licence: keep such an ISO to yourself.") : null,
+  ];
+}
 let themeChoices = null;
 function pageCustomize() {
   const p = state.project;
@@ -365,6 +505,7 @@ function pageCustomize() {
         field("Activities icon", select(t.activitiesIcon, themeChoices.activitiesIcons, set(t, "activitiesIcon"))),
         field("Dock position", select(t.dockPosition, themeChoices.dockPositions, set(t, "dockPosition"))),
         field("Dock icon size (16–64)", num(t.dockIconSize, set(t, "dockIconSize"), { min: 16, max: 64 }))),
+      lookFields(t),
       check("Theme libadwaita apps", t.libadwaita, set(t, "libadwaita")),
       check("Dock intellihide", t.dockIntellihide, set(t, "dockIntellihide"), { disabled: t.dockMagnify }),
       t.dockMagnify ? el("p", { class: "muted small" }, "Dock magnification is on (page 7): Dash2Dock Lite replaces Ubuntu Dock, so the dock settings here do not apply.") : null,
@@ -385,9 +526,7 @@ function pageCustomize() {
       field("zram only below host RAM (MiB)", num(l.zramHostMemoryLimitMiB, set(l, "zramHostMemoryLimitMiB"))),
       field("squashfs compression", select(l.compression, ["zstd", "xz", "lz4", "gzip"], set(l, "compression"))),
       check("Lean build", l.lean, set(l, "lean"))),
-    section("Wine",
-      field("Branch", select(w.branch, ["staging", "stable", "devel"], set(w, "branch"))),
-      field("Version", text(w.version, set(w, "version")))),
+    wineSection(w),
     section("Removals, files and shell steps (shown at the gate)",
       field("Snaps to remove (space separated)", text((p.removeSnaps || []).join(" "), (v) => { p.removeSnaps = v.split(/\s+/).filter(Boolean); })),
       field("Packages to remove (space separated)", text((p.removePackages || []).join(" "), (v) => { p.removePackages = v.split(/\s+/).filter(Boolean); })),
@@ -481,6 +620,22 @@ function progressList() {
     el("ol", { class: "stages" }, names.map((n) => el("li", {}, badge(state.stages[n].status), ` ${n}: ${state.stages[n].message}`))),
     el("pre", { class: "log", "aria-live": "polite" }, state.log.slice(-200).join("\n")));
 }
+// Counts finished stages, not time: the boot tests at the end take far longer than most stages.
+function progressBar() {
+  const p = state.progress;
+  if (!p && !state.building && !state.outcome) return null;
+  const total = p?.total || 1, done = state.outcome === "ok" ? total : p?.done || 0;
+  const pct = Math.round((100 * done) / total);
+  const all = !!p && done === p.total;
+  const text = state.outcome === "ok" ? "Build finished: 100%"
+    : state.outcome === "failed" ? (!p ? "Stopped before the first stage"
+      : all ? "All stages done, but the check of the ISO reported a problem" : `Stopped at stage ${p.step} of ${p.total} (${p.stage}): ${pct}% done`)
+    : !p ? "Preparing the build…"
+    : all ? "All stages done: copying and checking the ISO…" : `Stage ${p.step} of ${p.total}: ${p.stage} (${pct}% done)`;
+  return el("div", { class: state.outcome === "failed" ? "progress failed" : "progress" },
+    el("progress", { max: total, value: done, "aria-label": "Build progress" }),
+    el("span", { class: "small" }, text));
+}
 let resume = true, bootTest = true;
 function pageBuild() {
   return el("section", {},
@@ -491,10 +646,12 @@ function pageBuild() {
       el("button", { type: "button", class: "primary", disabled: state.building, onclick: startBuild }, state.building ? "Building…" : "Build"),
       el("button", { type: "button", disabled: !state.building, onclick: () => call("CancelBuild") }, "Cancel")),
     progressList(),
+    progressBar(),
     nav(!state.building && !!state.result, "See result"));
 }
 async function startBuild() {
   state.stages = {}; state.log = []; state.building = true; state.result = null;
+  state.progress = null; state.outcome = "";
   render();
   try { await call("StartBuild", state.dir, resume, bootTest); } catch { state.building = false; render(); }
 }
@@ -503,10 +660,17 @@ async function startBuild() {
 function pageResult() {
   const r = state.result;
   if (!r) return el("section", {}, el("h2", {}, "11. Result"), el("p", {}, "No build yet."), nav());
+  if (!r.iso) return el("section", {}, el("h2", {}, "11. Result"),
+    el("p", {}, "No ISO: the last build did not finish, so nothing was written. Go back to Build and start it again; finished stages are kept."), nav());
   const checks = r.report?.checks || [];
   return el("section", {},
     el("h2", {}, "11. Result"),
-    el("dl", { class: "facts" }, el("dt", {}, "ISO"), el("dd", {}, r.iso), el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    el("dl", { class: "facts" },
+      el("dt", {}, "ISO"), el("dd", {}, r.iso),
+      r.winPath ? el("dt", {}, "In Windows") : null, r.winPath ? el("dd", {}, r.winPath) : null,
+      el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    api()?.Reveal ? el("p", {}, el("button", { type: "button", onclick: () => call("Reveal", r.iso) },
+      state.env?.wsl2 && state.env.interop ? "Show in Windows Explorer" : "Show in folder")) : null,
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),
       el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status)), el("td", {}, c.detail))))),
     nav());
@@ -519,24 +683,30 @@ function wireEvents() {
   rt.EventsOn("progress", (ev) => {
     if (ev.status === "log") state.log.push(ev.message);
     else { state.stages[ev.stage] = { status: ev.status, message: ev.message }; state.log.push(`[${ev.status}] ${ev.stage}: ${ev.message}`); }
+    if (ev.total) state.progress = { step: ev.step, total: ev.total, stage: ev.stage, done: ev.status === "skipped" ? ev.step : ev.step - 1 };
+    else if (ev.status === "passed" && state.progress?.stage === ev.stage) state.progress.done = state.progress.step;
     if ([1, 8, 10].includes(state.page)) render();
   });
   rt.EventsOn("build-done", (d) => {
     state.building = false;
+    state.outcome = d.error ? "failed" : "ok";
     state.result = null;
     state.error = d.error || "";
-    api().LastResult(state.dir).then((r) => { state.result = r; render(); }).catch(() => render());
+    api().LastResult(state.dir).then(withWindowsPath).then((r) => { state.result = r; render(); }).catch(() => render());
   });
 }
 
 async function boot() {
   wireEvents();
+  // The app may be an older build without Environment(); everything below works without it.
+  try { state.env = api()?.Environment ? await api().Environment() : null; } catch { state.env = null; }
   if (state.dir) {
     try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
   }
   if (state.page === 5 || state.page === 8) state.findings = await api().Check(state.dir).catch(() => []);
+  if (state.page === 5 || state.page === 6) await loadWineVersions();
   if (state.page === 9) state.gate = await api().Gate(state.dir).catch(() => null);
-  if (state.page === 11) state.result = await api().LastResult(state.dir).catch(() => null);
+  if (state.page === 11) state.result = await withWindowsPath(await api().LastResult(state.dir).catch(() => null));
   render();
 }
 
