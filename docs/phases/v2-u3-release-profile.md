@@ -22,6 +22,7 @@ After this phase, only `engine/lib/analyze.py` knows how Ubuntu releases differ.
 ## Errors encountered
 | Symptom | Cause | Fix |
 |---|---|---|
+| First 24.04 build: extract failed with ENV-DISK (exit 20) | The session's disk was full with the 26.04 work dir still present | Removed that scratch work dir after saving its evidence and resumed; extract onward reran (`first-try-disk-full.txt`). The 24.04 boot tests were then stopped once by a restart of this session's environment and resumed at `boot-bios` |
 | The 24.04.5.1 fixture stopped with "diff manifests without the .manifest.full lists" | The plan (and D-021) assumed only 26.04 writes diff manifests; 24.04.5.1 does too, without full lists | `manifest_full` is its own layout field; diffs without full lists are a known form |
 
 ## Incompatibilities found and the fallback chosen
@@ -40,13 +41,13 @@ Logs in `docs/evidence/v2/u3/`. Boot tests ran on both firmwares; floor boots we
 | Release | Baseline | U3 result | Notes |
 |---|---|---|---|
 | 26.04.1 (`studio26`) | build 5: 60 passed, 0 failed, 7 not run; boots 670 s / 690 s | **63 passed, 0 failed, 7 not run**; boots 661 s / 641 s; 13 structure checks | +1 structure check (`no-stale-layers`), +2 zram checks added in D-020 after build 5. Same 7 not-run checks. 152 files dropped; `install-sources.yaml` has one source and no `variations`; `cdrom.sources` parked from the layout and restored. ISO 6 402 398 208 bytes (build 5: 6 390 632 448) |
-| 24.04.5.1 (`studio-desk`) | U0: 62 passed, 0 failed, 7 not run; boots 511 s / 511 s | RESULT24 | NOTES24 |
+| 24.04.5.1 (`studio-desk`) | U0: 62 passed, 0 failed, 7 not run; boots 511 s / 511 s | **63 passed, 0 failed, 7 not run**; boots 711 s / 690 s; 13 structure checks | +1 structure check (`no-stale-layers`); same 7 not-run checks. 54 language files dropped; `install-sources.yaml` keeps the list form with one source; no apt source parked (the layout's list is empty). ISO 6 225 108 992 bytes. Boots were slower than U0 on this machine in U2 too (571 s); no boot check failed |
 
 ## Exit criteria
 | Criterion | Status |
 |---|---|
 | Both fixtures give the expected layout | **Met** (`TestLayoutFixtures`, `TestLayoutReleaseDifferences`) |
 | An unknown fixture stops with the new code | **Met** (`TestUnknownLayoutsStop`, `TestUnknownLayoutExitCode`: exit 17) |
-| A real build of both releases meets rule 12 | RULE12 |
+| A real build of both releases meets rule 12 | **Met**: 0 failed on both, and every check that passed in the baselines passed again |
 | No release-specific branches outside `analyze.py` and the layout reader | **Met** (`TestNoReleaseBranchesOutsideTheProfile`) |
 | D-021 and D-022 marked superseded | **Met** |
