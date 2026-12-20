@@ -44,6 +44,7 @@ func TestFaultScenarios(t *testing.T) {
 		{"bad signature", "verify-source", "gpgv: BAD signature from \"Ubuntu CD Image Automatic Signing Key\"", "SRC-SIG"},
 		{"wrong source iso", "verify-source", "ubuntu.iso is not listed in SHA256SUMS", "SRC-ISO"},
 		{"partial iso", "extract", "missing layer minimal.standard.squashfs", "SRC-LAYOUT"},
+		{"unknown layout", "analyze", "unknown ISO layout: the casper layers (filesystem) match no known shape", "SRC-LAYOUT"},
 		{"disk full", "squash", "Write failed because No space left on device", "ENV-DISK"},
 		{"killed chroot step", "audio", "Killed", "BLD-STAGE"},
 		{"leftover mounts", "extract", "binds are still mounted under /w/root; run 59-chroot-down.sh first", "BLD-MOUNTS"},
@@ -74,5 +75,12 @@ func TestDocsMatch(t *testing.T) {
 			return
 		}
 		t.Fatal("docs/errors.md is out of date; run UPDATE_DOCS=1 go test ./internal/errcat")
+	}
+}
+
+func TestUnknownLayoutExitCode(t *testing.T) {
+	e := Classify("analyze", []string{"unknown ISO layout: layers no known shape has: minimal.standard.nvidia"})
+	if e.Code != "SRC-LAYOUT" || e.Exit != exitcode.UnknownLayout {
+		t.Fatalf("got %s exit %d", e.Code, e.Exit)
 	}
 }

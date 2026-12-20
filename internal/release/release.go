@@ -1,8 +1,8 @@
 // Package release is the one table of Ubuntu releases the builder accepts as a source ISO
 // (decision D-027). Everything that used to ask "is this 24.04 or 26.04?" asks here instead:
 // the source check, the recipe check, the compatibility findings, the theme resolver and the
-// Wine table. engine/00-analyze.sh keeps its own list because it is a shell script; a test
-// keeps the two in step.
+// Wine table. engine/lib/analyze.py keeps its own list because the engine runs in the build
+// environment without Go (D-030); a test keeps the two in step.
 package release
 
 import (

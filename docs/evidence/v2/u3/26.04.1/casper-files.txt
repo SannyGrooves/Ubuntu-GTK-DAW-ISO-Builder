@@ -1,0 +1,17 @@
+filesystem.manifest
+filesystem.size
+initrd
+install-sources.yaml
+minimal.manifest
+minimal.manifest.full
+minimal.size
+minimal.squashfs
+minimal.standard.live.manifest
+minimal.standard.live.manifest.full
+minimal.standard.live.size
+minimal.standard.live.squashfs
+minimal.standard.manifest
+minimal.standard.manifest.full
+minimal.standard.size
+minimal.standard.squashfs
+vmlinuz

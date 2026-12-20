@@ -1,0 +1,28 @@
+{
+  "base_manifest_format": "",
+  "files": [
+    "/.disk/base_installable",
+    "/.disk/casper-uuid-generic",
+    "/.disk/cd_type",
+    "/.disk/info",
+    "/.disk/release_notes_url",
+    "/casper/SHA256SUMS",
+    "/casper/SHA256SUMS.gpg",
+    "/casper/filesystem.manifest",
+    "/casper/filesystem.size",
+    "/casper/filesystem.size",
+    "/casper/filesystem.squashfs",
+    "/casper/initrd",
+    "/casper/install-sources.yaml",
+    "/casper/vmlinuz"
+  ],
+  "gnome_shell_major": "46",
+  "install_sources_first_line": "- default: true",
+  "install_sources_ids": [
+    "ubuntu-desktop",
+    "ubuntu-desktop-minimal"
+  ],
+  "kernel_config_layer": "",
+  "release": "24.04",
+  "suite": "noble"
+}

@@ -15,3 +15,4 @@ spike-report.txt
 # UI test dependencies (npm install in frontend/test)
 /frontend/test/node_modules/
 /frontend/test/package-lock.json
+__pycache__/
