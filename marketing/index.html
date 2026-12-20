@@ -40,7 +40,7 @@
     <div class="hero">
       <div>
         <h1>Build your own Ubuntu studio ISO from the stock image.</h1>
-        <p class="lede">A ten-step wizard takes an official Ubuntu Desktop ISO and turns it into a bootable, verified system with the WhiteSur look, low-latency audio, legacy-hardware support and Wine.</p>
+        <p class="lede">An eleven-step wizard takes an official Ubuntu Desktop ISO and turns it into a bootable, verified system with the WhiteSur look, low-latency audio, legacy-hardware support and Wine.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/SannyGrooves/Ubuntu-GTK-DAW-ISO-Builder/releases/latest"><svg width="18" height="18"><use href="#i-down"/></svg>Download for Windows</a>
           <a class="btn glass" href="#wizard">Take the tour</a>
@@ -159,8 +159,8 @@
 <span class="p">$ </span>sudo apt install -y xorriso squashfs-tools python3 \
     python3-yaml gpgv curl git sassc libglib2.0-dev-bin \
     libxml2-utils util-linux qemu-system-x86 ovmf</pre></li>
-            <li><h3>Unzip the package</h3><p>To a normal folder such as <code>C:\Tools\ISO Builder</code>, outside OneDrive. Compare <code>Get-FileHash .\isobuilder.exe</code> with <code>SHA256SUMS.txt</code> if you like.</p></li>
-            <li><h3>Start isobuilder.exe</h3><p>It is not code-signed yet: if SmartScreen stops it, choose More info, then Run anyway. Click Check build environment; anything missing comes with the command that installs it.</p></li>
+            <li><h3>Unzip the package</h3><p>To a normal folder such as <code>C:\Tools\ISO Builder</code>, outside OneDrive. Compare <code>Get-FileHash .\WhiteSur-ISO-builder.exe</code> with <code>SHA256SUMS.txt</code> if you like.</p></li>
+            <li><h3>Start WhiteSur-ISO-builder.exe</h3><p>It is not code-signed yet: if SmartScreen stops it, choose More info, then Run anyway. Click Check build environment; anything missing comes with the command that installs it.</p></li>
           </ol>
           <div class="window term-window">
             <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">PowerShell: build without the window</span><span class="spacer"></span></div>
@@ -188,7 +188,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="readme-h">README</h2>
-          <p>The file that ships in the Windows package, next to isobuilder.exe.</p>
+          <p>The file that ships in the Windows package, next to WhiteSur-ISO-builder.exe.</p>
         </div>
         <div class="window">
           <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">README.md</span><span class="spacer"></span></div>
@@ -201,7 +201,8 @@
               <table>
                 <thead><tr><th>File</th><th>What it is</th></tr></thead>
                 <tbody>
-                  <tr><td><code>isobuilder.exe</code></td><td>The desktop wizard (10 steps, from stock ISO to verified ISO)</td></tr>
+                  <tr><td><code>WhiteSur-ISO-builder.exe</code></td><td>The desktop wizard (11 steps, from stock ISO to verified ISO)</td></tr>
+                  <tr><td><code>FEATURES.md</code></td><td>Everything the app, the CLI and the script do</td></tr>
                   <tr><td><code>isobuilder-cli.exe</code></td><td>The same engine without a window: <code>preflight</code>, <code>new</code>, <code>generate</code>, <code>check</code>, <code>dry-run</code>, <code>build</code>, <code>verify</code>, <code>diag</code></td></tr>
                   <tr><td><code>Build-Iso.ps1</code></td><td>PowerShell wrapper over the CLI: preflight, generate, check, build in one go</td></tr>
                   <tr><td><code>screenshots/</code></td><td>One picture per wizard step, light and dark</td></tr>
@@ -223,8 +224,8 @@
                 <li>Install WSL2 and Ubuntu: <code>wsl --install -d Ubuntu-24.04</code> (PowerShell as Administrator).</li>
                 <li>Install the build tools inside Ubuntu: <code>sudo apt install -y xorriso squashfs-tools python3 python3-yaml gpgv curl git sassc libglib2.0-dev-bin libxml2-utils util-linux qemu-system-x86 ovmf</code>.</li>
                 <li>Unzip this package to a normal folder such as <code>C:\Tools\ISO Builder</code>, outside OneDrive-synced folders.</li>
-                <li>Optionally check the download: <code>Get-FileHash .\isobuilder.exe -Algorithm SHA256</code> and compare with <code>SHA256SUMS.txt</code>.</li>
-                <li>Start <code>isobuilder.exe</code>. If SmartScreen says "Windows protected your PC", choose <b>More info</b>, then <b>Run anyway</b>.</li>
+                <li>Optionally check the download: <code>Get-FileHash .\WhiteSur-ISO-builder.exe -Algorithm SHA256</code> and compare with <code>SHA256SUMS.txt</code>.</li>
+                <li>Start <code>WhiteSur-ISO-builder.exe</code>. If SmartScreen says "Windows protected your PC", choose <b>More info</b>, then <b>Run anyway</b>.</li>
                 <li>Click <b>Check build environment</b>. Everything should say <code>pass</code>.</li>
               </ol>
 
