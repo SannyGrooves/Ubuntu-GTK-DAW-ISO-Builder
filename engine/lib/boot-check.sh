@@ -131,6 +131,8 @@ for u in /etc/systemd/system/*-audio-group.service; do [ -e "$u" ] && c audio-gr
 c rtcqs "$(command -v rtcqs >/dev/null && su -s /bin/sh "${live}" -c rtcqs 2>&1 | tr '\n' ' ' | cut -c1-1500 || echo absent)"
 c wine "$(command -v wine >/dev/null && wine --version 2>&1 || echo absent)"
 c yabridgectl "$(command -v yabridgectl >/dev/null && echo present || echo absent)"
+# Before any Wine check: nothing at login may start Wine in the default prefix (D-037).
+[ -n "${live}" ] && c login-wine-prefix "$(if [ -e "$(getent passwd "${live}" | cut -d: -f6)/.wine" ]; then echo created; else echo absent; fi)"
 # Wine checks (U4, D-032) run as the live user in one throw-away prefix, shared by the sample run,
 # the binfmt run and msix-install: under TCG each new prefix costs minutes of wineboot (U5). The
 # sample .exe exists only in the test copy. mscoree and mshtml are switched off so wineboot does

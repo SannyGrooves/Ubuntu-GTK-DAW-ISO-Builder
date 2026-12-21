@@ -52,6 +52,7 @@ ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
 ISOBUILDER-CHECK|yabridgectl|present
 ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12 exit=0
 ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto>  libyabridge-vst2.so: /usr/lib/libyabridge-vst2.so (64-bit) exit=0
+ISOBUILDER-CHECK|login-wine-prefix|absent
 ISOBUILDER-CHECK|ext-state:ubuntu-dock@ubuntu.com|ACTIVE
 ISOBUILDER-CHECK|ext-state:user-theme@gnome-shell-extensions.gcampax.github.com|ACTIVE
 ISOBUILDER-CHECK|exe-default-app|wine-run.desktop
@@ -355,6 +356,28 @@ func TestEmptyExtensionList(t *testing.T) {
 	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
 		if c.ID == "bios:one-dock" && c.Status != NotRun {
 			t.Errorf("one-dock: %s (%s)", c.Status, c.Detail)
+		}
+	}
+}
+
+// TestNoWineAtLogin: a default Wine prefix created at login fails (D-037).
+func TestNoWineAtLogin(t *testing.T) {
+	r := rec(t)
+	for serial, want := range map[string]Status{
+		goodSerial: Passed,
+		strings.Replace(goodSerial, "|login-wine-prefix|absent", "|login-wine-prefix|created", 1): Failed,
+	} {
+		found := false
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:no-wine-at-login" {
+				found = true
+				if c.Status != want {
+					t.Errorf("want %s, got %s (%s)", want, c.Status, c.Detail)
+				}
+			}
+		}
+		if !found {
+			t.Error("no no-wine-at-login check")
 		}
 	}
 }

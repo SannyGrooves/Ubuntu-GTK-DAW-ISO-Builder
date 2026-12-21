@@ -391,6 +391,13 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			} else {
 				nr("wine", "yabridgectl-status", "the boot check did not run yabridgectl status (no live user)")
 			}
+			// Nothing started Wine in the default prefix at login: that opens Wine's Mono installer
+			// window over the desktop (D-037).
+			if v, ok := s.Values["login-wine-prefix"]; ok {
+				g("wine", "no-wine-at-login", v == "absent", "~/.wine after login: "+v)
+			} else {
+				nr("wine", "no-wine-at-login", "the boot check did not look for ~/.wine (no live user)")
+			}
 		}
 		if r.Wine.Options.ILok {
 			if v, ok := s.Values["wine-ilok"]; ok {
@@ -419,7 +426,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.
