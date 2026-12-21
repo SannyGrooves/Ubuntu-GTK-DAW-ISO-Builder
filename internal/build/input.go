@@ -49,16 +49,20 @@ type InputSource struct {
 	Suite   string `json:"suite"`
 }
 
-// InputPin is a pinned fetch; kind is git, file or key.
+// InputPin is a pinned fetch; kind is git, file, key, vendored or aptrepo.
 type InputPin struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	URL         string `json:"url"`
-	Tag         string `json:"tag,omitempty"`
-	Commit      string `json:"commit,omitempty"`
-	SHA256      string `json:"sha256,omitempty"`
-	Fingerprint string `json:"fingerprint,omitempty"`
-	Licence     string `json:"licence"`
+	ID          string   `json:"id"`
+	Kind        string   `json:"kind"`
+	URL         string   `json:"url"`
+	Tag         string   `json:"tag,omitempty"`
+	Commit      string   `json:"commit,omitempty"`
+	SHA256      string   `json:"sha256,omitempty"`
+	Fingerprint string   `json:"fingerprint,omitempty"`
+	Licence     string   `json:"licence"`
+	Suite       string   `json:"suite,omitempty"`
+	Archs       []string `json:"archs,omitempty"`
+	Packages    []string `json:"packages,omitempty"`
+	Key         string   `json:"key,omitempty"`
 }
 
 // InputTheme carries what 30-theme.sh needs.
@@ -185,10 +189,11 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 		in.Wine.YabridgeVersion = wine.YabridgeVersion
 	}
 	for _, pin := range r.Pins {
-		ip := InputPin{ID: pin.ID, URL: pin.URL, Tag: pin.Tag, Commit: pin.Commit, SHA256: pin.SHA256, Licence: pin.Licence}
+		ip := InputPin{ID: pin.ID, URL: pin.URL, Tag: pin.Tag, Commit: pin.Commit, SHA256: pin.SHA256, Licence: pin.Licence,
+			Suite: pin.Suite, Archs: pin.Archs, Packages: pin.Packages, Key: pin.Key}
 		switch {
-		case pin.Kind == "vendored":
-			ip.Kind = "vendored"
+		case pin.Kind == "vendored" || pin.Kind == "aptrepo":
+			ip.Kind = pin.Kind
 		case pin.ID == "winehq-key":
 			ip.Kind, ip.Fingerprint = "key", wine.KeyFingerprint
 		case pin.Commit != "":

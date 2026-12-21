@@ -76,6 +76,12 @@ type Pin struct {
 	Commit  string `yaml:"commit,omitempty" json:"commit,omitempty"`
 	SHA256  string `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 	Licence string `yaml:"licence" json:"licence"`
+	// Kind "aptrepo" (D-031): packages of a signed apt repository, resolved through its index and
+	// cached by sha256; Key names the key pin that signs the index.
+	Suite    string   `yaml:"suite,omitempty" json:"suite,omitempty"`
+	Archs    []string `yaml:"archs,omitempty" json:"archs,omitempty"`
+	Packages []string `yaml:"packages,omitempty" json:"packages,omitempty"`
+	Key      string   `yaml:"key,omitempty" json:"key,omitempty"`
 }
 
 // Step is one build step with a stable id (section 7 lists the theme ids).
@@ -287,6 +293,22 @@ func Generate(p project.Project) (Result, error) {
 	if p.Wine.Enabled {
 		r.Wine.KeyFingerprint = wine.KeyFingerprint
 		r.Pins = append(r.Pins, Pin{ID: "winehq-key", URL: "https://dl.winehq.org/wine-builds/winehq.key", Licence: "n/a (signing key)", SHA256: ""})
+		if wr.OK {
+			// WineHQ's own packages are cached through its signed index and installed only from the
+			// cache (D-031); the rest (winetricks, libraries) comes from Ubuntu at the apt snapshot.
+			archs := []string{"amd64"}
+			if wr.I386 {
+				archs = append(archs, "i386")
+			}
+			var debs []string
+			for _, pk := range wr.Packages {
+				if strings.Contains(pk, "=") {
+					debs = append(debs, pk)
+				}
+			}
+			r.Pins = append(r.Pins, Pin{ID: "winehq-packages", Kind: "aptrepo", URL: wine.RepoURL, Suite: p.Source.Suite,
+				Archs: archs, Packages: debs, Key: "winehq-key", Licence: "LGPL-2.1-or-later"})
+		}
 		if p.Wine.Yabridge {
 			r.Pins = append(r.Pins, Pin{ID: "yabridge", URL: "https://github.com/robbert-vdh/yabridge/releases/download/" + wine.YabridgeVersion + "/yabridge-" + wine.YabridgeVersion + ".tar.gz",
 				Tag: wine.YabridgeVersion, SHA256: wine.YabridgeSHA256, Licence: "GPL-3.0"})
@@ -584,7 +606,25 @@ func Validate(r Recipe) error {
 			add("steps: theme step %q is missing (rule 2)", id)
 		}
 	}
+	keys := map[string]bool{}
 	for _, p := range r.Pins {
+		if p.ID == "winehq-key" {
+			keys[p.ID] = true
+		}
+	}
+	for _, p := range r.Pins {
+		if p.Kind == "aptrepo" {
+			// Pinned by the signed index: a key pin, a suite and exact versions (D-031).
+			if !keys[p.Key] || p.Suite == "" || len(p.Packages) == 0 {
+				add("pins: %s needs a key pin, a suite and packages (rule 4)", p.ID)
+			}
+			for _, pk := range p.Packages {
+				if n, v, ok := strings.Cut(pk, "="); !ok || n == "" || v == "" {
+					add("pins: %s: %q has no exact version (rule 4)", p.ID, pk)
+				}
+			}
+			continue
+		}
 		if p.Commit == "" && p.SHA256 == "" && p.ID != "winehq-key" {
 			add("pins: %s has neither a commit SHA nor a sha256 (rule 4)", p.ID)
 		}

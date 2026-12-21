@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Fetch every pinned input into the cache and check it (rule 4, D-004): git sources by the full
-# commit SHA (init + fetch <sha> + checkout FETCH_HEAD, never a branch), files by sha256. A cached
-# copy is used only when its SHA matches (section 7, Failure).
+# commit SHA (init + fetch <sha> + checkout FETCH_HEAD, never a branch), files by sha256, keys by
+# fingerprint, and a third-party apt repository's packages (WineHQ) through its signed index
+# (lib/aptcache.py, D-031). A cached copy is used only when it checks out (section 7, Failure);
+# a cached git checkout or apt cache that no longer matches stops the build (exit 14) instead of
+# being fetched again, because it may have been tampered with. With a full cache this stage needs
+# no network, so a cache moved with "isobuilder-cli cache import" builds offline.
 STAGE=fetch-pinned
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -20,6 +24,11 @@ while IFS= read -r pin; do
       dir="${CACHE}/${id}-${commit}"
       if [ -d "${dir}/.git" ] && [ "$(git -C "${dir}" rev-parse HEAD 2>/dev/null)" = "${commit}" ]; then
         progress running "${id}: cached ${commit:0:12}"
+        # Every object hashes to its name, and the checked-out files are the pinned commit's.
+        git -C "${dir}" fsck --no-progress --no-dangling > /dev/null 2>&1 \
+          || die "${id}: sha256 mismatch: the cached git objects are damaged (${dir}); remove it to fetch again"
+        git -C "${dir}" diff --quiet HEAD -- \
+          || die "${id}: sha256 mismatch: cached files differ from commit ${commit} (${dir}); remove it to fetch again"
       else
         progress running "${id}: fetch ${commit:0:12}"
         rm -rf "${dir}"
@@ -65,10 +74,30 @@ while IFS= read -r pin; do
       ;;
     key)
       f="${CACHE}/${id}.asc"
-      curl_get "${url}" "${f}.part" || die "${id}: download failed: ${url}"
-      got=$(gpg --batch --quiet --show-keys --with-colons "${f}.part" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}')
-      [ "${got}" = "${fpr}" ] || { rm -f "${f}.part"; die "${id}: key fingerprint ${got:-none} is not the pinned ${fpr}"; }
-      mv "${f}.part" "${f}"
+      fpr_of() { gpg --batch --quiet --show-keys --with-colons "$1" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}'; }
+      if [ -f "${f}" ] && [ "$(fpr_of "${f}")" = "${fpr}" ]; then
+        progress running "${id}: cached ${fpr: -16}"
+      else
+        curl_get "${url}" "${f}.part" || die "${id}: download failed: ${url}"
+        got=$(fpr_of "${f}.part")
+        [ "${got}" = "${fpr}" ] || { rm -f "${f}.part"; die "${id}: key fingerprint ${got:-none} is not the pinned ${fpr}"; }
+        mv "${f}.part" "${f}"
+      fi
+      # A keyring with only this key, for gpgv and apt (Signed-By).
+      gpg --batch --yes --dearmor -o "${CACHE}/${id}.gpg" "${f}"
+      ;;
+    aptrepo)
+      # The repository's packages for this build, resolved and checked through its signed index
+      # with the key pin named in "key" (fetched earlier in this loop).
+      keyid=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["key"])')
+      [ -f "${CACHE}/${keyid}.gpg" ] || die "${id}: the key ${keyid} is not fetched"
+      mapfile -t want < <(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print("\n".join(json.load(sys.stdin)["packages"]))')
+      suite=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["suite"])')
+      archs=$(printf '%s' "${pin}" | python3 -I -c 'import json,sys; print(",".join(json.load(sys.stdin)["archs"]))')
+      progress running "${id}: ${suite} ${want[*]}"
+      msg=$(python3 -I "${ENGINE_DIR}/lib/aptcache.py" fetch "${CACHE}/${id}-${suite}" "${url}" "${suite}" "${archs}" \
+        "${CACHE}/${keyid}.gpg" "${want[@]}" 2>&1) || die "${id}: ${msg}"
+      progress running "${id}: ${msg}"
       ;;
     *) die "${id}: unknown pin kind '${kind}'" ;;
   esac

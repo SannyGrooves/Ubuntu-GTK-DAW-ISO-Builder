@@ -68,6 +68,17 @@ pins:
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
+  - id: winehq-packages
+    kind: aptrepo
+    url: https://dl.winehq.org/wine-builds/ubuntu
+    licence: LGPL-2.1-or-later
+    suite: resolute
+    archs:
+      - amd64
+    packages:
+      - winehq-stable=11.0.0.0~resolute-1
+      - wine-stable=11.0.0.0~resolute-1
+    key: winehq-key
   - id: rtcqs
     url: https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz
     tag: 0.6.7

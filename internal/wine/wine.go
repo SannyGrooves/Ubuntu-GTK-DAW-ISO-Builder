@@ -33,6 +33,9 @@ func ILokSupported(release string) bool { return release >= "24.04" && release <
 // fingerprint differs.
 const KeyFingerprint = "D43F640145369C51D786DDEA76F1A20FF987672F"
 
+// RepoURL is WineHQ's Ubuntu repository (S52).
+const RepoURL = "https://dl.winehq.org/wine-builds/ubuntu"
+
 // YabridgeVersion is the only yabridge release offered (SC6).
 const YabridgeVersion = "5.1.1"
 
