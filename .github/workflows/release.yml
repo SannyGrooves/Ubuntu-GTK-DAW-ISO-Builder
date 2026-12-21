@@ -2,21 +2,31 @@ name: release
 
 # Builds the release artifacts (Phase 13): Windows portable exe in a zip, a Windows installer
 # (NSIS through Wails), a Linux AppImage, a .deb, and SHA-256 checksums for every artifact.
-# Runs on a version tag; nothing is published without a tag.
+# Runs on a version tag, or by hand (workflow_dispatch) with a version. Both end in a DRAFT release:
+# nothing is published until the owner publishes the draft (O13). A hand run tags the draft
+# v<version> on the commit it built; the tag is only created when the draft is published.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v, e.g. 0.3.0"
+        required: true
 
 permissions:
   contents: write
+
+env:
+  # The tag name on a tag push, the typed version on a hand run.
+  RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
       - name: Wails CLI and NSIS
@@ -26,15 +36,17 @@ jobs:
       - name: Build app, installer and CLI
         shell: bash
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${RELEASE_VERSION#v}"
           ld="-X isobuilder/internal/version.Version=${v} -X isobuilder/internal/version.Commit=${GITHUB_SHA::12}"
           wails build -clean -platform windows/amd64 -nsis -trimpath -ldflags "$ld"
           go build -trimpath -ldflags "$ld" -o build/bin/isobuilder-cli.exe ./cmd/isobuilder-cli
           mkdir -p dist
           cp Build-Iso.ps1 build/bin/
-          (cd build/bin && 7z a "../../dist/isobuilder-${v}-windows-x64-portable.zip" WhiteSur-ISO-builder.exe isobuilder-cli.exe Build-Iso.ps1)
+          go run ./scripts/package/notices -o build/bin/THIRD_PARTY_NOTICES.txt
+          cp build/bin/THIRD_PARTY_NOTICES.txt "dist/THIRD_PARTY_NOTICES-windows.txt"
+          (cd build/bin && 7z a "../../dist/isobuilder-${v}-windows-x64-portable.zip" WhiteSur-ISO-builder.exe isobuilder-cli.exe Build-Iso.ps1 THIRD_PARTY_NOTICES.txt)
           cp build/bin/*installer*.exe "dist/isobuilder-${v}-windows-x64-setup.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: dist/*
@@ -42,8 +54,8 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
       - name: Build dependencies
@@ -52,19 +64,22 @@ jobs:
           sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config dpkg-dev libfuse2
       - name: Build app and CLI
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${RELEASE_VERSION#v}"
           ld="-X isobuilder/internal/version.Version=${v} -X isobuilder/internal/version.Commit=${GITHUB_SHA::12}"
           go build -trimpath -tags desktop,production,webkit2_41 -ldflags "$ld" -o build/bin/isobuilder .
           go build -trimpath -ldflags "$ld" -o build/bin/isobuilder-cli ./cmd/isobuilder-cli
+          go run ./scripts/package/notices -tags desktop,production,webkit2_41 -o build/bin/THIRD_PARTY_NOTICES.txt
+          mkdir -p dist && cp build/bin/THIRD_PARTY_NOTICES.txt dist/THIRD_PARTY_NOTICES-linux.txt
           echo "VERSION=$v" >> "$GITHUB_ENV"
       - name: .deb
         run: scripts/package/deb.sh "$VERSION" build/bin dist
       - name: AppImage
         env:
-          APPIMAGETOOL_URL: ${{ vars.APPIMAGETOOL_URL }}
-          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 }}
+          # D-018: a tagged appimagetool release, checked by SHA-256. Repository variables override the pin.
+          APPIMAGETOOL_URL: ${{ vars.APPIMAGETOOL_URL || 'https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage' }}
+          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 || 'ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0' }}
         run: scripts/package/appimage.sh "$VERSION" build/bin dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
           path: dist/*
@@ -73,18 +88,19 @@ jobs:
     needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
           merge-multiple: true
       - name: SHA256SUMS
         run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release
           path: dist/*
       - name: Draft release
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" dist/*
+        run: |
+          tag="v${RELEASE_VERSION#v}"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "$tag" dist/*

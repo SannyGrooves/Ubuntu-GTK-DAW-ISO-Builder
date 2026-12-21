@@ -75,7 +75,9 @@ func (e *Engine) run(cmd host.Command) (int, error) {
 		r, ok := e.Reports[path.Base(a[1])]
 		e.mu.Unlock()
 		if !ok {
-			fmt.Fprintf(cmd.Stderr, "cat: %s: No such file or directory\n", a[1])
+			if cmd.Stderr != nil {
+				fmt.Fprintf(cmd.Stderr, "cat: %s: No such file or directory\n", a[1])
+			}
 			return 1, nil
 		}
 		fmt.Fprint(cmd.Stdout, r)

@@ -588,9 +588,3 @@ The owner asked to focus on system audio stability for Ubuntu 24.04 and to put t
 - HD-audio power saving off (on): docs.kernel.org HD-Audio notes (S59).
 - `nosmt` (off, warned `CMP-SMT`): rtcqs's SMT check.
 Older saved projects get the three new on-by-default options switched on when opened. Nothing here was booted yet.
-
-
-### D-037 Neutral start-here icon, and no Wine window at the first login (2026-12-21)
-Found on the U5 boot screenshots of the 24.04 studio-wine image (rule 16):
-- **Top-bar logo.** WhiteSur's icon theme draws another vendor's logo as `start-here` and `start-here-symbolic`, and Logo Menu shows `start-here-symbolic` in the top bar. D-024's note "no vendor logos in its icon set" was about Logo Menu's own icons and missed the icon theme. `30-theme.sh` now replaces every `start-here.svg` and `start-here-symbolic.svg` of the WhiteSur themes with a neutral 3×3 grid drawn by the engine (marked `isobuilder-neutral-start-here`). Distribution-specific variants (`start-here-kde`, `start-here-manjaro`) are left alone. New structure check `neutral-start-here` reads the build root.
-- **Wine Mono window at login.** The iLok first-login script (D-034) ran `yabridgectl sync`, whose setup check starts yabridge's host in the default Wine prefix. That created `~/.wine` at login and opened Wine's Mono installer window over the desktop installer. It now runs `yabridgectl sync --no-verify` (yabridgectl 5.1.1 option "Skip post-installation setup checks"). `yabridgectl status` is still checked at boot.

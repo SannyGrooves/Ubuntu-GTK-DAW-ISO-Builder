@@ -20,6 +20,7 @@ past end of life, so their packages come from Ubuntu's old-releases server).
 | `FEATURES.md` | Everything the app, the CLI and the script do |
 | `screenshots/` | One picture per wizard step, light and dark (`NN-step-light.png`, `NN-step-dark.png`) |
 | `LICENCES.md` | Licences of the components that end up in your ISO |
+| `THIRD_PARTY_NOTICES.txt` | Licences of the Go libraries built into the two programs |
 | `SHA256SUMS.txt` | Checksums of the programs above |
 
 ## What you need

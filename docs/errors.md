@@ -20,7 +20,7 @@ Retry policies: `backoff` retries automatically with jitter and a hard cap; `sta
 | ENV-DISTRO | environment | The WSL2 distro does not start (E-001). | Run: wsl --shutdown, then open the distro again. If it still fails: wsl --update, then restart Windows. | none | 10 |
 | ENV-PKGS | environment | Build tools are missing in the build environment. | Install them with the command the pre-flight shows (sudo apt-get install ...). | none | 10 |
 | ENV-KVM | environment | No hardware virtualisation (/dev/kvm); the boot test uses slow software emulation. | Enable virtualisation in the firmware, or accept a slower boot test. | none | 0 |
-| ENV-DISK | environment | Not enough free disk space in the work directory. | Free at least 40 GB in the work directory, or pick another one in Settings. Then build again; finished stages are skipped. | resume | 20 |
+| ENV-DISK | environment | Not enough free disk space in the work directory. | Free the space the disk plan names (the build page, or isobuilder-cli preflight --project <folder>), or pick another work directory in Settings. Then build again; finished stages are skipped. | resume | 20 |
 | ENV-RAM | environment | Too little memory for the build or the boot test. | Close other programs. On Windows, raise memory= in .wslconfig to at least 8GB. | none | 10 |
 | ENV-PERM | environment | The build needs root in the build environment and did not get it. | On Linux, enter your password when asked, or allow sudo for your user. On Windows, the app uses wsl.exe -u root; check the distro is not locked down. | none | 20 |
 | BLD-STAGE | build | A build stage failed. | Read the stage log tail below. Fix the cause, then build again; finished stages are skipped. | resume | 20 |

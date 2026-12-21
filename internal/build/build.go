@@ -219,6 +219,8 @@ type Runner struct {
 	BootTest  bool
 	// Resume skips stages whose checkpoint hash matches. False rebuilds everything.
 	Resume bool
+	// Disk, when set, records the disk use of each stage that runs (v2 U7).
+	Disk *DiskLog
 
 	mu  sync.Mutex
 	log io.Writer
@@ -513,7 +515,12 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 				return err
 			}
 		}
-		msg, tail, err := r.runScript(ctx, p, st)
+		var msg string
+		var tail []string
+		err := r.Disk.Stage(ctx, st.ID, func() (e error) {
+			msg, tail, e = r.runScript(ctx, p, st)
+			return e
+		})
 		if err != nil {
 			if ctx.Err() != nil {
 				runErr = ErrCancelled

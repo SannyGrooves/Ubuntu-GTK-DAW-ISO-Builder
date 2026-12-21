@@ -1,0 +1,53 @@
+# first run (stopped at squash when the session's machine restarted)
+15:11:38 [passed ] sandbox        project locked, build namespace 12465
+00:00:00 [passed ] disk-plan      plan 44 GiB (unpacked root 11.1, live layer 1.7, ISO tree 7.8, ISO 7.8, boot-test copy 8.9, margin 5.7; GiB); 45.6 GiB free, 3.7 GiB already in the work directory
+15:11:43 [passed ] verify-source  sha256 ok, signature passed
+15:11:46 [passed ] analyze        Ubuntu 24.04, GNOME Shell 46, layout layered-minimal-standard-live
+15:12:56 [passed ] extract        root 6.3G, live 1.8G
+15:13:35 [passed ] fetch-pinned   14 pinned inputs checked
+15:14:50 [passed ] chroot-up      binds up
+15:15:13 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gno
+15:15:19 [passed ] audio          audio packages installed
+15:15:25 [passed ] legacy         legacy profile packages installed
+15:19:33 [passed ] wine           Wine staging 9.21 installed and held
+15:19:33 [passed ] wine           Windows apps: .exe/.msi open with Wine, .msix/.appx install with msix-install
+15:19:34 [passed ] yabridge-ilok  done
+15:19:35 [passed ] apps           apps, overlay files and 0 shell steps done
+15:19:36 [passed ] chroot-down    binds released
+15:19:36 [passed ] live-layer     dpkg status: 2036 root + 113 live-only stanzas
+15:19:38 [passed ] manifest       root 8917909504 bytes, live 1860874240 bytes
+15:19:38 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+15:19:38 [passed ] boot           kernel parameters: threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1
+
+# resumed run
+17:12:21 [passed ] sandbox        project locked, build namespace 1111
+17:12:22 [passed ] disk-plan      plan 44 GiB (unpacked root 11.1, live layer 1.7, ISO tree 7.8, ISO 7.8, boot-test copy 8.9, margin 5.7; GiB); 36.5 GiB free, 12.7 GiB already in the work directory
+17:12:22 [skipped] verify-source  finished earlier with the same inputs
+17:12:22 [skipped] analyze        finished earlier with the same inputs
+17:12:22 [skipped] extract        finished earlier with the same inputs
+17:12:22 [skipped] fetch-pinned   finished earlier with the same inputs
+17:12:22 [skipped] chroot-up      finished earlier with the same inputs
+17:12:22 [skipped] theme          finished earlier with the same inputs
+17:12:22 [skipped] audio          finished earlier with the same inputs
+17:12:22 [skipped] legacy         finished earlier with the same inputs
+17:12:22 [skipped] wine           finished earlier with the same inputs
+17:12:22 [skipped] yabridge-ilok  finished earlier with the same inputs
+17:12:22 [skipped] apps           finished earlier with the same inputs
+17:12:22 [skipped] chroot-down    finished earlier with the same inputs
+17:12:22 [skipped] manifest       finished earlier with the same inputs
+17:12:22 [skipped] live-layer     finished earlier with the same inputs
+17:12:22 [skipped] boot           finished earlier with the same inputs
+17:18:03 [passed ] squash         layers written; 54 language and variant files dropped; one source, list form kept, size 8917909504
+17:19:33 [passed ] iso            6798233600 bytes, sha256 d21b69e4bae6174b59433a09ee3982aea7f5ede1974b59c74e834063a17c05d4
+17:19:51 [passed ] verify         13 structure checks passed
+17:32:18 [passed ] boot-bios      booted in 691s (tcg)
+17:43:03 [passed ] boot-uefi      booted in 641s (tcg)
+17:43:05 [passed ] cleanup        boot-test copy removed (--keep-work keeps it)
+Verification: 73 passed, 0 failed, 7 not run.
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+real	30m48.423s

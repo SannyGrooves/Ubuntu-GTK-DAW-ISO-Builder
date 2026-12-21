@@ -60,14 +60,14 @@
 | 3 Recipe, project, gate | yes | met | custom signed sources from page 2 are not written into the image yet |
 | 4 Theme stack | yes | met on a booted live session (24.04, 26.04) | login-screen theming off (THM-14); Blur my Shell kept off on 26.04 |
 | 5 Audio and legacy | yes | met (or "not run" with reason) | latency tests need hardware; 32-bit UEFI (LEG-07) and fallback boot entries (LEG-02) not done |
-| 6 Wine, yabridge, iLok | yes (code) | **not met**: booted-ISO checks not run | needs network access to WineHQ |
+| 6 Wine, yabridge, iLok | yes | met on 24.04 (v2 U4 and iLok/yabridge builds: `wine --version`, a sample `.exe`, `yabridgectl status`, iLok prefix on Wine 9.4) | iLok License Manager launch not run (PACE installer not bundled, SC7) |
 | 7 Package data and search | yes | met (offline, signature checked, p95 latency budget) | — |
 | 8 GitHub apps and bundles | yes | met with fixtures | live search not exercised |
 | 9 Compatibility checker | yes | met; `check --simulate` ran on the real 24.04 ISO | — |
 | 10 Wizard UI | yes | met against the fake engine (15 of 15 steps) | not opened as a desktop app on Windows or Linux |
 | 11 Full build and verification | yes | met on Linux for 24.04 and 26.04 | Wine build; WSL2 |
 | 12 Hardening | yes | met (fault-injection tests, exit codes) | full disk and killed step simulated, not done on a real disk |
-| 13 Packaging and release | yes (scripts) | **not met** | release never run; clean-machine runs not done |
+| 13 Packaging and release | yes (scripts) | **not met** | actions, appimagetool pinned and third-party notices added (D-041); release never run; clean-machine runs not done |
 
 ---
 

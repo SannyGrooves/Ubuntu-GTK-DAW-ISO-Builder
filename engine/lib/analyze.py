@@ -178,6 +178,55 @@ def facts_from_peek(peek):
     }
 
 
+def unpacked_bytes(listing):
+    """Disk use of a squashfs once unpacked, from `unsquashfs -lls`: files rounded up to 4 KiB
+    blocks, 4 KiB per directory. Hard links are listed once per name; a large file whose size,
+    time and name repeat is counted once (snapd's seed and snaps folders). Within 2 % of du on
+    the 24.04.5.1 layers (D-042)."""
+    seen, total = set(), 0
+    for line in listing.splitlines():
+        p = line.split(None, 5)
+        if len(p) < 6:
+            continue
+        if p[0].startswith("d"):
+            total += 4096
+            continue
+        if not p[0].startswith("-") or not p[2].isdigit():
+            continue
+        size = int(p[2])
+        key = (size, p[3], p[4], os.path.basename(p[5].strip()))
+        if size > 65536 and key in seen:
+            continue
+        seen.add(key)
+        total += (size + 4095) // 4096 * 4096
+    return total
+
+
+def disk_facts(peek, lay):
+    """Sizes the disk plan is computed from (v2 U7, D-042): the ISO, every file in /casper as
+    packed in the ISO, and the unpacked size of each core layer (see unpacked_bytes)."""
+    packed = {}
+    for line in read(os.path.join(peek, "casper-ls.txt")).splitlines():
+        m = re.match(r"^\S+\s+\d+\s+\S+\s+\S+\s+(\d+)\s+.*'/casper/([^']+)'$", line.strip())
+        if m:
+            packed[m.group(2)] = int(m.group(1))
+    layers = {}
+    for role in ("base", "standard", "live"):
+        name = lay["layers"].get(role)
+        if not name:
+            continue
+        size = read(os.path.join(peek, "casper", name + ".unpacked")).strip()
+        layers[role] = {"name": name, "packed": packed.get(name + ".squashfs", 0),
+                        "unpacked": int(size) if size.isdigit() else 0}
+    iso = read(os.path.join(peek, "iso-bytes")).strip()
+    return {
+        "iso_bytes": int(iso) if iso.isdigit() else 0,
+        "squashfs_bytes": sum(v for k, v in packed.items() if k.endswith(".squashfs")),
+        "dropped_bytes": sum(packed.get(f, 0) for f in lay.get("drop_files", [])),
+        "layers": layers,
+    }
+
+
 def iso_mode(peek, report):
     info = read(os.path.join(peek, ".disk/info")).strip()
     release, suite = release_of(info)
@@ -207,6 +256,7 @@ def iso_mode(peek, report):
         "has_xorg": "xserver-xorg-core" in pkgs,
         "el_torito": el,
         "kernel_preempt_config": preempt,
+        "disk": disk_facts(peek, lay),
     }
 
 
@@ -241,6 +291,9 @@ def root_mode(analysis, root, live):
 
 def main():
     mode = sys.argv[1]
+    if mode == "unpacked":
+        print(unpacked_bytes(sys.stdin.read()))
+        return
     try:
         if mode == "layers":
             shape = classify_layers(peek_files(sys.argv[2]))[0]

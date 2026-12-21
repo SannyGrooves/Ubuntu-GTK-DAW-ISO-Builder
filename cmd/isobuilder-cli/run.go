@@ -14,7 +14,9 @@ import (
 	"isobuilder/internal/host"
 	"isobuilder/internal/hostselect"
 	"isobuilder/internal/preflight"
+	"isobuilder/internal/report"
 	"isobuilder/internal/version"
+	"isobuilder/internal/workflow"
 )
 
 // command is one subcommand.
@@ -42,6 +44,7 @@ func commands() map[string]command {
 		"verify":     {"re-evaluate the verification of the last build", cmdVerify},
 		"diag":       {"write the diagnostics bundle (secrets redacted) to a zip", cmdDiag},
 		"cache":      {"export or import the build cache (fetched themes, WineHQ packages) as one archive", cmdCache},
+		"report":     {"regenerate the status blocks of features.md and docs/test-report.md; --check fails on drift", cmdReport},
 	}
 }
 
@@ -109,6 +112,8 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 	fs := newFlags("preflight", e)
 	distro := fs.String("distro", "", "WSL2 distro to use on Windows (default: the default WSL2 distro)")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
+	project := fs.String("project", "", "project folder: check free disk against this project's disk plan instead of the fixed floor")
+	bootTest := fs.Bool("boot-test", true, "with --project: the build will run the boot test (its ISO copy needs space)")
 	if err := fs.Parse(args); err != nil {
 		return exitcode.Usage
 	}
@@ -123,6 +128,17 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 		return exitcode.PreflightFailed
 	}
 	rep := preflight.Run(ctx, a, preflight.Defaults())
+	if *project != "" {
+		// v2 U7 (D-042): the disk need comes from the project's analysis; 60 GiB stays the floor
+		// for a project without one.
+		if plan, work, ok := workflow.ProjectDiskPlan(ctx, a, *project, *bootTest); ok {
+			for i, r := range rep.Results {
+				if r.ID == "PF-DISK" && r.Status != preflight.Skipped {
+					rep.Results[i] = preflight.CheckBuildDisk(ctx, a, work, plan)
+				}
+			}
+		}
+	}
 	if *asJSON {
 		enc := json.NewEncoder(e.stdout)
 		enc.SetIndent("", "  ")
@@ -140,6 +156,42 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 	}
 	if rep.Failed() {
 		return exitcode.PreflightFailed
+	}
+	return exitcode.OK
+}
+
+// cmdReport regenerates the derived status blocks (O12, D-040). With --check it changes nothing
+// and exits 1 when a committed file differs from what it would generate (the CI docs check).
+func cmdReport(ctx context.Context, e *env, args []string) int {
+	fs := newFlags("report", e)
+	root := fs.String("root", ".", "repository root")
+	check := fs.Bool("check", false, "only check; exit 1 if a file is out of date")
+	if err := fs.Parse(args); err != nil {
+		return exitcode.Usage
+	}
+	if *check {
+		stale, err := report.Check(*root)
+		if err != nil {
+			fmt.Fprintln(e.stderr, "report:", err)
+			return exitcode.Failure
+		}
+		if len(stale) > 0 {
+			fmt.Fprintf(e.stderr, "out of date: %s\nrun: go run ./cmd/isobuilder-cli report\n", strings.Join(stale, ", "))
+			return exitcode.Failure
+		}
+		fmt.Fprintln(e.stdout, "status docs are up to date")
+		return exitcode.OK
+	}
+	changed, err := report.Write(*root)
+	if err != nil {
+		fmt.Fprintln(e.stderr, "report:", err)
+		return exitcode.Failure
+	}
+	if len(changed) == 0 {
+		fmt.Fprintln(e.stdout, "status docs are up to date")
+	}
+	for _, p := range changed {
+		fmt.Fprintln(e.stdout, "updated", p)
 	}
 	return exitcode.OK
 }
