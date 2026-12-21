@@ -543,6 +543,9 @@ func steps(p project.Project, pl theme.Plan) []Step {
 		if p.Wine.WindowsApps {
 			s = append(s, Step{"windows-apps", "50-wine.sh", ".exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)"})
 		}
+		if p.Wine.Win32Subsystem {
+			s = append(s, Step{"win32-subsystem", "50-wine.sh", "NT sync driver at boot, win32-subsystem tool, kernel32/user32 function check (D-043)"})
+		}
 		if p.Wine.Yabridge || p.Wine.ILok {
 			what := "yabridge release, iLok first-login script"
 			if p.Wine.ILok {

@@ -68,3 +68,15 @@ if [ "$(jget wine.options.windowsApps)" = true ]; then
   fi
   progress passed "Windows apps: .exe/.msi open with Wine, .msix/.appx install with msix-install"
 fi
+
+# Win32 subsystem (D-043): the kernel's NT sync driver at boot, the win32-subsystem tool, and a
+# check that the installed kernel32, user32 and other DLLs export what Impossible SDK's list names.
+if [ "$(jget wine.options.win32Subsystem)" = true ]; then
+  w32="${ENGINE_DIR}/win32"
+  install -D -m 0644 "${w32}/ntsync.conf" "${ROOT}/usr/lib/modules-load.d/win32-ntsync.conf"
+  install -m 0755 "${w32}/win32-subsystem" "${ROOT}/usr/bin/win32-subsystem"
+  install -D -m 0644 "${w32}/api-tiers.json" "${ROOT}/usr/share/win32-subsystem/api-tiers.json"
+  install -D -m 0644 "${w32}/copyright" "${ROOT}/usr/share/doc/win32-subsystem/copyright"
+  in_chroot win32-subsystem check --json > "${REPORT}/win32-api.json" || die "Parts of Wine's Win32 layer are missing or unreadable (see report/win32-api.json)"
+  progress passed "Win32 subsystem: $(in_chroot win32-subsystem check | tail -n 1) in Impossible SDK's list"
+fi

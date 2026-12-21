@@ -66,18 +66,52 @@ type Options struct {
 	// open with Wine from the file manager, "./setup.exe" runs through binfmt_misc, and .msix/.appx
 	// packages install into Wine with msix-install. On by default; it needs Wine.
 	WindowsApps bool `yaml:"windows_apps" json:"windowsApps"`
+	// Win32Subsystem adds the layers below and around Wine's Windows DLLs (D-043): the kernel's NT
+	// synchronisation driver at boot, the win32-subsystem tool, and a build check of kernel32,
+	// user32 and the other DLLs against Impossible SDK's function list. On for new projects; a
+	// project saved before it existed keeps it off, so its confirmed recipe does not change.
+	Win32Subsystem bool `yaml:"win32_subsystem" json:"win32Subsystem"`
 }
 
 // Defaults returns the SC5 proposal for a release: Staging 9.21 with yabridge where WineHQ still
 // carries 9.21 (24.04 only), otherwise the newest winehq-stable the suite has.
 func Defaults(release string) Options {
 	if release == "24.04" {
-		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true}
+		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true}
 	}
 	if s, ok := Suites[release]; ok && len(s.Stable) > 0 {
-		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq", WindowsApps: true}
+		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq", WindowsApps: true, Win32Subsystem: true}
 	}
-	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true}
+	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true}
+}
+
+// NTSyncMinWine is the first Wine that uses the kernel's NT sync driver (Wine 10.16's release
+// notes, read 2026-12-21). Older versions run the same programs through wineserver instead.
+const NTSyncMinWine = "10.16"
+
+// UsesNTSync reports whether a Wine version uses /dev/ntsync. WineHQ writes stable releases as
+// 11.0.0.0 and candidates as 11.0~rc1; only the first two numbers matter here.
+func UsesNTSync(version string) bool {
+	var major, minor int
+	base, _, _ := strings.Cut(version, "~")
+	if n, _ := fmt.Sscanf(base, "%d.%d", &major, &minor); n != 2 {
+		return false
+	}
+	return major > 10 || major == 10 && minor >= 16
+}
+
+// NTSyncProposal returns o with the newest stable Wine of the release that uses the NT sync
+// driver. yabridge goes off, because it only works with Wine 9.21 (S54). ok is false when the
+// release has no such version.
+func NTSyncProposal(release string, o Options) (Options, bool) {
+	stable := Suites[release].Stable
+	for i := len(stable) - 1; i >= 0; i-- {
+		if UsesNTSync(stable[i]) {
+			o.Branch, o.Version, o.Source, o.Yabridge = "stable", stable[i], "winehq", false
+			return o, true
+		}
+	}
+	return o, false
 }
 
 // Suite facts per release.
@@ -210,7 +244,7 @@ func Resolve(release string, o Options) Resolution {
 		return Resolution{Problem: "no WineHQ suite is known for Ubuntu " + release}
 	}
 	def := Defaults(release)
-	def.WindowsApps = o.WindowsApps // a proposal changes the Wine version, not the user's other choices
+	def.WindowsApps, def.Win32Subsystem = o.WindowsApps, o.Win32Subsystem // a proposal changes the Wine version, not the user's other choices
 	if o.Source == "source-build" {
 		return Resolution{Problem: fmt.Sprintf("Wine %s as a source build is an advanced option: about 1–2 h and 10 GB extra on a 4-core machine. It is not implemented in this version, so it cannot be built.", o.Version),
 			Choices: choices(release, def, o)}

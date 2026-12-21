@@ -186,6 +186,11 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 			}
 		}
 	}
+	if p.Wine.Enabled && p.Wine.Win32Subsystem {
+		if f, ok := ntsyncFinding(p); ok {
+			add(f)
+		}
+	}
 	if p.Wine.Enabled && p.Wine.ILok && !wine.ILokSupported(p.Source.Release) {
 		add(Finding{ID: "CMP-ILOK-RELEASE", Check: 7, Severity: Error, Message: "iLok installation is not available on Ubuntu " + p.Source.Release + ". " + wine.ILokNotice,
 			Fixes: []string{"Switch iLok off.", "Start a project from an Ubuntu 24.04 or 25.04 ISO."}, FixAction: "ilok-off"})
@@ -333,6 +338,34 @@ func Estimate(p project.Project, idx Index) string {
 		float64(size)/1e9, media, baseBuildMins+int(extraKB/400_000), bootTestMins)
 }
 
+// ntsyncFinding says when the Win32 subsystem's kernel part (D-043) will not be used. Windows
+// programs run either way, so it is information and never blocks.
+func ntsyncFinding(p project.Project) (Finding, bool) {
+	f := Finding{ID: "CMP-WIN32-NTSYNC", Check: 7, Severity: Info}
+	switch {
+	case p.Source.NTSync == "no":
+		f.Message = "Win32 subsystem: the ISO's kernel has no NT synchronisation driver, so Wine does that work itself. Windows programs still run."
+		f.Fixes = []string{"No change needed.", "Use an Ubuntu 24.04.5 or 26.04 ISO to get the kernel part."}
+	case !wine.UsesNTSync(p.Wine.Version):
+		f.Message = "Win32 subsystem: Wine " + p.Wine.Version + " does not use the kernel's NT synchronisation driver; Wine " + wine.NTSyncMinWine + " or later does. Windows programs still run."
+		to, ok := wine.NTSyncProposal(p.Source.Release, p.Wine)
+		if !ok {
+			f.Fixes = []string{"No change needed: Ubuntu " + p.Source.Release + " has no stable Wine that uses it."}
+			break
+		}
+		f.FixAction = "win32-ntsync"
+		if p.Wine.Yabridge {
+			f.Fixes = []string{"Keep Wine " + p.Wine.Version + " if you use Windows audio plug-ins: yabridge needs it.",
+				"Apply the fix for Wine Stable " + to.Version + ": the kernel part is used, and yabridge is switched off."}
+		} else {
+			f.Fixes = []string{"Apply the fix for Wine Stable " + to.Version + ".", "Keep Wine " + p.Wine.Version + "."}
+		}
+	default:
+		return f, false
+	}
+	return f, true
+}
+
 // Apply performs a one-click fix on the project.
 func Apply(p *project.Project, action string) error {
 	switch {
@@ -354,6 +387,8 @@ func Apply(p *project.Project, action string) error {
 		p.Audio.Quantum = 256
 	case action == "wine-proposal":
 		p.Wine = wine.Defaults(p.Source.Release)
+	case action == "win32-ntsync":
+		p.Wine, _ = wine.NTSyncProposal(p.Source.Release, p.Wine)
 	case strings.HasPrefix(action, "remove-app:"):
 		n := strings.TrimPrefix(action, "remove-app:")
 		var keep []project.UbuntuApp

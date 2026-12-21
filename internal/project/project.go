@@ -25,13 +25,14 @@ const FileName = "project.json"
 
 // Source describes the stock ISO as analysed.
 type Source struct {
-	ISO            string `json:"iso"`            // host path
-	SHA256         string `json:"sha256"`         // verified against SHA256SUMS
-	SignatureOK    bool   `json:"signatureOk"`    // gpgv result on SHA256SUMS.gpg
-	Release        string `json:"release"`        // 24.04 | 26.04
-	Suite          string `json:"suite"`          // noble | resolute
-	ShellMajor     string `json:"shellMajor"`     // e.g. 46
-	PreemptDynamic bool   `json:"preemptDynamic"` // kernel config has CONFIG_PREEMPT_DYNAMIC=y
+	ISO            string `json:"iso"`              // host path
+	SHA256         string `json:"sha256"`           // verified against SHA256SUMS
+	SignatureOK    bool   `json:"signatureOk"`      // gpgv result on SHA256SUMS.gpg
+	Release        string `json:"release"`          // 24.04 | 26.04
+	Suite          string `json:"suite"`            // noble | resolute
+	ShellMajor     string `json:"shellMajor"`       // e.g. 46
+	PreemptDynamic bool   `json:"preemptDynamic"`   // kernel config has CONFIG_PREEMPT_DYNAMIC=y
+	NTSync         string `json:"ntsync,omitempty"` // kernel has CONFIG_NTSYNC: yes, no, or "" when unknown (D-043)
 	VolumeID       string `json:"volumeId"`
 	InstallSources string `json:"installSourcesForm"` // list | dict
 }

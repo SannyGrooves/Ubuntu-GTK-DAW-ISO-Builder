@@ -75,3 +75,15 @@ func TestEveryReleaseFrom2404To2610(t *testing.T) {
 		}
 	}
 }
+
+func TestNTSync(t *testing.T) {
+	for want, cfg := range map[string]map[string][]string{
+		"yes": {"a": {"CONFIG_PREEMPT=y"}, "b": {"CONFIG_NTSYNC=m"}},
+		"no":  {"a": {"CONFIG_PREEMPT=y"}},
+		"":    {},
+	} {
+		if got := (Analysis{KernelPreempt: cfg}).NTSync(); got != want {
+			t.Errorf("%v: %q, want %q", cfg, got, want)
+		}
+	}
+}

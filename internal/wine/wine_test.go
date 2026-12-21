@@ -151,3 +151,36 @@ func TestWindowsAppsDefault(t *testing.T) {
 		t.Errorf("proposal turned Windows apps back on: %+v", r.Choices)
 	}
 }
+
+// Only Wine 10.16 and later uses the kernel's NT sync driver (D-043).
+func TestUsesNTSync(t *testing.T) {
+	for v, want := range map[string]bool{"9.21": false, "10.0.0.0": false, "10.15": false, "10.16": true, "10.20": true,
+		"11.0.0.0": true, "11.0~rc1": true, "11.1": true, "": false, "newest": false} {
+		if UsesNTSync(v) != want {
+			t.Errorf("UsesNTSync(%q) = %v", v, !want)
+		}
+	}
+}
+
+// The Win32 subsystem is on by default, a version proposal keeps the user's choice, and the
+// proposal for the NT sync driver is a buildable version without yabridge.
+func TestWin32Subsystem(t *testing.T) {
+	for rel := range Suites {
+		d := Defaults(rel)
+		if !d.Win32Subsystem {
+			t.Errorf("%s: Win32 subsystem off by default", rel)
+		}
+		if o, ok := NTSyncProposal(rel, d); ok && (!Resolve(rel, o).OK || !UsesNTSync(o.Version) || o.Yabridge || o.WindowsApps != d.WindowsApps) {
+			t.Errorf("%s: proposal %+v: %+v", rel, o, Resolve(rel, o))
+		}
+	}
+	for _, rel := range []string{"24.04", "26.04"} {
+		if _, ok := NTSyncProposal(rel, Defaults(rel)); !ok {
+			t.Errorf("%s: no Wine with NT sync", rel)
+		}
+	}
+	r := Resolve("24.04", Options{Enabled: true, Branch: "staging", Version: "5.8", Source: "winehq"})
+	if r.OK || len(r.Choices) == 0 || r.Choices[0].Options.Win32Subsystem {
+		t.Errorf("proposal turned the Win32 subsystem on: %+v", r.Choices)
+	}
+}

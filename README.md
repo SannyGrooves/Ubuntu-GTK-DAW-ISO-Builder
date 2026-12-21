@@ -209,6 +209,11 @@ default; with updates off, run `sudo apt update && sudo apt upgrade` yourself fo
   larger.
 - **yabridge** is offered on 24.04 only.
 
+**Win32 subsystem** is on by default for new projects. It loads the Linux kernel's NT synchronisation driver at boot,
+checks Wine's kernel32, user32 and other Windows DLLs during the build, and adds the `win32-subsystem` command, which
+shows each layer between the Linux kernel and a Windows program. How it maps to Impossible OS's architecture is in
+[`docs/win32-subsystem.md`](docs/win32-subsystem.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/05-included-and-options-dark.png">
   <img src="marketing/screenshots/05-included-and-options-light.png" width="720" alt="Step 5: included components and options">
@@ -345,6 +350,7 @@ image.
 - Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted under BIOS and UEFI. Results, including
   every check that did not run, are in [`docs/test-report.md`](docs/test-report.md).
 - The Wine 9.4 build for iLok has **not been run yet**, and whether iLok License Manager works under it is unknown.
+- The Win32 subsystem option has been tested in parts, not yet in a full ISO ([`docs/win32-subsystem.md`](docs/win32-subsystem.md)).
 - The programs are not code-signed.
 - Open items per phase are in [`docs/phases/`](docs/phases/); decisions you can change are in
   [`docs/decisions.md`](docs/decisions.md).

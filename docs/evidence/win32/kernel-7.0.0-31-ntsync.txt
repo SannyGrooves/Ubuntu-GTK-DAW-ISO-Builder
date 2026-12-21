@@ -1,0 +1,60 @@
+Ubuntu kernel 7.0.0-31-generic (24.04 HWE) in QEMU (TCG), root: Ubuntu 24.04 minimal with systemd, 2026-12-21.
+Wine 11.0's files were only read by the tool; no Windows program was started.
+
+== with /usr/lib/modules-load.d/win32-ntsync.conf
+7.0.0-31-generic
+active
+Result=success
+crw-rw-rw- 1 root root 10, 262 Dec 21 22:00 /dev/ntsync
+kernel: Linux 7.0.0-31-generic
+kernel-ntsync: ready
+exe-loader: off
+object-manager: /opt/wine-stable/bin/wineserver
+native-api: ntdll.so=present win32u.so=present
+win32-dlls: ntdll=1461 kernel32=1357 kernelbase=1426 user32=831 gdi32=531 win32u=1540 advapi32=587
+sdk-functions: 232 of 234
+desktop: x11 wayland
+dll-folder: /opt/wine-stable/lib/wine/x86_64-windows
+status-exit=0
+tier 0 Console     67 of  68   missing: kernel32.dll!SystemTimeToTzSpecificLocalTimeEx
+tier 1 Window      75 of  76   missing: uiautomationcore.dll!UiaDisconnectAllProviders
+tier 2 Documents   21 of  21
+tier 3 Media       13 of  13
+tier 4 Network     22 of  22
+tier 5 Desktop     30 of  30
+tier 6 GPU          4 of   4
+functions: 232 of 234
+check-exit=0
+NTSYNC ok open /dev/ntsync as uid of an ordinary user
+NTSYNC ok create semaphore, mutex, event
+NTSYNC ok wait-any takes the ready semaphore
+NTSYNC ok wait on an unset event times out
+NTSYNC ok wait-all wakes when another thread sets the event
+ntsync-test-exit=0
+
+== control boot without that file
+7.0.0-31-generic
+active
+Result=success
+ls: cannot access '/dev/ntsync': No such file or directory
+kernel: Linux 7.0.0-31-generic
+kernel-ntsync: driver not loaded
+exe-loader: off
+object-manager: /opt/wine-stable/bin/wineserver
+native-api: ntdll.so=present win32u.so=present
+win32-dlls: ntdll=1461 kernel32=1357 kernelbase=1426 user32=831 gdi32=531 win32u=1540 advapi32=587
+sdk-functions: 232 of 234
+desktop: x11 wayland
+dll-folder: /opt/wine-stable/lib/wine/x86_64-windows
+status-exit=0
+tier 0 Console     67 of  68   missing: kernel32.dll!SystemTimeToTzSpecificLocalTimeEx
+tier 1 Window      75 of  76   missing: uiautomationcore.dll!UiaDisconnectAllProviders
+tier 2 Documents   21 of  21
+tier 3 Media       13 of  13
+tier 4 Network     22 of  22
+tier 5 Desktop     30 of  30
+tier 6 GPU          4 of   4
+functions: 232 of 234
+check-exit=0
+NTSYNC FAIL open /dev/ntsync as uid of an ordinary user
+ntsync-test-exit=1

@@ -1,0 +1,192 @@
+#!/usr/bin/python3 -I
+"""win32-subsystem: show the layers that run Windows programs on this system (D-043).
+
+  win32-subsystem status   the state of each layer, from the Linux kernel up to the Win32 DLLs:
+                           kernel, object manager and registry, native API, Win32 subsystem
+  win32-subsystem check    compare the installed Win32 DLLs with the function list of Impossible SDK
+                           (/usr/share/win32-subsystem/api-tiers.json); --json prints it as JSON
+
+check reads the export tables of Wine's DLLs. It proves that a function exists, not that it
+behaves as on Windows. Exit codes: 0 good, 1 a layer or a core DLL is missing or unreadable, 2 usage.
+"""
+import glob
+import json
+import os
+import shutil
+import struct
+import sys
+
+TIERS = "/usr/share/win32-subsystem/api-tiers.json"
+CORE = ("ntdll.dll", "kernel32.dll", "kernelbase.dll", "user32.dll", "gdi32.dll", "win32u.dll", "advapi32.dll")
+# The Linux halves of the native API: ntdll.so turns NT calls into Linux system calls and requests
+# to wineserver, win32u.so does the same for windows and drawing.
+NATIVE = ("ntdll.so", "win32u.so")
+# The parts that hand windows to Ubuntu's compositor.
+DISPLAY = (("x11", "winex11.so"), ("wayland", "winewayland.so"))
+
+
+def exports(path):
+    """The names a PE DLL exports."""
+    with open(path, "rb") as f:
+        b = f.read()
+    pe = struct.unpack_from("<I", b, 0x3C)[0]
+    if b[:2] != b"MZ" or b[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("not a PE file")
+    count, optsize = struct.unpack_from("<H", b, pe + 6)[0], struct.unpack_from("<H", b, pe + 20)[0]
+    opt = pe + 24
+    plus = struct.unpack_from("<H", b, opt)[0] == 0x20B
+    table = struct.unpack_from("<I", b, opt + (112 if plus else 96))[0]
+    if not table:
+        return set()
+    sections = [struct.unpack_from("<IIII", b, opt + optsize + 40 * i + 8) for i in range(count)]
+
+    def offset(rva):
+        for vsize, va, rsize, raw in sections:
+            if va <= rva < va + max(vsize, rsize):
+                return rva - va + raw
+        raise ValueError("address outside every section")
+
+    table = offset(table)
+    n, names = struct.unpack_from("<I", b, table + 24)[0], struct.unpack_from("<I", b, table + 32)[0]
+    out = set()
+    if n:
+        names = offset(names)
+        for i in range(n):
+            at = offset(struct.unpack_from("<I", b, names + 4 * i)[0])
+            out.add(b[at:b.index(b"\0", at)].decode("ascii"))
+    return out
+
+
+def find_wine():
+    """(bin directory, 64-bit DLL directory) of the system's Wine; the iLok Wine is never used."""
+    wine = shutil.which("wine", path="/usr/local/bin:/usr/bin:/bin")
+    roots = [os.path.dirname(os.path.dirname(os.path.realpath(wine)))] if wine else []
+    roots += ["/opt/wine-staging", "/opt/wine-stable", "/opt/wine-devel"]
+    for root in roots:
+        for lib in ("lib64", "lib", "lib/x86_64-linux-gnu"):
+            d = os.path.join(root, lib, "wine", "x86_64-windows")
+            if os.path.isfile(os.path.join(d, "kernel32.dll")):
+                return os.path.join(root, "bin"), d
+    return None, None
+
+
+def wineserver(bindir):
+    """Wine's object manager and registry, or None."""
+    for name in ("wineserver", "wineserver64"):
+        p = os.path.join(bindir, name)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def wine_uses_ntsync(server):
+    """Whether this Wine was built with NT sync support: its server names the device."""
+    try:
+        with open(server, "rb") as f:
+            return b"/dev/ntsync" in f.read()
+    except OSError:
+        return False
+
+
+def unix_file(dlldir, name):
+    return os.path.isfile(os.path.join(os.path.dirname(dlldir), "x86_64-unix", name))
+
+
+def contract(bindir, dlldir):
+    with open(TIERS, encoding="utf-8") as f:
+        tiers = json.load(f)["tiers"]
+    cache = {}
+    bad = [] if wineserver(bindir) else ["wineserver: not found in " + bindir]
+    bad += [n + ": not found" for n in NATIVE if not unix_file(dlldir, n)]
+
+    def table(dll):
+        if dll not in cache:
+            try:
+                cache[dll] = exports(os.path.join(dlldir, dll))
+            except (OSError, ValueError, struct.error) as e:
+                cache[dll] = None
+                if dll in CORE:
+                    bad.append("%s: %s" % (dll, e))
+        return cache[dll]
+
+    counts = {d: len(table(d) or ()) for d in CORE}
+    out = []
+    for t in tiers:
+        missing, total = [], 0
+        for dll, names in t["functions"].items():
+            have = table(dll) or set()
+            total += len(names)
+            missing += ["%s!%s" % (dll, n) for n in names if n not in have]
+        out.append({"tier": t["tier"], "name": t["name"], "present": total - len(missing), "total": total, "missing": missing})
+    return {"dlls": dlldir, "exports": counts, "bad": bad, "tiers": out,
+            "present": sum(t["present"] for t in out), "total": sum(t["total"] for t in out)}
+
+
+def check(as_json):
+    bindir, dlldir = find_wine()
+    if not dlldir:
+        print("win32-subsystem: no 64-bit Wine is installed", file=sys.stderr)
+        return 1
+    r = contract(bindir, dlldir)
+    if as_json:
+        print(json.dumps(r, indent=2))
+    else:
+        for t in r["tiers"]:
+            print("tier %d %-10s %3d of %3d%s" % (t["tier"], t["name"], t["present"], t["total"],
+                  "   missing: " + ", ".join(t["missing"]) if t["missing"] else ""))
+        print("functions: %d of %d" % (r["present"], r["total"]))
+        for b in r["bad"]:
+            print("missing or unreadable: " + b, file=sys.stderr)
+    return 1 if r["bad"] else 0
+
+
+def ntsync_device():
+    try:
+        os.close(os.open("/dev/ntsync", os.O_RDWR | os.O_CLOEXEC))
+        return "ready"
+    except FileNotFoundError:
+        mods = glob.glob("/lib/modules/%s/kernel/drivers/misc/ntsync.ko*" % os.uname().release)
+        return "driver not loaded" if mods else "not in this kernel"
+    except OSError as e:
+        return "not usable: " + e.strerror
+
+
+def status():
+    bindir, dlldir = find_wine()
+    dev = ntsync_device()
+    server = wineserver(bindir) if bindir else None
+    uses = bool(server) and wine_uses_ntsync(server)
+    try:
+        with open("/proc/sys/fs/binfmt_misc/windows-exe", encoding="ascii") as f:
+            loader = f.readline().strip()
+    except OSError:
+        loader = "off"
+    if not uses:
+        dev += " (this Wine does not use it; Wine 10.16 or later does)"
+    print("kernel: Linux " + os.uname().release)
+    print("kernel-ntsync: " + dev)
+    print("exe-loader: " + loader)
+    if not dlldir:
+        print("win32-dlls: no 64-bit Wine is installed")
+        return 1
+    r = contract(bindir, dlldir)
+    print("object-manager: " + (server or "wineserver is missing"))
+    print("native-api: " + " ".join("%s=%s" % (n, "present" if unix_file(dlldir, n) else "missing") for n in NATIVE))
+    print("win32-dlls: " + " ".join("%s=%d" % (d[:-4], n) for d, n in r["exports"].items()))
+    print("sdk-functions: %d of %d" % (r["present"], r["total"]))
+    print("desktop: " + (" ".join(k for k, n in DISPLAY if unix_file(dlldir, n)) or "no window driver"))
+    print("dll-folder: " + dlldir)
+    return 1 if r["bad"] else 0
+
+
+def main(argv):
+    if argv in ([], ["status"]):
+        return status()
+    if argv and argv[0] == "check" and argv[1:] in ([], ["--json"]):
+        return check(argv[1:] == ["--json"])
+    print(__doc__.strip(), file=sys.stderr if argv not in (["-h"], ["--help"]) else sys.stdout)
+    return 0 if argv in (["-h"], ["--help"]) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -410,6 +410,23 @@ function ilokOption() {
     wv && !off && p.wine.ilok ? el("p", { class: "muted small hint-under", role: "note" },
       `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger. With yabridge, plugins installed with wine-ilok into the iLok prefix run under Wine 9.4 in your DAW.`) : null);
 }
+// The Win32 subsystem (D-043). The note and its button come from the check CMP-WIN32-NTSYNC.
+function win32Option() {
+  const p = state.project;
+  const f = p.wine.enabled && p.wine.win32Subsystem ? state.findings.find((x) => x.id === "CMP-WIN32-NTSYNC") : null;
+  const recheck = async () => { await save(); state.findings = await call("Check", state.dir).catch(() => []); render(); };
+  return el("div", { class: "check-block" },
+    check("Win32 subsystem (Windows API: kernel32, user32, ntdll)", p.wine.enabled && !!p.wine.win32Subsystem,
+      async (v) => { p.wine.win32Subsystem = v; try { await recheck(); } catch { /* shown */ } }, { disabled: !p.wine.enabled, "data-testid": "win32-subsystem" }),
+    el("p", { class: "muted small hint-under" },
+      "Loads the Linux kernel's NT synchronisation driver at boot, checks Wine's Windows DLLs during the build, and adds the win32-subsystem command, which shows the state of each layer. Windows drivers (.sys) cannot run."),
+    f ? el("div", { class: "hint-under", role: "note", "data-testid": "win32-note" },
+      el("p", { class: "muted small" }, f.message),
+      el("ul", {}, (f.fixes || []).map((x) => el("li", { class: "muted small" }, x))),
+      f.fixAction ? el("button", { type: "button", "data-testid": "win32-fix", onclick: async () => {
+        state.project = await call("ApplyFix", state.dir, f.fixAction); state.findings = await call("Check", state.dir); render();
+      } }, "Apply fix") : null) : null);
+}
 function pageOptions() {
   const p = state.project;
   const noYabridge = p.source.release !== "24.04"; // yabridge 5.1.1 needs Wine Staging 9.21, which only 24.04 can install (SC6)
@@ -426,6 +443,7 @@ function pageOptions() {
         (v) => { p.wine.windowsApps = v; }, { disabled: !p.wine.enabled, "data-testid": "windows-apps" }),
       el("p", { class: "muted small hint-under" },
         "Double-click a .exe or .msi to run it with Wine, start ./program.exe from a terminal, and install .msix/.appx packages into the app grid. Microsoft Store (UWP) apps cannot run under Wine.")),
+    win32Option(),
     el("div", { class: "check-block" },
       check("Disable automatic Ubuntu updates", p.updates.autoUpdatesOff, (v) => { p.updates.autoUpdatesOff = v; render(); }, { "data-testid": "updates-off" }),
       el("p", { class: "muted small hint-under" }, "recommended for WhiteSur & Audio Workstations")),

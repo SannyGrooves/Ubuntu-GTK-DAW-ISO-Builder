@@ -17,6 +17,10 @@ import re
 import sys
 
 
+# Kernel options the wizard asks about: preempt=full (U4) and the NT sync driver (D-043).
+KERNEL_FACTS = r"^CONFIG_(?:(?:PREEMPT\w*|IRQ_FORCED_THREADING)=y|NTSYNC=[ym])"
+
+
 def read(path, default=""):
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
@@ -240,7 +244,7 @@ def iso_mode(peek, report):
     pvd = read(os.path.join(report, "pvd_info.txt"))
     vol = re.search(r"Volume Id\s*:\s*(.*)", pvd)
     kcfg = read(os.path.join(peek, "kernel-config"))
-    preempt = {lay["kernel_config_layer"] + ":boot/config": sorted(set(re.findall(r"^CONFIG_(?:PREEMPT\w*|IRQ_FORCED_THREADING)=y", kcfg, re.M)))} if kcfg else {}
+    preempt = {lay["kernel_config_layer"] + ":boot/config": sorted(set(re.findall(KERNEL_FACTS, kcfg, re.M)))} if kcfg else {}
     el = [l for l in read(os.path.join(report, "el_torito.txt")).splitlines() if l.strip()]
     return {
         "volume_id": vol.group(1).strip() if vol else None,
@@ -272,7 +276,7 @@ def root_mode(analysis, root, live):
     preempt = {}
     for base in (root, live):
         for cfg in glob.glob(os.path.join(base, "boot/config-*")) + glob.glob(os.path.join(base, "usr/lib/modules/*/config")):
-            preempt[cfg.replace(base, "", 1)] = sorted(set(re.findall(r"^CONFIG_(?:PREEMPT\w*|IRQ_FORCED_THREADING)=y", read(cfg), re.M)))
+            preempt[cfg.replace(base, "", 1)] = sorted(set(re.findall(KERNEL_FACTS, read(cfg), re.M)))
     a.setdefault("kernel_preempt_config", {}).update(preempt)
     a["grub_d_present_in_root"] = os.path.isdir(os.path.join(root, "etc/default/grub.d"))
     shadow = ["usr/share/glib-2.0/schemas/gschemas.compiled", "var/lib/dpkg/status", "etc/dconf", "etc/skel",

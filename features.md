@@ -178,6 +178,7 @@ Open:
 | WIN-06 | Source-build option for a requested version | P2 | 6 | planned (option only) |
 | WIN-07 | WineHQ suites for oracular, plucky, questing and stonking; default is winehq-stable (10.0.0.0 on 24.10, 11.0.0.0 elsewhere); i386 on noble, oracular and plucky only (D-027) | P2 | — | done, not booted |
 | WIN-08 | Windows apps by default: `.exe`/`.msi`/`.lnk` open with Wine, `./program.exe` through binfmt_misc, `.msix`/`.appx` install with `msix-install` (D-032) | P1 | — | done, unit-tested, not booted |
+| WIN-09 | Win32 subsystem: kernel NT sync driver at boot, `win32-subsystem` layer report, build check of kernel32/user32 and the other DLLs against Impossible SDK's function list (D-043) | P1 | — | done, unit-tested, kernel part booted in a VM, no full ISO built |
 
 ## Ubuntu package data (APT)
 | ID | Feature | Pri | Phase | Status |

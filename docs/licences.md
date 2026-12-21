@@ -44,6 +44,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | Ubuntu `wine` (fallback) | LGPL-2.1-or-later | Ubuntu archive | As above. |
 | yabridge 5.1.1 (S54) | GPL-3.0 | Release tarball, sha256 `d11f0307…` (U11) | Ship the licence; source at the pinned tag. 24.04 only (SC6). |
 | Wine 9.4, for iLok only | LGPL-2.1-or-later | Built from the `wine-9.4` tag of gitlab.winehq.org/wine/wine, commit `1719aef8…` | Ship the licence; the image's `/usr/share/doc/<os>-wine-9.4/README` names the source commit. 24.04 to 25.04 only. |
+| Impossible SDK's function list (`abi/tiers.json`, commit `3ab4f3cf`) | MIT | `engine/win32/api-tiers.json`, reduced to DLL and function names | Ship the licence: `/usr/share/doc/win32-subsystem/copyright` (D-043). |
 | iLok License Manager (S55) | Proprietary (PACE) | Not bundled; fetched or supplied at first login with consent (section 10) | Do not redistribute the installer unless its licence allows it. **Open** (Phase 6). |
 | Penguins' Eggs (S31) | MIT or GPL-2.0, recipient's choice (`LICENSE`, read 2026-12-13) | Opt-in, pinned release (SC8) | Ship the licence. No longer a blocker. |
 | Wallpaper and the two Ubuntu-DAW backgrounds | Original artwork of this project | `engine/vendor` | "Ubuntu" in a background name: read Ubuntu's IP policy before redistributing (U13). |
@@ -56,6 +57,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | Project | Licence | Use |
 |---|---|---|
 | Cubic (S33, S37) | GPL-3.0 | Behaviour and UX reference for the wizard and the remaster steps. No code or screenshots copied (rule 9). |
+| Impossible OS | GPL-3.0-only | Architecture reference for the Win32 subsystem (D-043). No code copied. |
 | Penguins' Eggs (S31) | MIT or GPL-2.0 | Behaviour reference. |
 | Subiquity, casper (S40) | AGPL-3.0 / GPL | Read to understand the installer and the live boot (U1, U4, U6, U7). No code copied. |
 | Dash to Dock (S45) | GPL-2.0-or-later | Settings-key reference only; not installed (SC2). |

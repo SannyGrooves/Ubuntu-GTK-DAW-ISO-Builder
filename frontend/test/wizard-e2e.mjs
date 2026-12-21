@@ -94,6 +94,17 @@ await step("page 5 locked items are checked and disabled", async () => {
   await page.getByRole("note").getByText(/Wine 9\.0~repack-4build3/).waitFor();
   await page.getByLabel(/iLok License Manager/).uncheck();
 });
+await step("page 5 Win32 subsystem is on, explains the kernel part and applies its fix", async () => {
+  const win32 = page.getByTestId("win32-subsystem");
+  expect(await win32.isChecked() && !(await win32.isDisabled()), "Win32 subsystem not on and changeable");
+  await win32.uncheck();
+  await page.getByTestId("win32-note").waitFor({ state: "detached" });
+  await win32.check();
+  await page.getByTestId("win32-note").getByText(/yabridge needs it/).waitFor();
+  await page.getByTestId("win32-fix").click();
+  await page.getByTestId("win32-note").waitFor({ state: "detached" });
+  expect(await page.getByTestId("win32-subsystem").isChecked(), "the fix switched the Win32 subsystem off");
+});
 await step("page 6 offers the Wine versions as a dropdown and has no audio section", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("heading", { name: "6. Customize" }).waitFor();
