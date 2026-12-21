@@ -298,3 +298,35 @@ func cmdDiag(ctx context.Context, e *env, args []string) int {
 	fmt.Fprintf(e.stdout, "Wrote %s (%s). Secrets, e-mail addresses and user names are masked.\n", *out, strings.Join(names, ", "))
 	return exitcode.OK
 }
+
+// cmdCache moves a project's build cache between machines (v2 U4, D-031):
+// "cache export --project DIR FILE" and "cache import --project DIR FILE".
+func cmdCache(ctx context.Context, e *env, args []string) int {
+	if len(args) == 0 || (args[0] != "export" && args[0] != "import") {
+		fmt.Fprintln(e.stderr, "usage: isobuilder-cli cache export|import --project DIR FILE")
+		return exitcode.Usage
+	}
+	op := args[0]
+	fs := newFlags("cache "+op, e)
+	dir := fs.String("project", "", "project folder")
+	distro := fs.String("distro", "", "WSL2 distro (Windows)")
+	if err := fs.Parse(args[1:]); err != nil || *dir == "" || fs.NArg() != 1 {
+		fmt.Fprintln(e.stderr, "usage: isobuilder-cli cache export|import --project DIR FILE")
+		return exitcode.Usage
+	}
+	file, err := filepath.Abs(fs.Arg(0))
+	if err != nil {
+		return exitcode.Usage
+	}
+	a, code := e.host(ctx, *distro)
+	if a == nil {
+		return code
+	}
+	if err := workflow.Cache(ctx, a, *dir, op, file, e.events); err != nil {
+		return e.failed(err)
+	}
+	if op == "export" {
+		fmt.Fprintf(e.stderr, "Wrote %s\n", file)
+	}
+	return exitcode.OK
+}

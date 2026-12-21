@@ -407,6 +407,19 @@ func (r *Runner) runScript(ctx context.Context, p Prepared, st Stage) (string, [
 	return "", tail, nil
 }
 
+// RunTool runs one engine script that is not a build stage, with no checkpoint (cache.sh). The
+// caller holds the lock (Lock) and has prepared the work dir.
+func (r *Runner) RunTool(ctx context.Context, p Prepared, id, script string, args ...string) error {
+	msg, tail, err := r.runScript(ctx, p, Stage{ID: id, Script: script, Args: args})
+	if err != nil {
+		if ctx.Err() != nil {
+			return ErrCancelled
+		}
+		return &StageError{Stage: id, Message: msg, LogTail: tail}
+	}
+	return nil
+}
+
 // restartIndex is the first stage a resume must run. Normally that is the first stage whose
 // checkpoint does not match. If that stage writes into the root and finished earlier with other
 // inputs, the root holds the old choices (installed packages, files), so the resume restarts at
