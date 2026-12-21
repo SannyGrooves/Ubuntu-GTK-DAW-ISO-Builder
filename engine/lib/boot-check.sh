@@ -26,10 +26,14 @@ if [ -z "${ready}" ]; then
   until [ -S "${bus}" ]; do [ "$(left)" -gt 0 ] || { ready="not ready: no session bus for ${live}"; break; }; sleep 2; done
 fi
 if [ -z "${ready}" ]; then
-  # GNOME Shell owns both names once it is up; the extension tools talk to the second one.
-  for name in org.gnome.Shell org.gnome.Shell.Extensions; do
-    t=$(left); [ "${t}" -gt 0 ] || t=1
-    as_live "gdbus wait --session --timeout ${t} ${name}" >/dev/null || { ready="not ready: ${name} did not appear on the session bus"; break; }
+  t=$(left); [ "${t}" -gt 0 ] || t=1
+  as_live "gdbus wait --session --timeout ${t} org.gnome.Shell" >/dev/null || ready="not ready: org.gnome.Shell did not appear on the session bus"
+fi
+if [ -z "${ready}" ]; then
+  # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
+  # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
+  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" >/dev/null; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell's extension interface did not answer"; break; }; sleep 2
   done
 fi
 if [ -z "${ready}" ]; then
