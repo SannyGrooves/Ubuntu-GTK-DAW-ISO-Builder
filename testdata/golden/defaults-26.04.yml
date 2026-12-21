@@ -180,6 +180,7 @@ wine:
     source: winehq
     yabridge: false
     ilok: false
+    windows_apps: true
   packages:
     - winehq-stable=11.0.0.0~resolute-1
     - wine-stable=11.0.0.0~resolute-1
@@ -383,6 +384,9 @@ steps:
   - id: wine
     stage: 50-wine.sh
     does: WineHQ repository with the pinned key, exact versions, hold
+  - id: windows-apps
+    stage: 50-wine.sh
+    does: .exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

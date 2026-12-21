@@ -136,3 +136,18 @@ func TestVersionsForEveryRelease(t *testing.T) {
 		t.Errorf("26.04 lists what the suite publishes and nothing else: %+v", got.Staging)
 	}
 }
+
+// Windows apps (D-032) are on by default on every release, and a proposal offered for a version
+// the release lacks keeps the user's choice.
+func TestWindowsAppsDefault(t *testing.T) {
+	for rel := range Suites {
+		if !Defaults(rel).WindowsApps {
+			t.Errorf("%s: Windows apps off by default", rel)
+		}
+	}
+	o := Options{Enabled: true, Branch: "staging", Version: "5.8", Source: "winehq", WindowsApps: false}
+	r := Resolve("24.04", o)
+	if r.OK || len(r.Choices) == 0 || r.Choices[0].Options.WindowsApps {
+		t.Errorf("proposal turned Windows apps back on: %+v", r.Choices)
+	}
+}

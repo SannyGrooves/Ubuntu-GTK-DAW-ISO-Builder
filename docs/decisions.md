@@ -396,6 +396,21 @@ Closes P3 (O3) and P10 (O10).
 
 **Booted Wine checks.** The boot-test copy (never the product image) carries a pinned sample program, 7-Zip 26.00's `7zr.exe` (LGPL-2.1-or-later, sha256 4bec0bc5…58ba). The boot check runs `wine 7zr.exe i` as the live user in a throw-away prefix (Mono and Gecko switched off), `yabridgectl status` as the live user, and `/opt/wine-9.4/bin/wine --version` when iLok is on. Launching iLok License Manager stays **not run**: PACE's installer is not bundled (SC7).
 
+### D-032 Windows apps by default: .exe, .msi and .msix open like native apps (2026-12-21)
+Requested by the owner: "add native .exe and .msix support to the iso builder to support windows app by default on ubuntu."
+
+**What the image gets** (when Wine is on and `wine.windowsApps` is on, both the default; installed by `50-wine.sh` from `engine/winapps/`, no network):
+- `/usr/bin/wine-run`: starts a program with the system's Wine. `.msi` goes to `msiexec /i`, `.lnk`/`.bat`/`.cmd`/`.url` to `start /unix`, `.msix`/`.appx` to `msix-install`; `.dll`, `.sys`, `.ocx`, `.cpl` and `.efi` are refused with a message. From the file manager (`--open`) it first changes to the program's folder and shows errors in a zenity dialog.
+- `/usr/lib/binfmt.d/windows-exe.conf` (`:windows-exe:M::MZ::/usr/bin/wine-run:`): `./setup.exe` runs from a terminal once it has the executable bit, like on Debian's opt-in `wine-binfmt`. systemd-binfmt loads it at boot.
+- Desktop entries `wine-run.desktop` and `msix-install.desktop` (hidden from the app grid) and defaults in `/etc/xdg/mimeapps.list` for the shared-mime-info types `application/x-msdownload`, `x-dosexec`, `vnd.microsoft.portable-executable`, `x-ms-ne-executable`, `x-msi`, `x-ms-shortcut`, `x-bat`, `msix`, `appx`, `msixbundle`, `appxbundle` (all defined by shared-mime-info 2.4, the version in 24.04; read from `/usr/share/mime/packages/freedesktop.org.xml` on 2026-12-21). `lib/mimeapps.py` only fills gaps: a default already in the file wins. Without the defaults, Archive Manager would open `.msix` files, because MSIX is a subclass of zip.
+- `/usr/bin/msix-install` (Python 3, standard library only). MSIX/APPX are signed zip (OPC) packages; Windows installs them through its AppX deployment service, which Wine does not implement, so there is no "native" Linux installer to reuse. The tool picks the x64, neutral or x86 package from a bundle, reads `AppxManifest.xml`, unpacks the package (percent-decoded names, unsafe paths refused) into `<prefix>/drive_c/Program Files/WindowsApps/<Name>_<Version>_<Arch>`, copies `VFS/System*` DLLs next to the program (the app folder comes first in Windows' DLL search order, so the prefix's system32 is not touched) and `VFS/Fonts` into the prefix, makes a launcher with the package's name and largest logo, and records what it wrote for `--remove`. `--list` lists installs.
+
+**What it refuses, with the reason shown:** Universal Windows Platform apps (an `EntryPoint` other than `Windows.FullTrustApplication`, or `RuntimeBehavior="windowsApp"`): Wine runs Win32 desktop programs only. ARM-only packages. Framework packages. Encrypted Store packages (`.emsix`/`.eappx`).
+
+**Known limits, said in the install dialog:** the package signature is not checked (Wine has no Windows certificate store); `Registry.dat` is not imported; framework dependencies are not installed. For `Microsoft.VCLibs` the dialog suggests `winetricks vcrun2022`; Windows App SDK and WinUI dependencies are named as likely not to work.
+
+**Status:** unit-tested without Wine (`engine/winapps_test.go`: a desktop MSIX, a bundle, refusals, the launcher dispatch, the mimeapps merge). **Not booted yet:** a booted check (double-click association, `./7zr.exe` through binfmt, an MSIX install) belongs with the boot-test work in U5.
+
 ## Hypotheses from section 2
 
 ### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)

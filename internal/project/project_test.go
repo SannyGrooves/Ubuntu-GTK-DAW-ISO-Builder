@@ -3,6 +3,7 @@ package project
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -29,5 +30,20 @@ func TestSaveLoadKeepsBackup(t *testing.T) {
 	bak, err := os.ReadFile(filepath.Join(dir, FileName+".bak"))
 	if err != nil || !strings.Contains(string(bak), `"name": "Studio"`) {
 		t.Fatalf("backup: %v", err)
+	}
+}
+
+// A project saved before Windows apps existed (D-032) loads with them on; a saved "off" stays off.
+func TestLoadWindowsAppsDefault(t *testing.T) {
+	for saved, want := range map[string]bool{`"enabled": true`: true, `"enabled": true, "windowsApps": false`: false} {
+		dir := t.TempDir()
+		body := `{"schema": ` + strconv.Itoa(Schema) + `, "name": "old", "wine": {` + saved + `}}`
+		if err := os.WriteFile(filepath.Join(dir, FileName), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		p, err := Load(dir)
+		if err != nil || p.Wine.WindowsApps != want {
+			t.Errorf("%s: windowsApps=%v err=%v, want %v", saved, p.Wine.WindowsApps, err, want)
+		}
 	}
 }

@@ -62,18 +62,22 @@ type Options struct {
 	Source   string `yaml:"source" json:"source"`   // winehq | source-build
 	Yabridge bool   `yaml:"yabridge" json:"yabridge"`
 	ILok     bool   `yaml:"ilok" json:"ilok"` // experimental, off by default (SC7)
+	// WindowsApps makes Windows programs work like native apps (D-032): .exe, .msi, .lnk and .bat
+	// open with Wine from the file manager, "./setup.exe" runs through binfmt_misc, and .msix/.appx
+	// packages install into Wine with msix-install. On by default; it needs Wine.
+	WindowsApps bool `yaml:"windows_apps" json:"windowsApps"`
 }
 
 // Defaults returns the SC5 proposal for a release: Staging 9.21 with yabridge where WineHQ still
 // carries 9.21 (24.04 only), otherwise the newest winehq-stable the suite has.
 func Defaults(release string) Options {
 	if release == "24.04" {
-		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true}
+		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true}
 	}
 	if s, ok := Suites[release]; ok && len(s.Stable) > 0 {
-		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq"}
+		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq", WindowsApps: true}
 	}
-	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true}
+	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true}
 }
 
 // Suite facts per release.
@@ -206,6 +210,7 @@ func Resolve(release string, o Options) Resolution {
 		return Resolution{Problem: "no WineHQ suite is known for Ubuntu " + release}
 	}
 	def := Defaults(release)
+	def.WindowsApps = o.WindowsApps // a proposal changes the Wine version, not the user's other choices
 	if o.Source == "source-build" {
 		return Resolution{Problem: fmt.Sprintf("Wine %s as a source build is an advanced option: about 1–2 h and 10 GB extra on a 4-core machine. It is not implemented in this version, so it cannot be built.", o.Version),
 			Choices: choices(release, def, o)}

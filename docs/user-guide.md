@@ -1,6 +1,6 @@
 # User guide
 
-ISO Builder turns a stock **Ubuntu Desktop** ISO into your own bootable ISO with the WhiteSur look, a low-latency audio setup, legacy-hardware support and, optionally, Windows `.exe` support through Wine.
+ISO Builder turns a stock **Ubuntu Desktop** ISO into your own bootable ISO with the WhiteSur look, a low-latency audio setup, legacy-hardware support and, optionally, Windows `.exe`, `.msi` and `.msix` support through Wine.
 
 **Supported source releases:** 24.04 LTS (tier 1) and 26.04 LTS (tier 2) are the tested ones. 24.10, 25.04, 25.10 and 26.10 (interim releases) are accepted as **experimental**: they go through the same engine, but nobody has booted a build from them yet, and the first three are past end of life, so the build takes their packages from `old-releases.ubuntu.com`. The Review page lists them as warnings. 26.10 has GNOME Shell 51: the login-screen theme, Rounded Window Corners, Search Light and dock magnification are not offered there, and the WhiteSur Shell theme is unchecked.
 
@@ -27,6 +27,16 @@ ISO Builder turns a stock **Ubuntu Desktop** ISO into your own bootable ISO with
 9. **Confirm recipe.** Read the recipe and every generated file, tick "I have checked this recipe", write it.
 10. **Build.** Stages, log, Cancel. Build again to resume: finished stages are skipped.
 11. **Result.** ISO path, SHA-256, and every check as passed, failed or not run with the reason.
+
+## Windows apps
+
+With Wine on (the default) and "Open Windows apps like native apps" ticked (also the default, page 5), the built system treats Windows programs like its own:
+
+- **`.exe`, `.msi`, `.lnk`, `.bat`:** double-click in Files to run them with Wine. Installers put their shortcuts in the app grid as usual.
+- **Terminal:** `chmod +x setup.exe && ./setup.exe` works, or run `wine-run setup.exe`.
+- **`.msix`, `.appx`, `.msixbundle`, `.appxbundle`:** double-click to install. The app appears in the app grid. `msix-install --list` shows what is installed and `msix-install --remove <Name>` removes it.
+
+Only classic Windows desktop programs can run. Microsoft Store (UWP) apps, ARM-only packages and encrypted Store downloads are refused with the reason. If an MSIX app needs Microsoft's Visual C++ runtime, run `winetricks vcrun2022` once.
 
 ## Command line
 `isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. Only one build of a project runs at a time; a second one stops with exit code 16 and says which process holds it. Builds run in a private namespace, so a crash or a killed builder leaves no mounts behind (D-023). Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.
