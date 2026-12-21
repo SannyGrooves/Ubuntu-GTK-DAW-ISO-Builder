@@ -123,6 +123,11 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | AUD-12 | `@audio - nice -19` in the real-time limits (S58) | P1 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-13 | C-state limit `processor.max_cstate=1 intel_idle.max_cstate=1` (off by default, warned) (S58) | P2 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-14 | `rt-tests` with a cyclictest latency-test launcher (S58) | P1 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-15 | Kernel adjustments wizard page (page 8) with the kernel command line preview | P1 | audio tuning | done, wizard test |
+| AUD-16 | `rcu_nocbs=all` with `preempt=full` (Ubuntu's lowlatency configuration, S42) | P1 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-17 | `/dev/cpu_dma_latency` for the audio group (udev rule) | P1 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-18 | HD-audio power saving off (`snd_hda_intel power_save=0`) | P1 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-19 | `nosmt` (off by default, warned) | P2 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-11 | Lowlatency kernel option (SC9 as corrected, after a booted-ISO check) | P2 | 5 | not offered on 24.04 (C1-3) |
 
 ## Legacy hardware (LEG)

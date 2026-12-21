@@ -119,6 +119,7 @@ audio:
     enabled: false
     threadirqs: true
     preempt_full: true
+    rcu_nocbs: true
     performance_governor: true
     usb_autosuspend_off: true
     rtirq: true
@@ -126,6 +127,9 @@ audio:
     rate: 48000
     mitigations_off: false
     cstate_limit: false
+    smt_off: false
+    cpu_dma_latency: true
+    hda_power_save_off: true
     rtcqs: true
   kernel_params: []
   packages: []

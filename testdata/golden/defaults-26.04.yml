@@ -144,6 +144,7 @@ audio:
     enabled: true
     threadirqs: true
     preempt_full: true
+    rcu_nocbs: true
     performance_governor: true
     usb_autosuspend_off: true
     rtirq: true
@@ -151,10 +152,14 @@ audio:
     rate: 48000
     mitigations_off: false
     cstate_limit: false
+    smt_off: false
+    cpu_dma_latency: true
+    hda_power_save_off: true
     rtcqs: true
   kernel_params:
     - threadirqs
     - preempt=full
+    - rcu_nocbs=all
     - usbcore.autosuspend=-1
   packages:
     - pipewire-jack
@@ -204,6 +209,7 @@ shell_steps: []
 kernel_params:
   - threadirqs
   - preempt=full
+  - rcu_nocbs=all
   - usbcore.autosuspend=-1
 enable_units:
   - studio-desk-audio-group.service
@@ -222,13 +228,19 @@ overlay_files:
     layer: root
     feature: AUD-KERNEL
     source: S50, S49
-    sha256: b39a695f566b752179864ae234f4473d832b73f042b85f640eecb5c9415738b5
+    sha256: b6eb51b7f2a3515cb05f2a1b9b7693180023f2446020e4ec0809d17e5e006088
   - path: /etc/default/rtirq
     mode: "0644"
     layer: root
     feature: AUD-RTIRQ
     source: linuxaudio wiki (S49)
     sha256: 445382b742168ea8767d6649d101bf743a2493f6407c12b53402f4dafed6f94a
+  - path: /etc/modprobe.d/95-studio-desk-audio.conf
+    mode: "0644"
+    layer: root
+    feature: AUD-HDAPOWER
+    source: S59
+    sha256: e43ac94f334e3f46f956a38648a4331367999ca0cd86ebfb9c2fd111bc0c441e
   - path: /etc/pipewire/pipewire.conf.d/95-studio-desk-lowlatency.conf
     mode: "0644"
     layer: root
@@ -283,6 +295,12 @@ overlay_files:
     feature: LEG-ZRAM
     source: S57
     sha256: 16e36e753f47d9b3c8d4c12012c9d33fdaf0ec9f82c553b617aafdc3ebe778fe
+  - path: /etc/udev/rules.d/99-studio-desk-cpu-dma-latency.rules
+    mode: "0644"
+    layer: root
+    feature: AUD-DMALATENCY
+    source: S49, Ardour 99-cpu-dma-latency.rules
+    sha256: 8769ae38bcc76c9ac018299d9843090b014fd815699f5e027a661730727d76de
   - path: /etc/xdg/autostart/studio-desk-adaptive-effects.desktop
     mode: "0644"
     layer: root

@@ -22,7 +22,7 @@ func rec(t *testing.T) recipe.Recipe {
 
 const goodSerial = `noise
 ISOBUILDER-CHECK|gdm|active
-ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full usbcore.autosuspend=-1 --- console=ttyS0
+ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:icon-theme|'t-os-icons27'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:cursor-theme|'WhiteSur-cursors'

@@ -15,7 +15,7 @@
     customSources: [], ubuntuApps: [], githubApps: [],
     theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true, interFont: true, filePreview: true, magicLamp: true, logoMenu: true, searchLauncher: true, roundedCorners: true, dockMagnify: false, globalMenu: false, wallpaper: true, firefoxTheme: false, grubTheme: false, flatpakTheme: false },
     updates: { autoUpdatesOff: true },
-    audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, cstateLimit: false, rtcqs: true },
+    audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, cstateLimit: false, smtOff: false, rcuNocbs: true, cpuDmaLatency: true, hdaPowerSaveOff: true, rtcqs: true },
     legacy: { zram: true, zramHostMemoryLimitMiB: 4096, compression: "zstd", blockSize: "128K", lean: false },
     wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false, windowsApps: true },
     penguinsEggs: false, removeSnaps: [], removePackages: [], extraFiles: [], shellSteps: [], page: 2,

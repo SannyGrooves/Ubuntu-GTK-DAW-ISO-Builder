@@ -710,7 +710,7 @@ func (e *ValidationError) Error() string {
 	return "recipe is invalid:\n  - " + strings.Join(e.Problems, "\n  - ")
 }
 
-// Token proves the user confirmed exactly these bytes at the gate (page 9) or with --confirm.
+// Token proves the user confirmed exactly these bytes at the gate (page 10) or with --confirm.
 type Token struct {
 	SHA256 string
 }

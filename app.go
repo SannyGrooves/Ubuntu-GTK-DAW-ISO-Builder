@@ -221,7 +221,7 @@ func (a *App) ThemeAddons(release, shellMajor string) ([]theme.Addon, error) {
 	return theme.Addons(pins, release, shellMajor), nil
 }
 
-// Check runs the compatibility checks (page 5 live status, page 8).
+// Check runs the compatibility checks (page 5 live status, page 9).
 func (a *App) Check(dir string) ([]compat.Finding, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -243,7 +243,7 @@ func (a *App) Check(dir string) ([]compat.Finding, error) {
 // WineVersions lists the Wine versions of the ISO's release (page 6).
 func (a *App) WineVersions(release string) wine.VersionList { return wine.Versions(release) }
 
-// ApplyFix applies a one-click fix (page 8) and saves the project.
+// ApplyFix applies a one-click fix (page 9) and saves the project.
 func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	p, err := project.Load(dir)
 	if err != nil {
@@ -255,7 +255,7 @@ func (a *App) ApplyFix(dir, action string) (project.Project, error) {
 	return p, project.Save(dir, p, time.Now())
 }
 
-// Simulate runs apt-get -s in a stock root (page 8, optional; takes minutes).
+// Simulate runs apt-get -s in a stock root (page 9, optional; takes minutes).
 func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	h, err := a.adapter()
 	if err != nil {
@@ -264,7 +264,7 @@ func (a *App) Simulate(dir string) ([]compat.Finding, error) {
 	return workflow.Simulate(a.context(), h, dir, a.event)
 }
 
-// Gate returns everything page 9 shows.
+// Gate returns everything page 10 shows.
 func (a *App) Gate(dir string) (workflow.Gate, error) {
 	g, _, err := workflow.Open(dir)
 	if err != nil && g.Project.ID != "" && len(g.Problems) > 0 {
@@ -286,7 +286,7 @@ type BuildDone struct {
 	Summary string        `json:"summary"`
 }
 
-// StartBuild runs the build in the background (page 10). Progress arrives as "progress"
+// StartBuild runs the build in the background (page 11). Progress arrives as "progress"
 // events and the end as one "build-done" event.
 func (a *App) StartBuild(dir string, resume, bootTest bool) error {
 	h, err := a.adapter()
@@ -325,7 +325,7 @@ func (a *App) CancelBuild() {
 	}
 }
 
-// Result is page 11.
+// Result is page 12.
 type Result struct {
 	ISO    string        `json:"iso"`
 	SHA256 string        `json:"sha256"`

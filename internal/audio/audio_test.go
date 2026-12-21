@@ -11,11 +11,11 @@ func TestKernelParams(t *testing.T) {
 	if o.MitigationsOff {
 		t.Fatal("mitigations=off must be off by default (rule 11)")
 	}
-	if got := fmt.Sprint(o.KernelParams(true)); got != "[threadirqs preempt=full usbcore.autosuspend=-1]" {
+	if got := fmt.Sprint(o.KernelParams(true)); got != "[threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1]" {
 		t.Fatalf("dynamic: %s", got)
 	}
-	if strings.Contains(fmt.Sprint(o.KernelParams(false)), "preempt=full") {
-		t.Fatal("preempt=full offered without PREEMPT_DYNAMIC")
+	if got := fmt.Sprint(o.KernelParams(false)); strings.Contains(got, "preempt=full") || strings.Contains(got, "rcu_nocbs") {
+		t.Fatalf("preempt=full or rcu_nocbs offered without PREEMPT_DYNAMIC: %s", got)
 	}
 	o.MitigationsOff = true
 	if !strings.Contains(fmt.Sprint(o.KernelParams(true)), "mitigations=off") {
@@ -28,6 +28,13 @@ func TestKernelParams(t *testing.T) {
 	o.CStateLimit = true
 	if got := fmt.Sprint(o.KernelParams(true)); !strings.HasSuffix(got, "processor.max_cstate=1 intel_idle.max_cstate=1]") {
 		t.Fatalf("cstate: %s", got)
+	}
+	if o.SMTOff {
+		t.Fatal("nosmt must be off by default")
+	}
+	o.CStateLimit, o.SMTOff = false, true
+	if !strings.HasSuffix(fmt.Sprint(o.KernelParams(true)), " nosmt]") {
+		t.Fatalf("nosmt: %v", o.KernelParams(true))
 	}
 	o.Enabled = false
 	if len(o.KernelParams(true)) != 0 || len(o.Packages()) != 0 || len(o.Files("x", true, 10)) != 0 {
@@ -59,7 +66,15 @@ func TestValidateAndFiles(t *testing.T) {
 	if !strings.Contains(strings.Join(o.Packages(), " "), "rt-tests") {
 		t.Fatalf("rt-tests (cyclictest) missing: %v", o.Packages())
 	}
-	for _, want := range []string{"/etc/default/grub.d/95-studio-audio.cfg", "/etc/pipewire/pipewire.conf.d/95-studio-lowlatency.conf", "/usr/share/applications/studio-cyclictest.desktop"} {
+	for _, f := range fs {
+		if strings.HasSuffix(f.Path, "-cpu-dma-latency.rules") && !strings.Contains(f.Content, `GROUP="audio", MODE="0660"`) {
+			t.Fatalf("dma latency rule: %q", f.Content)
+		}
+		if f.Path == "/etc/modprobe.d/95-studio-audio.conf" && !strings.Contains(f.Content, "options snd_hda_intel power_save=0 power_save_controller=N") {
+			t.Fatalf("hda: %q", f.Content)
+		}
+	}
+	for _, want := range []string{"/etc/udev/rules.d/99-studio-cpu-dma-latency.rules", "/etc/modprobe.d/95-studio-audio.conf", "/etc/default/grub.d/95-studio-audio.cfg", "/etc/pipewire/pipewire.conf.d/95-studio-lowlatency.conf", "/usr/share/applications/studio-cyclictest.desktop"} {
 		if !strings.Contains(strings.Join(paths, " "), want) {
 			t.Fatalf("missing %s in %v", want, paths)
 		}
