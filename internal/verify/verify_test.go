@@ -191,7 +191,7 @@ func TestWineChecks(t *testing.T) {
 func TestPolicy(t *testing.T) {
 	for id, want := range map[string]Policy{
 		"bios:governor": HardwareOnly, "uefi-floor:pipewire-quantum": HardwareOnly, "bios:latency": HardwareOnly,
-		"install": Manual, "bios:boot": Required, "bios:ready": Required, "iso-structure": Required, "bios:wine-version": Required,
+		"install": Manual, "uefi:ilok": Manual, "bios:ilok-yabridge-loader": Required, "bios:boot": Required, "bios:ready": Required, "iso-structure": Required, "bios:wine-version": Required,
 	} {
 		if got := PolicyOf(id); got != want {
 			t.Errorf("%s: %s, want %s", id, got, want)
@@ -344,6 +344,17 @@ func TestExtensionsLoaded(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("no extensions-loaded check")
+		}
+	}
+}
+
+// TestEmptyExtensionList: an empty answer from the Shell is not run, never a failed dock check.
+func TestEmptyExtensionList(t *testing.T) {
+	r := rec(t)
+	serial := strings.Replace(goodSerial, "|user-enabled-extensions|ding@rastersoft.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx", "|user-enabled-extensions|", 1)
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+		if c.ID == "bios:one-dock" && c.Status != NotRun {
+			t.Errorf("one-dock: %s (%s)", c.Status, c.Detail)
 		}
 	}
 }

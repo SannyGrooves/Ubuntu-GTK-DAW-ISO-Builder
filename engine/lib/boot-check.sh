@@ -131,15 +131,20 @@ for u in /etc/systemd/system/*-audio-group.service; do [ -e "$u" ] && c audio-gr
 c rtcqs "$(command -v rtcqs >/dev/null && su -s /bin/sh "${live}" -c rtcqs 2>&1 | tr '\n' ' ' | cut -c1-1500 || echo absent)"
 c wine "$(command -v wine >/dev/null && wine --version 2>&1 || echo absent)"
 c yabridgectl "$(command -v yabridgectl >/dev/null && echo present || echo absent)"
-# Wine checks (U4) run as the live user in a throw-away prefix. The sample .exe exists only in
-# the test copy. mscoree and mshtml are switched off so wineboot does not ask for Mono or Gecko.
+# Wine checks (U4, D-032) run as the live user in one throw-away prefix, shared by the sample run,
+# the binfmt run and msix-install: under TCG each new prefix costs minutes of wineboot (U5). The
+# sample .exe exists only in the test copy. mscoree and mshtml are switched off so wineboot does
+# not ask for Mono or Gecko.
 sample=/usr/local/share/isobuilder-boot-check/sample.exe
+wine_t0=$(date +%s)
+wdir=""
+[ -n "${live}" ] && command -v wine >/dev/null && wdir=$(su -s /bin/sh "${live}" -c 'mktemp -d' 2>/dev/null)
 # shellcheck disable=SC2016 # expanded by the live user's shell
 wine_as_live() {
-  su -s /bin/sh "${live}" -c 'p=$(mktemp -d); export WINEPREFIX="$p/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
-    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"; rm -rf "$p"' sh "$@" | tr -d '\r'
+  su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
+    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"' "${wdir}" "$@" | tr -d '\r'
 }
-if [ -n "${live}" ] && [ -f "${sample}" ] && command -v wine >/dev/null; then
+if [ -n "${wdir}" ] && [ -f "${sample}" ]; then
   out=$(wine_as_live wine "${sample}" i)
   c wine-sample "$(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
 fi
@@ -149,27 +154,29 @@ if [ -n "${live}" ] && command -v yabridgectl >/dev/null; then
 fi
 [ -x /opt/wine-9.4/bin/wine ] && c wine-ilok "$(/opt/wine-9.4/bin/wine --version 2>&1)"
 # Windows apps (D-032): the .exe default handler, binfmt_misc, and msix-install on a small
-# package made around the sample program (test copy only). Each runs in a throw-away prefix.
-if [ -n "${live}" ] && command -v wine-run >/dev/null; then
+# package made around the sample program (test copy only), in the shared prefix.
+if [ -n "${wdir}" ] && command -v wine-run >/dev/null; then
   c exe-default-app "$(su -s /bin/sh "${live}" -c 'XDG_CURRENT_DESKTOP=GNOME xdg-mime query default application/x-msdownload' 2>&1)"
   c binfmt-windows-exe "$(head -n 1 /proc/sys/fs/binfmt_misc/windows-exe 2>&1)"
   if [ -f "${sample}" ]; then
     # shellcheck disable=SC2016 # expanded by the live user's shell
-    out=$(su -s /bin/sh "${live}" -c 'p=$(mktemp -d); cp "$1" "$p/7zr.exe"; chmod +x "$p/7zr.exe"; cd "$p" || exit 1
-      export WINEPREFIX="$p/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-      timeout 900 ./7zr.exe i </dev/null 2>&1; echo "exit=$?"; rm -rf "$p"' sh "${sample}" | tr -d '\r')
+    out=$(su -s /bin/sh "${live}" -c 'mkdir -p "$0/bin" && cp "$1" "$0/bin/7zr.exe" && chmod +x "$0/bin/7zr.exe" && cd "$0/bin" || exit 1
+      export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+      timeout 900 ./7zr.exe i </dev/null 2>&1; echo "exit=$?"' "${wdir}" "${sample}" | tr -d '\r')
     c exe-binfmt "$(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
   fi
   if [ -f "${sample%.exe}.msix" ]; then
     # shellcheck disable=SC2016 # expanded by the live user's shell
-    out=$(su -s /bin/sh "${live}" -c 'p=$(mktemp -d); export WINEPREFIX="$p/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+    out=$(su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
       timeout 900 wineboot -i </dev/null >/dev/null 2>&1
       msix-install "$1" </dev/null 2>&1; echo "install-exit=$?"
       timeout 600 wine "$WINEPREFIX/drive_c/Program Files/WindowsApps/ISOBuilder.BootCheck_1.0.0.0_x86/VFS/ProgramFilesX86/BootCheck/7zr.exe" i </dev/null 2>&1; echo "exit=$?"
-      msix-install --remove ISOBuilder.BootCheck >/dev/null 2>&1; rm -rf "$p"' sh "${sample%.exe}.msix" | tr -d '\r')
+      msix-install --remove ISOBuilder.BootCheck >/dev/null 2>&1' "${wdir}" "${sample%.exe}.msix" | tr -d '\r')
     c msix-install "$(printf '%s\n' "${out}" | grep -m1 '^install-exit=') $(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
   fi
 fi
+[ -n "${wdir}" ] && rm -rf "${wdir}"
+c wine-checks-seconds "$(( $(date +%s) - wine_t0 ))"
 # yabridge with iLok: the session has yabridge's WINELOADER, and it picks Wine by prefix.
 for sel in /usr/libexec/*/wine-select; do
   if [ ! -x "${sel}" ] || [ -z "${live}" ]; then continue; fi

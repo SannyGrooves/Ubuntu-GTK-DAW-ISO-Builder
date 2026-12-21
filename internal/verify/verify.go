@@ -50,12 +50,14 @@ var hardwareOnly = map[string]bool{"governor": true, "pipewire-quantum": true, "
 
 // PolicyOf returns the policy of a check ID.
 func PolicyOf(id string) Policy {
-	if id == "install" {
-		return Manual
-	}
 	name := id
 	if i := strings.Index(id, ":"); i >= 0 {
 		name = id[i+1:]
+	}
+	// The installer test (until U14) and iLok License Manager, which needs PACE's own installer
+	// (SC7), are checked by a person.
+	if name == "install" || name == "ilok" {
+		return Manual
 	}
 	if hardwareOnly[name] {
 		return HardwareOnly
@@ -274,7 +276,10 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	} else if present {
 		nr("theme", "extensions-loaded", "the Shell did not list its extensions: "+s.Values["extension-list-error"])
 	}
-	if ue, present := s.Values["user-enabled-extensions"]; present {
+	if ue, present := s.Values["user-enabled-extensions"]; present && !strings.Contains(ue, "@") {
+		// The Shell was ready but did not list its extensions (U5, floor boots): unknown, not failed.
+		nr("theme", "one-dock", "the Shell did not list its extensions: "+s.Values["extension-list-error"])
+	} else if present {
 		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).
 		docks := strings.Count(ue, theme.UbuntuDockUUID) + strings.Count(ue, "dash-to-dock@micxgx.gmail.com") +
 			strings.Count(ue, theme.DockMagnifyUUID)
