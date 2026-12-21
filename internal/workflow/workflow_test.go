@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"isobuilder/internal/build"
 	"isobuilder/internal/exitcode"
@@ -65,6 +66,15 @@ func TestGateConfirmBuildVerify(t *testing.T) {
 	g, _, err := Open(dir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := time.Parse(project.SnapshotFormat, g.Project.Packages.Snapshot); err != nil {
+		t.Fatalf("no default apt snapshot: %q", g.Project.Packages.Snapshot)
+	}
+	if !strings.Contains(g.Recipe, "snapshot: "+g.Project.Packages.Snapshot) {
+		t.Fatal("snapshot not shown at the gate")
+	}
+	if g2, _, _ := Open(dir); g2.Token != g.Token {
+		t.Fatal("the default snapshot changed between two opens")
 	}
 	if g.Written || g.Token == "" || !strings.Contains(g.Recipe, "isobuilder/recipe/v1") || len(g.Overlay) == 0 || len(g.Steps) == 0 || len(g.Pins) == 0 {
 		t.Fatalf("gate %+v", g)

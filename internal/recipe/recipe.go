@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
@@ -40,6 +41,12 @@ type OS struct {
 	ID       string `yaml:"id" json:"id"`
 	Version  string `yaml:"version" json:"version"`
 	ISOLabel string `yaml:"iso_label" json:"iso_label"`
+}
+
+// Packages pins the apt archive state the build installs from (D-031).
+type Packages struct {
+	Snapshot    string `yaml:"snapshot,omitempty"`     // YYYYMMDDTHHMMSSZ
+	SnapshotURL string `yaml:"snapshot_url,omitempty"` // shown at the gate; used for the build only
 }
 
 // Source is the stock ISO.
@@ -154,6 +161,7 @@ type Recipe struct {
 	Wine           Wine                `yaml:"wine"`
 	Apps           Apps                `yaml:"apps"`
 	Updates        updates.Options     `yaml:"updates"`
+	Packages       Packages            `yaml:"packages,omitempty"`
 	PenguinsEggs   bool                `yaml:"penguins_eggs"`
 	RemoveSnaps    []string            `yaml:"remove_snaps"`
 	RemovePackages []string            `yaml:"remove_packages"`
@@ -164,6 +172,10 @@ type Recipe struct {
 	Steps          []Step              `yaml:"steps"`
 	Redistribution string              `yaml:"redistribution_notice"`
 }
+
+// SnapshotURL is the snapshot.ubuntu.com archive the build uses in place of archive.ubuntu.com and
+// security.ubuntu.com (V3, D-031).
+func SnapshotURL(ts string) string { return "https://snapshot.ubuntu.com/ubuntu/" + ts }
 
 // LockedLines returns the three official apt lines for a suite, verbatim (section 5).
 func LockedLines(suite string) []string {
@@ -199,6 +211,9 @@ func Generate(p project.Project) (Result, error) {
 	r.OS = OS{Name: p.Name, ID: p.ID, Version: p.Version, ISOLabel: p.ISOLabel}
 	r.Source = Source{ISO: filepath.ToSlash(p.Source.ISO), SHA256: p.Source.SHA256, Release: p.Source.Release,
 		Suite: p.Source.Suite, GnomeShell: p.Source.ShellMajor, InstallSources: p.Source.InstallSources}
+	if p.Packages.Snapshot != "" {
+		r.Packages = Packages{Snapshot: p.Packages.Snapshot, SnapshotURL: SnapshotURL(p.Packages.Snapshot)}
+	}
 	for _, l := range LockedLines(p.Source.Suite) {
 		r.Sources = append(r.Sources, AptSource{Line: l, Trust: "stable official", Locked: true})
 	}
@@ -533,6 +548,14 @@ func Validate(r Recipe) error {
 	}
 	if !hex64Re.MatchString(r.Source.SHA256) {
 		add("source.sha256: the ISO has not been verified")
+	}
+	if s := r.Packages.Snapshot; s != "" {
+		// snapshot.ubuntu.com serves the archive from 2023-03-01 on (V3).
+		if t, err := time.Parse(project.SnapshotFormat, s); err != nil || s < "20230301T000000Z" {
+			add("packages.snapshot %q: a UTC time like 20261220T093000Z, from 20230301T000000Z on", s)
+		} else if t.After(time.Now().Add(time.Hour)) {
+			add("packages.snapshot %q: the time is in the future", s)
+		}
 	}
 	locked := LockedLines(r.Source.Suite)
 	n := 0

@@ -179,6 +179,15 @@ func Open(dir string) (Gate, recipe.Result, error) {
 	if err != nil {
 		return g, recipe.Result{}, fail(exitcode.ValidationFailed, err)
 	}
+	if p.Packages.Snapshot == "" {
+		// The apt snapshot defaults to the moment the recipe is first shown, and is saved so the
+		// confirmed recipe and every rebuild use the same archive state (D-031).
+		now := time.Now().UTC()
+		p.Packages.Snapshot = now.Format(project.SnapshotFormat)
+		if err := project.Save(dir, p, now); err != nil {
+			return g, recipe.Result{}, fail(exitcode.Failure, err)
+		}
+	}
 	g.Project = p
 	res, err := recipe.Generate(p)
 	if err != nil {

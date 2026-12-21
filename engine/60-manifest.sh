@@ -57,7 +57,8 @@ watch = set(L("audio", "packages") + L("legacy", "packages") + L("apps", "ubuntu
 json.dump({"os": inp["os"], "source_sha256": inp["source"].get("sha256"),
            "pins": [{k: p.get(k) for k in ("id", "url", "tag", "commit", "sha256", "licence") if p.get(k)} for p in pins],
            "packages": {k: v for k, v in sorted(pk.items()) if k.split(":")[0] in watch},
-           "github_bundles": inp.get("bundles") or []}, open(sys.argv[3], "w"), indent=2, sort_keys=True)
+           "github_bundles": inp.get("bundles") or [],
+           "apt_snapshot": (inp.get("packages") or {}).get("snapshot") or None}, open(sys.argv[3], "w"), indent=2, sort_keys=True)
 PY
 cp "${ROOT}/usr/share/${OS_ID}/components.json" "${REPORT}/components.json"
 progress passed "root ${root_size} bytes, live ${live_size} bytes"

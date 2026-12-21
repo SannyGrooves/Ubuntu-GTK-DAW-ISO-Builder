@@ -31,6 +31,13 @@ type Input struct {
 	KernelParams   []string            `json:"kernel_params"`
 	Units          []string            `json:"units"`
 	Overlay        []recipe.OverlayRef `json:"overlay_files"`
+	Packages       InputPackages       `json:"packages"`
+}
+
+// InputPackages: where the build takes apt packages from (D-031).
+type InputPackages struct {
+	Snapshot    string `json:"snapshot,omitempty"`
+	SnapshotURL string `json:"snapshot_url,omitempty"`
 }
 
 // InputSource is the stock ISO as the build environment sees it.
@@ -166,6 +173,7 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 		Apps:   InputApps{Ubuntu: r.Apps.Ubuntu}, Bundles: bundles,
 		RemoveSnaps: r.RemoveSnaps, RemovePackages: r.RemovePackages, ShellSteps: r.ShellSteps,
 		KernelParams: r.KernelParams, Units: r.Units, Overlay: r.Overlay,
+		Packages: InputPackages{Snapshot: r.Packages.Snapshot, SnapshotURL: r.Packages.SnapshotURL},
 	}
 	if p.Theme.Pack() == theme.IconsIcons27 {
 		in.Theme.IconMap = theme.Icons27Map()

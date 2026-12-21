@@ -61,7 +61,7 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "analyze", Script: "00-analyze.sh", Uses: []string{"lib/analyze.py"}},
 		{ID: "extract", Script: "10-extract.sh", Uses: []string{"lib/analyze.py", "lib/merge_layer.py"}, Reads: []string{"legacy.options.lean"}},
 		{ID: "fetch-pinned", Script: "15-fetch.sh", Reads: []string{"pins"}},
-		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite"}},
+		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite", "packages"}},
 		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
 		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Reads: []string{"audio.enabled", "audio.packages"}},
 		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},

@@ -104,6 +104,9 @@ func TestInvalidInputsRejected(t *testing.T) {
 		"unverified ISO":     func(p *project.Project) { p.Source.SHA256 = "" },
 		"unsupported":        func(p *project.Project) { p.Source.Release = "22.04" },
 		"vendor option":      func(p *project.Project) { p.Theme.NautilusStyle = "mojave" },
+		"snapshot format":    func(p *project.Project) { p.Packages.Snapshot = "2026-12-20" },
+		"snapshot too early": func(p *project.Project) { p.Packages.Snapshot = "20220101T000000Z" },
+		"snapshot in future": func(p *project.Project) { p.Packages.Snapshot = "29991231T000000Z" },
 		"custom source no key": func(p *project.Project) {
 			p.CustomSources = []project.AptSource{{URI: "http://x/", Suite: "noble", Components: []string{"main"}}}
 		},
@@ -248,4 +251,30 @@ func contains(l []string, v string) bool {
 		}
 	}
 	return false
+}
+
+func TestSnapshotInRecipe(t *testing.T) {
+	p := base("24.04")
+	p.Packages.Snapshot = "20261220T093000Z"
+	res, err := Generate(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(res.Recipe); err != nil {
+		t.Fatal(err)
+	}
+	if res.Recipe.Packages.SnapshotURL != "https://snapshot.ubuntu.com/ubuntu/20261220T093000Z" {
+		t.Fatalf("snapshot url %q", res.Recipe.Packages.SnapshotURL)
+	}
+	b, err := Marshal(res.Recipe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "snapshot: 20261220T093000Z") {
+		t.Fatal("snapshot not shown in the recipe")
+	}
+	// The locked apt lines stay Ubuntu's own: the snapshot is for the build only.
+	if !strings.Contains(res.Recipe.Sources[0].Line, "http://archive.ubuntu.com/ubuntu/") {
+		t.Fatal("locked line changed")
+	}
 }

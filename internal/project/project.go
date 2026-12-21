@@ -36,6 +36,17 @@ type Source struct {
 	InstallSources string `json:"installSourcesForm"` // list | dict
 }
 
+// Packages fixes where apt packages come from during the build (v2 U4, D-031).
+type Packages struct {
+	// Snapshot is a UTC time, YYYYMMDDTHHMMSSZ. The build installs Ubuntu packages as the
+	// archive had them at that time (snapshot.ubuntu.com); the shipped image keeps Ubuntu's
+	// normal sources. Empty until the recipe is first shown; then it is the time it was shown.
+	Snapshot string `json:"snapshot"`
+}
+
+// SnapshotFormat is the layout of Packages.Snapshot (time.Format).
+const SnapshotFormat = "20060102T150405Z"
+
 // AptSource is a custom signed source the user added (page 2).
 type AptSource struct {
 	URI            string   `json:"uri"`
@@ -92,6 +103,7 @@ type Project struct {
 	Legacy         legacy.Options  `json:"legacy"`
 	Wine           wine.Options    `json:"wine"`
 	Updates        updates.Options `json:"updates"`
+	Packages       Packages        `json:"packages"`
 	PenguinsEggs   bool            `json:"penguinsEggs"`
 	RemoveSnaps    []string        `json:"removeSnaps"`
 	RemovePackages []string        `json:"removePackages"`
