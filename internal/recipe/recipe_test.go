@@ -44,6 +44,7 @@ func scenarios() map[string]project.Project {
 	full.Theme.Accent, full.Theme.Opacity, full.Theme.Color = "purple", "solid", "light"
 	full.Audio.MitigationsOff = true
 	full.Audio.CStateLimit = true
+	full.Audio.SMTOff = true
 	full.Audio.Quantum = 256
 	full.Wine.ILok = true
 	full.Legacy.Lean = true

@@ -51,7 +51,7 @@
         <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">ISO Builder</span><span class="spacer"></span></div>
         <picture>
           <source srcset="screenshots/06-customize-dark.png" media="(prefers-color-scheme: dark)">
-          <img src="screenshots/06-customize-light.png" width="1180" height="800" alt="The Customize step of the wizard: WhiteSur colour, accent and dock settings, and the PipeWire audio quantum and sample rate">
+          <img src="screenshots/06-customize-light.png" width="1180" height="800" alt="The Customize step of the wizard: WhiteSur colour, accent and dock settings">
         </picture>
       </div>
     </div>
@@ -303,12 +303,13 @@
       ["03-ubuntu-apps", "Official Ubuntu apps", "Search the Ubuntu archive offline and add apps to the Selected apps box."],
       ["04-github-apps", "GitHub apps", "Search GitHub. Each pick is pinned to a commit and lands on each new user's desktop."],
       ["05-included-and-options", "Included and options", "Theme and legacy support are always on; audio, Wine and Disable automatic Ubuntu updates are on by default; opt-ins show why they are off."],
-      ["06-customize", "Customize", "WhiteSur colour, accent and dock. PipeWire quantum and sample rate; zram; Wine branch; removals."],
+      ["06-customize", "Customize", "WhiteSur colour, accent and dock; zram; Wine branch; removals."],
       ["07-theme-addon", "Theme addon", "Tick the WhiteSur add-ons to install: blur, Inter, file preview, magic lamp, rounded corners, menus, search, dock, login screen, wallpaper, Firefox, boot menu and Flatpak. Ones this ISO cannot take are greyed out with the reason."],
-      ["08-review", "Review", "Compatibility checks. Errors block the next step, and most come with an Apply fix button."],
-      ["09-confirm-recipe", "Confirm recipe", "Read the recipe and every file that will be written into the image, tick I have checked this recipe, then write it."],
-      ["10-build", "Build", "Live stages and log. Cancel at any time; building again resumes where it stopped."],
-      ["11-result", "Result", "The ISO, its SHA-256, and every check as passed, failed or not run, with the reason."],
+      ["08-kernel-adjustments", "Kernel adjustments", "Audio stability for Ubuntu 24.04: threadirqs, preempt=full with rcu_nocbs=all, rtirq, CPU DMA latency, HD-audio power saving off and PipeWire quantum, with the kernel line shown as you go."],
+      ["09-review", "Review", "Compatibility checks. Errors block the next step, and most come with an Apply fix button."],
+      ["10-confirm-recipe", "Confirm recipe", "Read the recipe and every file that will be written into the image, tick I have checked this recipe, then write it."],
+      ["11-build", "Build", "Live stages and log. Cancel at any time; building again resumes where it stopped."],
+      ["12-result", "Result", "The ISO, its SHA-256, and every check as passed, failed or not run, with the reason."],
     ];
     const list = document.getElementById("tour-steps");
     const img = document.getElementById("tour-img"), dark = document.getElementById("tour-dark");

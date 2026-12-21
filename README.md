@@ -19,7 +19,8 @@ hardware and, if you want it, Windows `.exe` support through Wine.
 ## What goes into your ISO
 
 - **WhiteSur look:** GTK, Shell and icon themes, translucent top bar and dock, and add-ons you switch on one by one.
-- **Low-latency audio:** PipeWire quantum and sample rate, `threadirqs`, performance governor, rtirq.
+- **Low-latency audio:** a Kernel adjustments step with `threadirqs`, `preempt=full rcu_nocbs=all`, performance
+  governor, rtirq, HD-audio power saving off, and PipeWire quantum and sample rate.
 - **Older hardware:** zram and adaptive effects.
 - **Windows plug-ins and apps (optional):** Wine from WineHQ, in the version you pick; yabridge on 24.04.
 - **Your apps:** packages from the Ubuntu archive and projects from GitHub, pinned to a commit.
@@ -215,7 +216,7 @@ default; with updates off, run `sudo apt update && sudo apt upgrade` yourself fo
 
 ### 6. Customize
 
-Theme colour, accent, opacity and dock; PipeWire settings; older-hardware settings; removals. **Background select**
+Theme colour, accent, opacity and dock; older-hardware settings; removals. **Background select**
 sets the desktop picture (the builder's wallpaper, two Ubuntu-DAW backgrounds, your own JPG or PNG, or Ubuntu's own).
 **Change icon pack** offers the macOS 27 icons (the default), WhiteSur or Yaru; the default icons are another vendor's
 artwork with no licence, so do not publish or sell an ISO that holds them. Under **Wine**, pick the
@@ -223,7 +224,7 @@ branch and then the version from a list of what WineHQ publishes for your ISO's 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/06-customize-dark.png">
-  <img src="marketing/screenshots/06-customize-light.png" width="720" alt="Step 6: customize theme and audio">
+  <img src="marketing/screenshots/06-customize-light.png" width="720" alt="Step 6: customize the theme">
 </picture>
 
 ### 7. Theme addon
@@ -236,43 +237,57 @@ out with the reason.
   <img src="marketing/screenshots/07-theme-addon-light.png" width="720" alt="Step 7: theme add-ons">
 </picture>
 
-### 8. Review
+### 8. Kernel adjustments
+
+The audio settings of the finished system, set for Ubuntu 24.04, with the kernel command line they add shown at the
+top. On by default: `threadirqs`, `preempt=full` with `rcu_nocbs=all` (Ubuntu's own lowlatency configuration on the
+standard kernel), USB autosuspend off, the performance governor, rtirq, CPU DMA latency access for the audio group
+(Ardour and Reaper keep the CPU awake only while they run) and HD-audio power saving off. Off unless you switch them
+on, each with a warning: the C-state limit, `nosmt` and `mitigations=off`. PipeWire's quantum and sample rate are here
+too. See [docs/audio-tuning.md](docs/audio-tuning.md) for the source of every item.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/08-kernel-adjustments-dark.png">
+  <img src="marketing/screenshots/08-kernel-adjustments-light.png" width="720" alt="Step 8: kernel adjustments for audio">
+</picture>
+
+### 9. Review
 
 The compatibility check. Errors block the next step; most have an **Apply fix** button. **Simulate with apt** tries
 the installation in a copy of the stock image.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/08-review-dark.png">
-  <img src="marketing/screenshots/08-review-light.png" width="720" alt="Step 8: review">
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/09-review-dark.png">
+  <img src="marketing/screenshots/09-review-light.png" width="720" alt="Step 9: review">
 </picture>
 
-### 9. Confirm recipe
+### 10. Confirm recipe
 
 Read the recipe and every generated file, tick **I have checked this recipe**, and write it. After any later change
 you confirm it again.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/09-confirm-recipe-dark.png">
-  <img src="marketing/screenshots/09-confirm-recipe-light.png" width="720" alt="Step 9: confirm the recipe">
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/10-confirm-recipe-dark.png">
+  <img src="marketing/screenshots/10-confirm-recipe-light.png" width="720" alt="Step 10: confirm the recipe">
 </picture>
 
-### 10. Build
+### 11. Build
 
 Press **Build**. You see each stage, the log and a progress bar, and you can **Cancel**. Building again resumes:
 finished stages are skipped.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/10-build-dark.png">
-  <img src="marketing/screenshots/10-build-light.png" width="720" alt="Step 10: build stages and log">
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/11-build-dark.png">
+  <img src="marketing/screenshots/11-build-light.png" width="720" alt="Step 11: build stages and log">
 </picture>
 
-### 11. Result
+### 12. Result
 
 The path of your ISO, its SHA-256 and every check as passed, failed or not run, with the reason.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/11-result-dark.png">
-  <img src="marketing/screenshots/11-result-light.png" width="720" alt="Step 11: result and checks">
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/12-result-dark.png">
+  <img src="marketing/screenshots/12-result-light.png" width="720" alt="Step 12: result and checks">
 </picture>
 
 ### Command line

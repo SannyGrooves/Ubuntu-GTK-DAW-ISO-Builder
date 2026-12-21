@@ -156,6 +156,7 @@ audio:
     enabled: true
     threadirqs: true
     preempt_full: true
+    rcu_nocbs: true
     performance_governor: true
     usb_autosuspend_off: true
     rtirq: true
@@ -163,13 +164,18 @@ audio:
     rate: 48000
     mitigations_off: true
     cstate_limit: true
+    smt_off: true
+    cpu_dma_latency: true
+    hda_power_save_off: true
     rtcqs: true
   kernel_params:
     - threadirqs
     - preempt=full
+    - rcu_nocbs=all
     - usbcore.autosuspend=-1
     - processor.max_cstate=1
     - intel_idle.max_cstate=1
+    - nosmt
     - mitigations=off
   packages:
     - pipewire-jack
@@ -235,9 +241,11 @@ shell_steps:
 kernel_params:
   - threadirqs
   - preempt=full
+  - rcu_nocbs=all
   - usbcore.autosuspend=-1
   - processor.max_cstate=1
   - intel_idle.max_cstate=1
+  - nosmt
   - mitigations=off
 enable_units:
   - studio-desk-audio-group.service
@@ -256,7 +264,7 @@ overlay_files:
     layer: root
     feature: AUD-KERNEL
     source: S50, S49
-    sha256: 8d17eb84497a059dd728732fa62fc54baf1ac304ded7ae557abaf2a7de899e1c
+    sha256: f387e862c8e3508bde76fe18a67b9c27ae8cca02246f96b3c1ee268b636256cf
   - path: /etc/default/rtirq
     mode: "0644"
     layer: root
@@ -269,6 +277,12 @@ overlay_files:
     feature: WIN-ILOK-YABRIDGE
     source: environment.d(5)
     sha256: fa3f3d2a79968157038aa48040c08ff7671e8ef6fb809092b20d22a296ae29ef
+  - path: /etc/modprobe.d/95-studio-desk-audio.conf
+    mode: "0644"
+    layer: root
+    feature: AUD-HDAPOWER
+    source: S59
+    sha256: e43ac94f334e3f46f956a38648a4331367999ca0cd86ebfb9c2fd111bc0c441e
   - path: /etc/motd.d/studio
     mode: "0644"
     layer: root
@@ -335,6 +349,12 @@ overlay_files:
     feature: LEG-ZRAM
     source: S57
     sha256: 16e36e753f47d9b3c8d4c12012c9d33fdaf0ec9f82c553b617aafdc3ebe778fe
+  - path: /etc/udev/rules.d/99-studio-desk-cpu-dma-latency.rules
+    mode: "0644"
+    layer: root
+    feature: AUD-DMALATENCY
+    source: S49, Ardour 99-cpu-dma-latency.rules
+    sha256: 8769ae38bcc76c9ac018299d9843090b014fd815699f5e027a661730727d76de
   - path: /etc/xdg/autostart/studio-desk-adaptive-effects.desktop
     mode: "0644"
     layer: root
