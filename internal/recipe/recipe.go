@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
@@ -42,6 +43,12 @@ type OS struct {
 	ISOLabel string `yaml:"iso_label" json:"iso_label"`
 }
 
+// Packages pins the apt archive state the build installs from (D-031).
+type Packages struct {
+	Snapshot    string `yaml:"snapshot,omitempty"`     // YYYYMMDDTHHMMSSZ
+	SnapshotURL string `yaml:"snapshot_url,omitempty"` // shown at the gate; used for the build only
+}
+
 // Source is the stock ISO.
 type Source struct {
 	ISO            string `yaml:"iso"`
@@ -69,6 +76,12 @@ type Pin struct {
 	Commit  string `yaml:"commit,omitempty" json:"commit,omitempty"`
 	SHA256  string `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 	Licence string `yaml:"licence" json:"licence"`
+	// Kind "aptrepo" (D-031): packages of a signed apt repository, resolved through its index and
+	// cached by sha256; Key names the key pin that signs the index.
+	Suite    string   `yaml:"suite,omitempty" json:"suite,omitempty"`
+	Archs    []string `yaml:"archs,omitempty" json:"archs,omitempty"`
+	Packages []string `yaml:"packages,omitempty" json:"packages,omitempty"`
+	Key      string   `yaml:"key,omitempty" json:"key,omitempty"`
 }
 
 // Step is one build step with a stable id (section 7 lists the theme ids).
@@ -154,6 +167,7 @@ type Recipe struct {
 	Wine           Wine                `yaml:"wine"`
 	Apps           Apps                `yaml:"apps"`
 	Updates        updates.Options     `yaml:"updates"`
+	Packages       Packages            `yaml:"packages,omitempty"`
 	PenguinsEggs   bool                `yaml:"penguins_eggs"`
 	RemoveSnaps    []string            `yaml:"remove_snaps"`
 	RemovePackages []string            `yaml:"remove_packages"`
@@ -164,6 +178,10 @@ type Recipe struct {
 	Steps          []Step              `yaml:"steps"`
 	Redistribution string              `yaml:"redistribution_notice"`
 }
+
+// SnapshotURL is the snapshot.ubuntu.com archive the build uses in place of archive.ubuntu.com and
+// security.ubuntu.com (V3, D-031).
+func SnapshotURL(ts string) string { return "https://snapshot.ubuntu.com/ubuntu/" + ts }
 
 // LockedLines returns the three official apt lines for a suite, verbatim (section 5).
 func LockedLines(suite string) []string {
@@ -199,6 +217,9 @@ func Generate(p project.Project) (Result, error) {
 	r.OS = OS{Name: p.Name, ID: p.ID, Version: p.Version, ISOLabel: p.ISOLabel}
 	r.Source = Source{ISO: filepath.ToSlash(p.Source.ISO), SHA256: p.Source.SHA256, Release: p.Source.Release,
 		Suite: p.Source.Suite, GnomeShell: p.Source.ShellMajor, InstallSources: p.Source.InstallSources}
+	if p.Packages.Snapshot != "" {
+		r.Packages = Packages{Snapshot: p.Packages.Snapshot, SnapshotURL: SnapshotURL(p.Packages.Snapshot)}
+	}
 	for _, l := range LockedLines(p.Source.Suite) {
 		r.Sources = append(r.Sources, AptSource{Line: l, Trust: "stable official", Locked: true})
 	}
@@ -272,6 +293,25 @@ func Generate(p project.Project) (Result, error) {
 	if p.Wine.Enabled {
 		r.Wine.KeyFingerprint = wine.KeyFingerprint
 		r.Pins = append(r.Pins, Pin{ID: "winehq-key", URL: "https://dl.winehq.org/wine-builds/winehq.key", Licence: "n/a (signing key)", SHA256: ""})
+		if wr.OK {
+			// WineHQ's own packages are cached through its signed index and installed only from the
+			// cache (D-031); the rest (winetricks, libraries) comes from Ubuntu at the apt snapshot.
+			archs := []string{"amd64"}
+			if wr.I386 {
+				archs = append(archs, "i386")
+			}
+			var debs []string
+			for _, pk := range wr.Packages {
+				if strings.Contains(pk, "=") {
+					debs = append(debs, pk)
+				}
+			}
+			r.Pins = append(r.Pins, Pin{ID: "winehq-packages", Kind: "aptrepo", URL: wine.RepoURL, Suite: p.Source.Suite,
+				Archs: archs, Packages: debs, Key: "winehq-key", Licence: "LGPL-2.1-or-later"})
+		}
+		// Fetched for the boot test only (97-boot-test.sh puts it in the test copy).
+		r.Pins = append(r.Pins, Pin{ID: "wine-sample-exe", URL: wine.SampleExeURL, Tag: wine.SampleExeVersion,
+			SHA256: wine.SampleExeSHA256, Licence: "LGPL-2.1-or-later (boot test only, not in the image)"})
 		if p.Wine.Yabridge {
 			r.Pins = append(r.Pins, Pin{ID: "yabridge", URL: "https://github.com/robbert-vdh/yabridge/releases/download/" + wine.YabridgeVersion + "/yabridge-" + wine.YabridgeVersion + ".tar.gz",
 				Tag: wine.YabridgeVersion, SHA256: wine.YabridgeSHA256, Licence: "GPL-3.0"})
@@ -534,6 +574,14 @@ func Validate(r Recipe) error {
 	if !hex64Re.MatchString(r.Source.SHA256) {
 		add("source.sha256: the ISO has not been verified")
 	}
+	if s := r.Packages.Snapshot; s != "" {
+		// snapshot.ubuntu.com serves the archive from 2023-03-01 on (V3).
+		if t, err := time.Parse(project.SnapshotFormat, s); err != nil || s < "20230301T000000Z" {
+			add("packages.snapshot %q: a UTC time like 20261220T093000Z, from 20230301T000000Z on", s)
+		} else if t.After(time.Now().Add(time.Hour)) {
+			add("packages.snapshot %q: the time is in the future", s)
+		}
+	}
 	locked := LockedLines(r.Source.Suite)
 	n := 0
 	for _, s := range r.Sources {
@@ -561,7 +609,25 @@ func Validate(r Recipe) error {
 			add("steps: theme step %q is missing (rule 2)", id)
 		}
 	}
+	keys := map[string]bool{}
 	for _, p := range r.Pins {
+		if p.ID == "winehq-key" {
+			keys[p.ID] = true
+		}
+	}
+	for _, p := range r.Pins {
+		if p.Kind == "aptrepo" {
+			// Pinned by the signed index: a key pin, a suite and exact versions (D-031).
+			if !keys[p.Key] || p.Suite == "" || len(p.Packages) == 0 {
+				add("pins: %s needs a key pin, a suite and packages (rule 4)", p.ID)
+			}
+			for _, pk := range p.Packages {
+				if n, v, ok := strings.Cut(pk, "="); !ok || n == "" || v == "" {
+					add("pins: %s: %q has no exact version (rule 4)", p.ID, pk)
+				}
+			}
+			continue
+		}
 		if p.Commit == "" && p.SHA256 == "" && p.ID != "winehq-key" {
 			add("pins: %s has neither a commit SHA nor a sha256 (rule 4)", p.ID)
 		}

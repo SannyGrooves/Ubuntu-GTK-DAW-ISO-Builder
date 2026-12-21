@@ -37,21 +37,35 @@ if [ -f "${srcs}" ]; then
     sed -n 's/^Suites://p' "${srcs}" | tr ' ' '\n' | grep -qx "${s}" || die "ubuntu.sources lacks ${s}"
   done
 fi
-# An interim release stops being served from archive.ubuntu.com some weeks after its end of life and
-# moves to old-releases.ubuntu.com (D-027). When the archive no longer has this suite, point the
-# chroot's apt at old-releases for the build. Each file is kept as *.isobuilder-orig and put back
-# in chroot-down, so the shipped image keeps Ubuntu's own sources.
-archive_has() { curl -fsI --max-time 30 "http://archive.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
-old_has() { curl -fsI --max-time 30 "http://old-releases.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
-if ! archive_has "${suite}"; then
-  old_has "${suite}" || die "neither archive.ubuntu.com nor old-releases.ubuntu.com serves ${suite}"
-  progress running "archive.ubuntu.com no longer serves ${suite}; using old-releases.ubuntu.com for this build"
+# Point the chroot's Ubuntu sources at one archive state for the build (D-031): the apt snapshot
+# from the recipe (snapshot.ubuntu.com), or, for a recipe without one, old-releases.ubuntu.com once
+# archive.ubuntu.com no longer serves an interim suite (D-027). Each file is kept as
+# *.isobuilder-orig and put back in chroot-down, so the shipped image keeps Ubuntu's own sources.
+redirect_sources() {
+  local f
   for f in "${ROOT}"/etc/apt/sources.list.d/*.sources "${ROOT}"/etc/apt/sources.list.d/*.list "${ROOT}/etc/apt/sources.list"; do
     [ -f "${f}" ] || continue
     grep -Eq '(archive|security)\.ubuntu\.com' "${f}" || continue
     [ -e "${f}.isobuilder-orig" ] || cp -p "${f}" "${f}.isobuilder-orig"
-    sed -i -E 's#https?://([a-z]{2}\.)?archive\.ubuntu\.com/ubuntu#http://old-releases.ubuntu.com/ubuntu#g; s#https?://security\.ubuntu\.com/ubuntu#http://old-releases.ubuntu.com/ubuntu#g' "${f}"
+    cp -p "${f}.isobuilder-orig" "${f}"
+    sed -i -E "s#https?://([a-z]{2}\.)?archive\.ubuntu\.com/ubuntu/?#$1#g; s#https?://security\.ubuntu\.com/ubuntu/?#$1#g" "${f}"
   done
+}
+snapshot=$(jget packages.snapshot)
+archive_has() { curl -fsI --max-time 30 "http://archive.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
+old_has() { curl -fsI --max-time 30 "http://old-releases.ubuntu.com/ubuntu/dists/${1}/Release" > /dev/null 2>&1; }
+if [ -n "${snapshot}" ]; then
+  url=$(jget packages.snapshot_url --required)
+  for s in "${suite}" "${suite}-updates" "${suite}-security"; do
+    curl -fsI --max-time 60 "${url}/dists/${s}/InRelease" > /dev/null 2>&1 \
+      || die "the apt snapshot ${snapshot} has no ${s} (${url}); pick another snapshot time on the summary page"
+  done
+  progress running "apt snapshot ${snapshot} for the build"
+  redirect_sources "${url}/"
+elif ! archive_has "${suite}"; then
+  old_has "${suite}" || die "neither archive.ubuntu.com nor old-releases.ubuntu.com serves ${suite}"
+  progress running "archive.ubuntu.com no longer serves ${suite}; using old-releases.ubuntu.com for this build"
+  redirect_sources "http://old-releases.ubuntu.com/ubuntu/"
 fi
 progress running "apt-get update"
 in_chroot apt-get update -q > "${REPORT}/apt-update.txt" 2>&1 || { tail -5 "${REPORT}/apt-update.txt"; die "apt-get update failed in the chroot"; }

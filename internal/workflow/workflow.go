@@ -179,6 +179,15 @@ func Open(dir string) (Gate, recipe.Result, error) {
 	if err != nil {
 		return g, recipe.Result{}, fail(exitcode.ValidationFailed, err)
 	}
+	if p.Packages.Snapshot == "" {
+		// The apt snapshot defaults to the moment the recipe is first shown, and is saved so the
+		// confirmed recipe and every rebuild use the same archive state (D-031).
+		now := time.Now().UTC()
+		p.Packages.Snapshot = now.Format(project.SnapshotFormat)
+		if err := project.Save(dir, p, now); err != nil {
+			return g, recipe.Result{}, fail(exitcode.Failure, err)
+		}
+	}
 	g.Project = p
 	res, err := recipe.Generate(p)
 	if err != nil {
@@ -468,4 +477,57 @@ func Simulate(ctx context.Context, a host.Adapter, dir string, onEvent func(buil
 		fs = append(fs, compat.Finding{ID: "CMP-APT-OK", Check: 2, Severity: compat.Info, Message: "apt can install the selection in the stock image."})
 	}
 	return fs, nil
+}
+
+// Cache exports the project's build cache to hostFile, or imports it from there (v2 U4, D-031):
+// one archive with a checksum list, so a machine that cannot reach WineHQ or GitHub can build
+// from what another machine fetched. op is "export" or "import".
+func Cache(ctx context.Context, a host.Adapter, dir, op, hostFile string, onEvent func(build.Event)) error {
+	if op != "export" && op != "import" {
+		return fail(exitcode.Usage, fmt.Errorf("cache: %q is neither export nor import", op))
+	}
+	_, res, err := Open(dir)
+	if err != nil {
+		return err
+	}
+	p, err := project.Load(dir)
+	if err != nil {
+		return fail(exitcode.ValidationFailed, err)
+	}
+	paths, err := Paths(a, p)
+	if err != nil {
+		return fail(exitcode.ValidationFailed, err)
+	}
+	in, err := build.MakeInput(res, p, paths, nil)
+	if err != nil {
+		return fail(exitcode.Internal, err)
+	}
+	r := &build.Runner{Host: a, LogFile: filepath.Join(dir, p.ID, "cache.log"), OnEvent: onEvent}
+	if err := r.Lock(ctx, paths.Work); err != nil {
+		return fail(lockExit(err), err)
+	}
+	defer r.Unlock()
+	prep, err := r.Prepare(ctx, paths.Work, in, nil, "")
+	if err != nil {
+		return fail(exitcode.BuildFailed, err)
+	}
+	if op == "import" {
+		src, err := a.ToLinuxPath(hostFile)
+		if err != nil {
+			return fail(exitcode.ValidationFailed, err)
+		}
+		if err := r.RunTool(ctx, prep, "cache", "cache.sh", "import", src); err != nil {
+			return fail(buildExit(err), err)
+		}
+		return nil
+	}
+	tmp := path.Join(paths.Work, "cache-export.tar")
+	if err := r.RunTool(ctx, prep, "cache", "cache.sh", "export", tmp); err != nil {
+		return fail(buildExit(err), err)
+	}
+	if err := a.CopyOut(ctx, tmp, hostFile); err != nil {
+		return fail(exitcode.Failure, fmt.Errorf("copy out: %w", err))
+	}
+	_, _ = a.Run(ctx, host.Command{Args: []string{"rm", "-f", tmp}, Root: true})
+	return nil
 }

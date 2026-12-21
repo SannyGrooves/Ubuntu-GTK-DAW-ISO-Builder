@@ -68,6 +68,25 @@ pins:
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
+  - id: winehq-packages
+    kind: aptrepo
+    url: https://dl.winehq.org/wine-builds/ubuntu
+    licence: LGPL-2.1-or-later
+    suite: noble
+    archs:
+      - amd64
+      - i386
+    packages:
+      - winehq-staging=9.21~noble-1
+      - wine-staging=9.21~noble-1
+      - wine-staging-amd64=9.21~noble-1
+      - wine-staging-i386:i386=9.21~noble-1
+    key: winehq-key
+  - id: wine-sample-exe
+    url: https://github.com/ip7z/7zip/releases/download/26.00/7zr.exe
+    tag: "26.00"
+    sha256: 4bec0bc59836a890a11568b58bd12a3e7b23a683557340562da211b6088058ba
+    licence: LGPL-2.1-or-later (boot test only, not in the image)
   - id: yabridge
     url: https://github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz
     tag: 5.1.1

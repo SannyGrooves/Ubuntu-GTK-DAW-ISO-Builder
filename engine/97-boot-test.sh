@@ -20,6 +20,11 @@ if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ]; then
   live=$(lget layers.live)
   t="${WORK}/boot-test"; rm -rf "${t}"; mkdir -p "${t}"
   install -D -m 0755 "${ENGINE_DIR}/lib/boot-check.sh" "${LIVE}/usr/local/sbin/isobuilder-boot-check"
+  sample="${LIVE}/usr/local/share/isobuilder-boot-check/sample.exe"
+  if [ "$(jget wine.options.enabled)" = true ]; then
+    [ -f "${CACHE}/wine-sample-exe.exe" ] || die "the Wine sample .exe is not fetched"
+    install -D -m 0644 "${CACHE}/wine-sample-exe.exe" "${sample}"
+  fi
   mkdir -p "${LIVE}/etc/systemd/system/graphical.target.wants"
   cat > "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" <<'UNIT'
 [Unit]
@@ -38,6 +43,7 @@ UNIT
   mksquashfs "${LIVE}" "${C}/${live}.squashfs" -comp zstd -xattrs -noappend -no-progress -quiet
   rm -f "${LIVE}/usr/local/sbin/isobuilder-boot-check" "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" \
         "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
+  rm -rf "${LIVE}/usr/local/share/isobuilder-boot-check"
   for f in grub.cfg loopback.cfg; do
     cp -p "${ISO_TREE}/boot/grub/${f}" "${t}/${f}"
     sed -i 's|^\(\s*linux\s\+/casper/vmlinuz\b.*\)--- quiet splash|\1--- console=tty0 console=ttyS0,115200|' "${ISO_TREE}/boot/grub/${f}"

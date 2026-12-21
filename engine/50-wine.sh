@@ -1,22 +1,33 @@
 #!/usr/bin/env bash
-# One Wine for ".exe apps" and the audio profile (section 10, SC5): WineHQ's repository with its
-# key fingerprint pinned (checked in 15-fetch.sh), exact versions, apt-mark hold. i386 multiarch
-# only where WineHQ publishes it (24.04).
+# One Wine for ".exe apps" and the audio profile (section 10, SC5): WineHQ's packages at exact
+# versions, apt-mark hold, i386 multiarch only where WineHQ publishes it (24.04). They install
+# only from the build's cache (15-fetch.sh, lib/aptcache.py, D-031), checked again here through
+# WineHQ's signed index with the pinned key; the build never reaches WineHQ from here. The
+# shipped image gets WineHQ's normal source for later updates, put in place by chroot-down.
 STAGE=wine
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 [ "$(jget wine.enabled)" = true ] || { progress passed "Wine off"; exit 0; }
 binds_up || die "chroot is not up"
 suite=$(jget source.suite --required)
-[ -f "${CACHE}/winehq-key.asc" ] || die "WineHQ key not fetched"
+[ -f "${CACHE}/winehq-key.gpg" ] || die "WineHQ key not fetched"
 install -d -m 0755 "${ROOT}/etc/apt/keyrings"
-gpg --batch --yes --dearmor -o "${ROOT}/etc/apt/keyrings/winehq-archive.gpg" "${CACHE}/winehq-key.asc"
+install -m 0644 "${CACHE}/winehq-key.gpg" "${ROOT}/etc/apt/keyrings/winehq-archive.gpg"
 arch=amd64
 if [ "$(jget wine.i386)" = true ]; then
   in_chroot dpkg --add-architecture i386
   arch="amd64 i386"
 fi
-cat > "${ROOT}/etc/apt/sources.list.d/winehq-${suite}.sources" <<SRC
+# The local repository holds only files that passed the signature and sha256 checks just now.
+local_repo=/var/tmp/isobuilder-winehq
+msg=$(python3 -I "${ENGINE_DIR}/lib/aptcache.py" repo "${CACHE}/winehq-packages-${suite}" "${CACHE}/winehq-key.gpg" \
+  "${ROOT}${local_repo}" 2>&1) || die "WineHQ cache: ${msg}"
+progress running "WineHQ packages from the cache: ${msg}"
+printf 'deb [trusted=yes] file:%s ./\n' "${local_repo}" > "${ROOT}/etc/apt/sources.list.d/isobuilder-winehq.list"
+drop_local() { rm -rf "${ROOT}${local_repo}" "${ROOT}/etc/apt/sources.list.d/isobuilder-winehq.list"; }
+trap drop_local EXIT
+# WineHQ's own source is written parked: chroot-down puts it in place for the shipped image.
+cat > "${ROOT}/etc/apt/sources.list.d/winehq-${suite}.sources.isobuilder-parked" <<SRC
 Types: deb
 URIs: https://dl.winehq.org/wine-builds/ubuntu
 Suites: ${suite}
@@ -24,14 +35,14 @@ Components: main
 Architectures: ${arch}
 Signed-By: /etc/apt/keyrings/winehq-archive.gpg
 SRC
-progress running "apt-get update with WineHQ"
-in_chroot apt-get update -q >> "${REPORT}/apt-update.txt" 2>&1 || die "apt-get update failed after adding WineHQ"
+progress running "apt-get update with the cached WineHQ packages"
+in_chroot apt-get update -q >> "${REPORT}/apt-update.txt" 2>&1 || die "apt-get update failed after adding the cached WineHQ packages"
 mapfile -t pk < <(jget wine.packages)
 for p in "${pk[@]}"; do
   name=${p%%=*}; want=${p#*=}
   [ "${name}" = "${p}" ] && continue
   avail=$(in_chroot apt-cache madison "${name}" | awk -F'|' '{gsub(/ /,"",$2); print $2}')
-  printf '%s\n' "${avail}" | grep -qx "${want}" || die "WineHQ does not offer ${name} ${want} for ${suite} (rule 7: no substitute is picked)"
+  printf '%s\n' "${avail}" | grep -qx "${want}" || die "the WineHQ cache does not offer ${name} ${want} for ${suite} (rule 7: no substitute is picked)"
 done
 progress running "install ${pk[*]}"
 apt_safe_install --install-recommends -- "${pk[@]}"

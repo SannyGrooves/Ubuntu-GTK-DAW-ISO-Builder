@@ -54,18 +54,18 @@ type Stage struct {
 func Stages(bootTest, floor bool) []Stage {
 	boot := func(id string, args ...string) Stage {
 		return Stage{ID: id, Script: "97-boot-test.sh", Args: args, Uses: []string{"lib/boot-check.sh"},
-			Reads: []string{"output_iso", "legacy.floor_ram_mib"}}
+			Reads: []string{"output_iso", "legacy.floor_ram_mib", "wine.options"}}
 	}
 	s := []Stage{
 		{ID: "verify-source", Script: "05-verify.sh", Reads: []string{"source.sums"}},
 		{ID: "analyze", Script: "00-analyze.sh", Uses: []string{"lib/analyze.py"}},
 		{ID: "extract", Script: "10-extract.sh", Uses: []string{"lib/analyze.py", "lib/merge_layer.py"}, Reads: []string{"legacy.options.lean"}},
-		{ID: "fetch-pinned", Script: "15-fetch.sh", Reads: []string{"pins"}},
-		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite"}},
+		{ID: "fetch-pinned", Script: "15-fetch.sh", Uses: []string{"lib/aptcache.py"}, Reads: []string{"pins"}},
+		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite", "packages"}},
 		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
 		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Reads: []string{"audio.enabled", "audio.packages"}},
 		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},
-		{ID: "wine", WritesRoot: true, Script: "50-wine.sh", Chroot: true, Reads: []string{"source.suite", "wine"}},
+		{ID: "wine", WritesRoot: true, Script: "50-wine.sh", Chroot: true, Uses: []string{"lib/aptcache.py"}, Reads: []string{"source.suite", "wine"}},
 		{ID: "yabridge-ilok", WritesRoot: true, Script: "55-yabridge-ilok.sh", Chroot: true, Reads: []string{"wine.options.yabridge", "wine.options.ilok", "wine.yabridge_version"}},
 		{ID: "apps", WritesRoot: true, Script: "58-apps.sh", Chroot: true, Uses: []string{"lib/seed.py"},
 			Reads: []string{"apps.ubuntu", "overlay_files", "remove_packages", "remove_snaps", "shell_steps", "units", readOverlay, readBundles}},
@@ -405,6 +405,19 @@ func (r *Runner) runScript(ctx context.Context, p Prepared, st Stage) (string, [
 		return failMsg, tail, fmt.Errorf("exit %d", code)
 	}
 	return "", tail, nil
+}
+
+// RunTool runs one engine script that is not a build stage, with no checkpoint (cache.sh). The
+// caller holds the lock (Lock) and has prepared the work dir.
+func (r *Runner) RunTool(ctx context.Context, p Prepared, id, script string, args ...string) error {
+	msg, tail, err := r.runScript(ctx, p, Stage{ID: id, Script: script, Args: args})
+	if err != nil {
+		if ctx.Err() != nil {
+			return ErrCancelled
+		}
+		return &StageError{Stage: id, Message: msg, LogTail: tail}
+	}
+	return nil
 }
 
 // restartIndex is the first stage a resume must run. Normally that is the first stage whose

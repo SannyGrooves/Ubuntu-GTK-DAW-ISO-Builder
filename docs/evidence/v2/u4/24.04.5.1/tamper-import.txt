@@ -1,0 +1,13 @@
+10:40:11 [passed ] sandbox        project locked, build namespace 21231
+10:40:11 [running] cache          unpack
+10:40:12 [running] cache          check 17690 files
+10:40:13 [failed ] cache          sha256 mismatch in the imported cache: winehq-packages-noble/debs/02395dfad9058218e64e11c2525626967d6ccd7b66b44cbf44e64a691ba96156.deb
+stage cache failed [SRC-HASH]: sha256 mismatch in the imported cache: winehq-packages-noble/debs/02395dfad9058218e64e11c2525626967d6ccd7b66b44cbf44e64a691ba96156.deb
+A file did not match its expected SHA-256, so it was not used.
+cache|running|unpack
+cache|running|check 17690 files
+cache|failed|sha256 mismatch in the imported cache: winehq-packages-noble/debs/02395dfad9058218e64e11c2525626967d6ccd7b66b44cbf44e64a691ba96156.deb
+What to do:
+  - Download the file again.
+  - For a pinned component, the upstream tag may have moved: pick the pin again on page 4/6.
+exit=14
