@@ -90,9 +90,13 @@ func (o Options) Files(osID string, audioOn bool) overlay.Set {
 	var s overlay.Set
 	s.Add(overlay.File{Path: "/usr/libexec/" + osID + "/adaptive-effects", Mode: "0755", Feature: "LEG-ADAPTIVE", Source: "section 9",
 		Content: AdaptiveScript(osID, MeasuredFloor.ReducedRAMMiB)})
-	s.Add(overlay.File{Path: "/etc/xdg/autostart/" + osID + "-adaptive-effects.desktop", Feature: "LEG-ADAPTIVE", Source: "S30 (XDG autostart)",
-		Content: "[Desktop Entry]\nType=Application\nName=Adapt desktop effects to this computer\nExec=/usr/libexec/" + osID + "/adaptive-effects\n" +
-			"OnlyShowIn=GNOME;ubuntu:GNOME;\nNoDisplay=true\nX-GNOME-Autostart-Phase=Application"})
+	// A user unit before the graphical session (U5, D-035): it sets the keys before GNOME Shell
+	// loads its extensions. As an autostart entry it ran after the Shell, and every
+	// "gnome-extensions disable" made the Shell disable and re-enable the extensions after the
+	// one disabled; Ubuntu's own extensions fail in that cycle (V7).
+	s.Add(overlay.File{Path: "/usr/lib/systemd/user/" + osID + "-adaptive-effects.service", Feature: "LEG-ADAPTIVE", Source: "systemd.special(7) graphical-session-pre.target",
+		Content: "[Unit]\nDescription=Adapt desktop effects to this computer (ISO Builder)\nBefore=graphical-session-pre.target\n\n" +
+			"[Service]\nType=oneshot\nExecStart=/usr/libexec/" + osID + "/adaptive-effects\n\n[Install]\nWantedBy=graphical-session-pre.target\n"})
 	if o.Zram {
 		// Option names from zram-generator.conf.example (S57): host-memory-limit skips the device
 		// on machines with more RAM; zram-size is the generator's documented default.
@@ -119,13 +123,14 @@ func (o Options) Packages() []string {
 
 // Units to enable.
 func (o Options) Units(osID string, audioOn bool) []string {
+	u := []string{"user:" + osID + "-adaptive-effects.service"} // "user:" units are enabled with systemctl --global
 	if o.Zram && audioOn {
-		return []string{osID + "-zram-swappiness.service"}
+		u = append(u, osID+"-zram-swappiness.service")
 	}
-	return nil
+	return u
 }
 
-// AdaptiveScript is the first-login script: once per user, it detects software rendering or
+// AdaptiveScript runs once per user before the graphical session starts (a user unit): it detects software rendering or
 // low RAM and switches that user to reduced effects. It changes nothing on capable machines.
 // Keys from the installed schemas (24.04 root, 2026-12-13): org.gnome.desktop.interface
 // enable-animations (b), org.gnome.shell.extensions.dash-to-dock animation-time (d).
@@ -144,9 +149,17 @@ if ! ls /dev/dri/renderD* >/dev/null 2>&1; then reason="${reason:+$reason, }no G
 if [ -n "$reason" ]; then
   gsettings set org.gnome.desktop.interface enable-animations false
   gsettings set org.gnome.shell.extensions.dash-to-dock animation-time 0.0 2>/dev/null || true
-  gnome-extensions disable blur-my-shell@aunetx 2>/dev/null || true
-  gnome-extensions disable compiz-alike-magic-lamp-effect@hermes83.github.com 2>/dev/null || true
-  gnome-extensions disable rounded-window-corners@fxgn 2>/dev/null || true
+  # disabled-extensions wins over enabled-extensions; set before the Shell starts, so no
+  # extension is disabled and re-enabled at runtime.
+  cur=$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null || echo "@as []")
+  new=$(python3 -I -c 'import ast, sys
+cur = sys.argv[1].replace("@as ", "")
+have = ast.literal_eval(cur) if cur.strip() else []
+for u in sys.argv[2:]:
+    if u not in have:
+        have.append(u)
+print(str(have))' "$cur" blur-my-shell@aunetx compiz-alike-magic-lamp-effect@hermes83.github.com rounded-window-corners@fxgn)
+  gsettings set org.gnome.shell disabled-extensions "$new"
   echo "reduced: $reason" > "$stamp"
 else
   echo "full effects" > "$stamp"

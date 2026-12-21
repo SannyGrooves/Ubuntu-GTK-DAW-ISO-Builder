@@ -55,7 +55,10 @@ done < <(jget overlay_files)
 
 mapfile -t units < <(jget units)
 for u in "${units[@]}"; do
-  in_chroot systemctl enable "${u}" > /dev/null 2>&1 || die "cannot enable ${u}"
+  case "${u}" in
+    user:*) in_chroot systemctl --global enable "${u#user:}" > /dev/null 2>&1 || die "cannot enable the user unit ${u#user:}" ;;
+    *) in_chroot systemctl enable "${u}" > /dev/null 2>&1 || die "cannot enable ${u}" ;;
+  esac
 done
 
 n=0

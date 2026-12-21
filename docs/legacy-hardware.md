@@ -14,3 +14,6 @@ Measured floor (`internal/legacy.MeasuredFloor`): x86-64-v2 CPU, 4096 MiB RAM fo
 Build 3 (no GPU, 6 GiB): adaptive effects reduced ("no GPU render node"), animations off, zram not started (RAM above the limit), as designed.
 
 Build 4 (lean, floor boots at 4096 MiB / 2 vCPU, BIOS and UEFI): live desktop reached; zram active, swappiness 100, adaptive effects reduced. ISO 5.7 GB against 6.2 GB without lean. See `docs/test-report.md`.
+
+## rtcqs and swappiness with zram (U5)
+At the floor, rtcqs reports `vm.swappiness is set to 100 which is too high`. rtcqs warns above 10 because its rule is meant for swap on a disk, where swapping stalls audio. With zram the swap device is compressed RAM, and the zram unit sets swappiness 100 on purpose (D-010) so the kernel prefers it to dropping file cache. The warning is expected there; the result page says so next to the rtcqs check. Without zram (more than 4096 MiB of RAM) swappiness stays 10 and rtcqs does not warn.

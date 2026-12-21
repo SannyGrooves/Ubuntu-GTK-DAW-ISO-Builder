@@ -17,6 +17,8 @@ These codes are stable. Scripts may rely on them. `internal/exitcode` is the sou
 | 17 | the source ISO's layout matches no known release profile |
 | 20 | a build stage failed |
 | 21 | ISO built, a verification check failed |
-| 22 | ISO built, a verification check could not run |
+| 22 | ISO built, a required verification check could not run or was not ready |
 | 30 | cancelled |
 | 70 | internal error |
+
+Code 22 counts only **required** checks (D-035). Checks that need real hardware (CPU governor, PipeWire quantum, latency) and the manual installer test are listed with their reasons but do not make a VM build return 22. A check that is "not ready" (the live session did not come up within the boot check's readiness gate) counts as not run.

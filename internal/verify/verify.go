@@ -6,6 +6,8 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -13,6 +15,9 @@ import (
 	"isobuilder/internal/theme"
 	"isobuilder/internal/wine"
 )
+
+// ansi matches terminal colour codes (rtcqs colours its output).
+var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 // Status of a check.
 type Status string
@@ -22,7 +27,54 @@ const (
 	Failed Status = "failed"
 	NotRun Status = "not run"
 	Info   Status = "info"
+	// NotReady: the live session did not become ready within the readiness gate, so the checks
+	// that need it say nothing either way (U5). Never counted as failed.
+	NotReady Status = "not ready"
 )
+
+// Policy says whether a check that could not run leaves the verification incomplete (U5, D-035).
+type Policy string
+
+const (
+	// Required: a required check that is not run (or not ready) gives exit 22.
+	Required Policy = "required"
+	// HardwareOnly: the check needs real hardware (CPU frequency scaling, audio hardware, or a
+	// machine where PipeWire does not raise its quantum floor). Not run in a VM is expected.
+	HardwareOnly Policy = "hardware-only"
+	// Manual: a person runs the check (the installer, until U6 drives it). Not run is expected.
+	Manual Policy = "manual"
+)
+
+// hardwareOnly lists the check names (after the "<firmware>:" prefix) that need real hardware.
+var hardwareOnly = map[string]bool{"governor": true, "pipewire-quantum": true, "latency": true}
+
+// PolicyOf returns the policy of a check ID.
+func PolicyOf(id string) Policy {
+	name := id
+	if i := strings.Index(id, ":"); i >= 0 {
+		name = id[i+1:]
+	}
+	// The installer test (until U14) and iLok License Manager, which needs PACE's own installer
+	// (SC7), are checked by a person.
+	if name == "install" || name == "ilok" {
+		return Manual
+	}
+	if hardwareOnly[name] {
+		return HardwareOnly
+	}
+	return Required
+}
+
+// Incomplete counts the required checks that did not run or were not ready.
+func (r Report) Incomplete() int {
+	n := 0
+	for _, c := range r.Checks {
+		if (c.Status == NotRun || c.Status == NotReady) && PolicyOf(c.ID) == Required {
+			n++
+		}
+	}
+	return n
+}
 
 // Check is one result for page 12 and the test report.
 type Check struct {
@@ -30,6 +82,7 @@ type Check struct {
 	Group  string `json:"group"` // iso, boot, theme, audio, legacy, wine, install
 	Status Status `json:"status"`
 	Detail string `json:"detail"`
+	Policy Policy `json:"policy,omitempty"` // set by Report.Add
 }
 
 // Report is the full verification result.
@@ -38,7 +91,10 @@ type Report struct {
 }
 
 // Add appends a check.
-func (r *Report) Add(c Check) { r.Checks = append(r.Checks, c) }
+func (r *Report) Add(c Check) {
+	c.Policy = PolicyOf(c.ID)
+	r.Checks = append(r.Checks, c)
+}
 
 // Count returns how many checks have status s.
 func (r Report) Count(s Status) int {
@@ -77,6 +133,8 @@ type BootResult struct {
 	MemoryMiB int    `json:"memory_mib"`
 	Seconds   int    `json:"seconds"`
 	Result    string `json:"result"`
+	VCPUs     int    `json:"vcpus,omitempty"`
+	Parallel  int    `json:"parallel,omitempty"` // boots that ran side by side (U5)
 }
 
 // Serial holds ISOBUILDER-CHECK lines from a boot-test serial log.
@@ -143,7 +201,11 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		return out
 	}
-	g("boot", "boot", s.Values["end"] != "", fmt.Sprintf("live session reached in %ds (%s, %s, %d MiB)", boot.Seconds, boot.Accel, boot.CPU, boot.MemoryMiB))
+	side := ""
+	if boot.Parallel > 1 {
+		side = fmt.Sprintf(", %d boots side by side", boot.Parallel)
+	}
+	g("boot", "boot", s.Values["end"] != "", fmt.Sprintf("live session reached in %ds (%s, %s, %d MiB%s)", boot.Seconds, boot.Accel, boot.CPU, boot.MemoryMiB, side))
 	g("boot", "display-manager", s.Values["gdm"] == "active", "gdm "+s.Values["gdm"])
 	crashes, _ := strconv.Atoi(s.Values["shell-crashes"])
 	g("boot", "no-shell-crash", crashes == 0, fmt.Sprintf("%d GNOME Shell crash lines in the journal", crashes))
@@ -166,7 +228,58 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		ok = ok && strings.Contains(en, "'"+w+"'")
 	}
 	g("theme", "enabled-extensions", ok && !strings.Contains(en, "dash-to-dock@micxgx.gmail.com"), "enabled-extensions="+en)
-	if ue, present := s.Values["user-enabled-extensions"]; present {
+	// Every extension the live user has enabled must be ACTIVE (V7, U5): ERROR means it failed
+	// to load or failed in a disable and re-enable cycle.
+	var states, bad []string
+	for k, v := range s.Values {
+		if u, ok := strings.CutPrefix(k, "ext-state:"); ok {
+			states = append(states, u+"="+v)
+			if v != "ACTIVE" && v != "ENABLED" {
+				bad = append(bad, u+"="+v)
+			}
+		}
+	}
+	sort.Strings(states)
+	sort.Strings(bad)
+	if len(states) > 0 {
+		g("theme", "extensions-active", len(bad) == 0, "not active: "+strings.Join(bad, ", ")+"; all: "+strings.Join(states, ", "))
+	} else {
+		nr("theme", "extensions-active", "the boot check listed no extension states (no user session bus)")
+	}
+	// Extensions compiled as enabled but not loaded (V7, U5) must be ones the live user disabled
+	// on purpose: Ubuntu's live layer (livecd-rootfs override) disables ding for the installer-only
+	// session and its installer unit re-enables it on close; the adaptive effects unit disables
+	// the effect extensions on weak hardware.
+	if dis, present := s.Values["user-disabled-extensions"]; present && strings.Contains(s.Values["user-enabled-extensions"], "@") {
+		var off, unexplained []string
+		for k := range s.Values {
+			if u, ok := strings.CutPrefix(k, "ext-not-loaded:"); ok {
+				off = append(off, u)
+				if !strings.Contains(dis, "'"+u+"'") {
+					unexplained = append(unexplained, u)
+				}
+			}
+		}
+		sort.Strings(off)
+		sort.Strings(unexplained)
+		detail := "all enabled extensions loaded"
+		if len(off) > 0 {
+			detail = "not loaded, disabled for the live user: " + strings.Join(off, ", ")
+			if strings.Contains(dis, "'ding@rastersoft.com'") {
+				detail += " (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)"
+			}
+		}
+		if len(unexplained) > 0 {
+			detail = "enabled but not loaded and not disabled: " + strings.Join(unexplained, ", ")
+		}
+		g("theme", "extensions-loaded", len(unexplained) == 0, detail)
+	} else if present {
+		nr("theme", "extensions-loaded", "the Shell did not list its extensions: "+s.Values["extension-list-error"])
+	}
+	if ue, present := s.Values["user-enabled-extensions"]; present && !strings.Contains(ue, "@") {
+		// The Shell was ready but did not list its extensions (U5, floor boots): unknown, not failed.
+		nr("theme", "one-dock", "the Shell did not list its extensions: "+s.Values["extension-list-error"])
+	} else if present {
 		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).
 		docks := strings.Count(ue, theme.UbuntuDockUUID) + strings.Count(ue, "dash-to-dock@micxgx.gmail.com") +
 			strings.Count(ue, theme.DockMagnifyUUID)
@@ -217,8 +330,14 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		g("audio", "group-unit", s.Values["audio-group-unit"] == "enabled", "audio-group unit "+s.Values["audio-group-unit"])
 		if r.Audio.Options.Rtcqs {
-			v := s.Values["rtcqs"]
-			g("audio", "rtcqs", v != "" && v != "absent", "rtcqs output: "+truncate(v, 400))
+			v := ansi.ReplaceAllString(s.Values["rtcqs"], "")
+			detail := "rtcqs output: " + truncate(v, 400)
+			if zramOn := s.Values["zram"] != "" && s.Values["zram"] != "0"; zramOn && strings.Contains(v, "vm.swappiness is set to") {
+				// rtcqs warns above swappiness 10, a rule for swap on disk. With zram the swap is
+				// compressed RAM and the zram unit sets 100 on purpose (D-010), so the warning is expected.
+				detail = "rtcqs warns that vm.swappiness is high: expected with zram, where swap is compressed RAM and swappiness 100 is set on purpose (D-010). " + detail
+			}
+			g("audio", "rtcqs", v != "" && v != "absent", detail)
 		}
 		nr("audio", "latency", "real latency and xrun tests need audio hardware; not run in a VM")
 	}
@@ -246,12 +365,38 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		} else {
 			nr("wine", "sample-exe", "the boot check did not run the sample .exe (no live user or no wine)")
 		}
+		if r.Wine.Options.WindowsApps {
+			// D-032: .exe opens with wine-run, "./x.exe" runs through binfmt_misc, and msix-install
+			// installs a package whose program then runs.
+			v := s.Values["exe-default-app"]
+			g("wine", "exe-default-app", v == "wine-run.desktop", "xdg-mime default for application/x-msdownload: "+v)
+			b := s.Values["binfmt-windows-exe"]
+			g("wine", "binfmt-windows-exe", b == "enabled", "/proc/sys/fs/binfmt_misc/windows-exe: "+b)
+			if v, ok := s.Values["exe-binfmt"]; ok {
+				g("wine", "exe-binfmt", strings.Contains(v, "7-Zip") && strings.HasSuffix(v, "exit=0"), "./7zr.exe i: "+truncate(v, 300))
+			} else {
+				nr("wine", "exe-binfmt", "the boot check did not run ./7zr.exe (no live user or no sample)")
+			}
+			if v, ok := s.Values["msix-install"]; ok {
+				g("wine", "msix-install", strings.HasPrefix(v, "install-exit=0") && strings.Contains(v, "7-Zip") && strings.HasSuffix(v, "exit=0"),
+					"msix-install on a test package, then its program: "+truncate(v, 300))
+			} else {
+				nr("wine", "msix-install", "the boot check did not run msix-install (no live user or no test package)")
+			}
+		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
 			if v, ok := s.Values["yabridgectl-status"]; ok {
 				g("wine", "yabridgectl-status", strings.HasSuffix(strings.TrimSpace(v), "exit=0"), "yabridgectl status: "+truncate(v, 600))
 			} else {
 				nr("wine", "yabridgectl-status", "the boot check did not run yabridgectl status (no live user)")
+			}
+			// Nothing started Wine in the default prefix at login: that opens Wine's Mono installer
+			// window over the desktop (D-037).
+			if v, ok := s.Values["login-wine-prefix"]; ok {
+				g("wine", "no-wine-at-login", v == "absent", "~/.wine after login: "+v)
+			} else {
+				nr("wine", "no-wine-at-login", "the boot check did not look for ~/.wine (no live user)")
 			}
 		}
 		if r.Wine.Options.ILok {
@@ -274,7 +419,44 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested")
 		}
 	}
-	return out
+	return gateSession(fw, s, out)
+}
+
+// sessionChecks need the live user's running session; when the readiness gate timed out, a
+// failure of one of them says nothing about the image, so it is reported as not ready (U5).
+var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
+	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true}
+
+// gateSession adds the readiness result and turns session-check failures into "not ready" when
+// the gate timed out.
+func gateSession(fw string, s Serial, out []Check) []Check {
+	v, ok := s.Values["ready"]
+	gate := Check{ID: fw + ":ready", Group: "boot"}
+	switch {
+	case !ok:
+		gate.Status, gate.Detail = NotRun, "the boot check reported no readiness result"
+	case v == "yes":
+		gate.Status, gate.Detail = Passed, "live session ready at "+s.Values["ready-at"]+" (check started "+s.Values["begin"]+")"
+	default:
+		gate.Status, gate.Detail = NotReady, v
+		for i, c := range out {
+			name := strings.TrimPrefix(c.ID, fw+":")
+			if sessionChecks[name] && c.Status != Passed {
+				out[i].Status = NotReady
+				out[i].Detail = "session not ready; " + c.Detail
+			}
+		}
+	}
+	// The gate goes right after the boot check itself.
+	res := make([]Check, 0, len(out)+1)
+	for i, c := range out {
+		res = append(res, c)
+		if i == 0 {
+			res = append(res, gate)
+		}
+	}
+	return res
 }
 
 func truncate(s string, n int) string {

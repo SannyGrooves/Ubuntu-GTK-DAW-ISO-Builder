@@ -1,0 +1,124 @@
+18:31:13 [passed ] sandbox        project locked, build namespace 7555
+18:31:13 [running] extract        stage 3 of 19
+18:31:34 [running] extract        ISO tree
+18:31:36 [running] extract        extract minimal.squashfs
+18:31:39 [running] extract        extract minimal.standard.squashfs
+18:31:40 [running] extract        extract minimal.standard.live.squashfs
+18:31:41 [running] extract        unsquashfs minimal
+18:32:17 [running] extract        merge minimal.standard
+18:32:24 [running] extract        unsquashfs live layer (kept separate)
+18:32:29 [passed ] extract        root 6.3G, live 1.8G
+18:32:29 [running] fetch-pinned   stage 4 of 19
+18:32:29 [running] fetch-pinned   whitesur-theme: cached 99247ecd219b
+18:32:29 [running] fetch-pinned   whitesur-icons: cached 73d8040da51a
+18:32:31 [running] fetch-pinned   whitesur-cursors: cached e190baf618ed
+18:32:31 [running] fetch-pinned   blur-my-shell: cached
+18:32:31 [running] fetch-pinned   ext-magic-lamp: cached 69f0a5a17b55
+18:32:32 [running] fetch-pinned   ext-logo-menu: cached e2a2034522ae
+18:32:32 [running] fetch-pinned   ext-search-light-47: cached 591cadb98f88
+18:32:32 [running] fetch-pinned   ext-rounded-corners-46: cached
+18:32:32 [running] fetch-pinned   iconpack-macos27: cached f5d2e9117058
+18:32:35 [running] fetch-pinned   winehq-key: cached 76F1A20FF987672F
+18:32:35 [running] fetch-pinned   winehq-packages: noble winehq-staging=9.21~noble-1 wine-staging=9.21~noble-1 wine-staging-amd64=9.21~noble-1 wine-staging-i386:i386=9.21~noble-1
+18:32:36 [running] fetch-pinned   winehq-packages: cached, 4 packages verified
+18:32:36 [running] fetch-pinned   wine-sample-exe: cached
+18:32:36 [running] fetch-pinned   yabridge: cached
+18:32:36 [running] fetch-pinned   wine-ilok-src: cached 1719aef8cbc9
+18:32:39 [running] fetch-pinned   rtcqs: cached
+18:32:39 [passed ] fetch-pinned   15 pinned inputs checked
+18:32:39 [running] chroot-up      stage 5 of 19
+18:32:42 [running] chroot-up      apt snapshot 20261221T095846Z for the build
+18:32:42 [running] chroot-up      apt-get update
+18:33:21 [passed ] chroot-up      binds up
+18:33:21 [running] theme          stage 6 of 19
+18:33:22 [running] theme          whitesur-theme: install.sh -d /var/tmp/isobuilder-theme.eSUDM3/out/usr/share/themes -c light -c dark -o normal -t default -s standard -N stable --shell -i simple -b blank
+18:33:23 [running] theme          theme-skel: install.sh -l -c dark -o normal -t default -s standard
+18:33:24 [running] theme          whitesur-icons: install.sh -d /var/tmp/isobuilder-theme.eSUDM3/out/usr/share/icons -t default
+18:33:26 [running] theme          whitesur-icons: 28 start-here icons replaced with a neutral grid
+18:33:26 [running] theme          whitesur-cursors
+18:33:27 [running] theme          gnome-user-themes: gnome-shell-extensions
+18:33:32 [running] theme          blur-my-shell
+18:33:32 [running] theme          theme-addon-packages: fonts-inter gnome-sushi
+18:33:38 [running] theme          theme-addon-extensions: compiz-alike-magic-lamp-effect@hermes83.github.com
+18:33:38 [running] theme          theme-addon-extensions: logomenu@aryan_k
+18:33:38 [running] theme          theme-addon-extensions: search-light@icedman.github.com
+18:33:39 [running] theme          theme-addon-extensions: rounded-window-corners@fxgn
+18:33:39 [running] theme          4 add-on extensions installed
+18:33:39 [running] theme          theme-icon-pack: /work/cache/isobuilder/work/studio-wine/cache/iconpack-macos27
+18:33:40 [running] theme          theme-wallpaper
+18:33:40 [running] theme          theme-defaults
+18:33:40 [running] theme          theme-licences
+18:33:41 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']
+18:33:41 [running] audio          stage 7 of 19
+18:33:42 [running] audio          packages: pipewire-jack rt-tests rtirq-init
+18:33:47 [running] audio          rtcqs
+18:33:47 [passed ] audio          audio packages installed
+18:33:47 [running] legacy         stage 8 of 19
+18:33:47 [running] legacy         packages: systemd-zram-generator
+18:33:52 [passed ] legacy         legacy profile packages installed
+18:33:52 [running] wine           stage 9 of 19
+18:33:53 [running] wine           WineHQ packages from the cache: 4 packages
+18:33:53 [running] wine           apt-get update with the cached WineHQ packages
+18:33:55 [running] wine           install winehq-staging=9.21~noble-1 wine-staging=9.21~noble-1 wine-staging-amd64=9.21~noble-1 wine-staging-i386:i386=9.21~noble-1 winetricks
+18:37:22 [passed ] wine           Wine staging 9.21 installed and held
+18:37:22 [running] wine           12 default applications added to /work/cache/isobuilder/work/studio-wine/root/etc/xdg/mimeapps.list
+18:37:22 [passed ] wine           Windows apps: .exe/.msi open with Wine, .msix/.appx install with msix-install
+18:37:22 [running] yabridge-ilok  stage 10 of 19
+18:37:23 [running] yabridge-ilok  yabridge installed
+18:37:24 [running] yabridge-ilok  Wine 9.4 for iLok: from the cache (wine-ilok-build-d1d23cf095443676.tar)
+18:37:24 [running] yabridge-ilok  Wine 9.4 installed in /opt/wine-9.4
+18:37:24 [passed ] yabridge-ilok  done
+18:37:24 [running] apps           stage 11 of 19
+18:37:24 [running] apps           Ubuntu apps: qjackctl
+18:37:38 [running] apps           overlay files
+18:37:40 [running] apps           shell step motd
+18:37:40 [passed ] apps           apps, overlay files and 1 shell steps done
+18:37:40 [running] chroot-down    stage 12 of 19
+18:37:40 [passed ] chroot-down    binds released
+18:37:40 [running] manifest       stage 13 of 19
+18:37:40 [passed ] live-layer     dpkg status: 2071 root + 113 live-only stanzas
+18:37:41 [passed ] manifest       root 9556312064 bytes, live 1860898816 bytes
+18:37:41 [running] live-layer     stage 14 of 19
+18:37:41 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+18:37:41 [running] boot           stage 15 of 19
+18:37:41 [passed ] boot           kernel parameters: threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1
+18:37:41 [running] squash         stage 16 of 19
+18:37:42 [running] squash         mksquashfs root (zstd, 128K)
+18:41:03 [running] squash         mksquashfs live layer
+18:41:37 [passed ] squash         layers written; 54 language and variant files dropped; one source, list form kept, size 9556312064
+18:41:37 [running] iso            stage 17 of 19
+18:41:47 [running] iso            xorriso
+18:42:08 [passed ] iso            6932242432 bytes, sha256 0a5b9e959f0424202f208c725ce5caa3b8bd4264524846ae0aee57d0371d8e0f
+18:42:08 [running] verify         stage 18 of 19
+18:42:24 [passed ] verify         14 structure checks passed
+18:42:24 [running] boot-test      stage 19 of 19
+18:42:24 [running] boot-test      build the test copy
+18:43:06 [running] boot-test      4 boots, tcg; 14846 MiB free, 4 CPUs for side-by-side boots
+18:43:06 [running] boot-bios      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+18:52:41 [passed ] boot-bios      booted in 571s (tcg)
+18:52:41 [running] boot-uefi      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+19:02:26 [passed ] boot-uefi      booted in 581s (tcg)
+19:02:26 [running] boot-bios-floor QEMU tcg, 2 vCPU, 4096 MiB, timeout 1500s, 1 running
+19:02:26 [running] boot-uefi-floor QEMU tcg, 2 vCPU, 4096 MiB, timeout 1500s, 2 running
+19:18:42 [passed ] boot-bios-floor booted in 971s (tcg)
+19:19:02 [passed ] boot-uefi-floor booted in 991s (tcg)
+19:19:02 [passed ] boot-test      4 boots in 2156s (at most 2 side by side)
+
+Verification: 182 passed, 0 failed, 17 not run (hardware-only or manual).
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] bios-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] uefi-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result

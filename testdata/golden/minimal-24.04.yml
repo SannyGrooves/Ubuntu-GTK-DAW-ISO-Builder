@@ -169,6 +169,7 @@ remove_packages: []
 shell_steps: []
 kernel_params: []
 enable_units:
+  - user:studio-desk-adaptive-effects.service
   - studio-desk-snap-refresh-hold.service
 overlay_files:
   - path: /etc/apt/apt.conf.d/99studio-desk-no-auto-updates
@@ -189,18 +190,18 @@ overlay_files:
     feature: UPD-01
     source: snapd
     sha256: 228abcd58ba0c3a81c21e2485fab58489e78f430b3e6df3a58d271617cabc987
-  - path: /etc/xdg/autostart/studio-desk-adaptive-effects.desktop
+  - path: /usr/lib/systemd/user/studio-desk-adaptive-effects.service
     mode: "0644"
     layer: root
     feature: LEG-ADAPTIVE
-    source: S30 (XDG autostart)
-    sha256: 1f7feeb0cb7db93c06a17dfeef5ef1d0678896d644269845671a5ad31a80f98e
+    source: systemd.special(7) graphical-session-pre.target
+    sha256: 691cbca1b4d2df88f6815fda3cc0871f8a63bc8df58151e2e01c3a96842fd67e
   - path: /usr/libexec/studio-desk/adaptive-effects
     mode: "0755"
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 94084ab25fe4de0eda428b9a3ee6b3e81d4dcc1e292c698cb0d0f5eee22ded3d
+    sha256: 57af3b4fd44f0ca18e6acbf84bffa37ba11d932fa21b1a7aeb112a58920d970d
   - path: /usr/share/glib-2.0/schemas/99_studio-desk.gschema.override
     mode: "0644"
     layer: root

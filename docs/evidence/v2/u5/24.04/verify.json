@@ -1,0 +1,1404 @@
+{
+  "checks": [
+    {
+      "id": "iso-sha256",
+      "group": "iso",
+      "status": "passed",
+      "detail": "matches .sha256",
+      "policy": "required"
+    },
+    {
+      "id": "iso-boot-structure",
+      "group": "iso",
+      "status": "passed",
+      "detail": "El Torito and system area match the source ISO",
+      "policy": "required"
+    },
+    {
+      "id": "iso-volume-label",
+      "group": "iso",
+      "status": "passed",
+      "detail": "Studio Wine 24.04",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-vmlinuz",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-initrd",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-minimal.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-minimal.standard.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-minimal.standard.live.squashfs",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-file-install-sources.yaml",
+      "group": "iso",
+      "status": "passed",
+      "detail": "present",
+      "policy": "required"
+    },
+    {
+      "id": "iso-no-stale-signature",
+      "group": "iso",
+      "status": "passed",
+      "detail": "signature removed (ISO no longer Canonical-signed)",
+      "policy": "required"
+    },
+    {
+      "id": "iso-install-sources",
+      "group": "iso",
+      "status": "passed",
+      "detail": "one source, merged layer, no variants",
+      "policy": "required"
+    },
+    {
+      "id": "iso-no-stale-layers",
+      "group": "iso",
+      "status": "passed",
+      "detail": "no language or variant layers of the source left",
+      "policy": "required"
+    },
+    {
+      "id": "iso-md5sum",
+      "group": "iso",
+      "status": "passed",
+      "detail": "md5sum.txt matches the tree",
+      "policy": "required"
+    },
+    {
+      "id": "iso-neutral-start-here",
+      "group": "iso",
+      "status": "passed",
+      "detail": "start-here icons are the neutral grid",
+      "policy": "required"
+    },
+    {
+      "id": "iso-size",
+      "group": "iso",
+      "status": "info",
+      "detail": "6932242432 bytes; single-layer DVD 4700000000, dual-layer 8500000000",
+      "policy": "required"
+    },
+    {
+      "id": "bios:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 571s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ready",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session ready at 2026-12-21T18:48:57Z (check started 2026-12-21T18:48:51Z)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active",
+      "policy": "required"
+    },
+    {
+      "id": "bios:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal",
+      "policy": "required"
+    },
+    {
+      "id": "bios:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "bios:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=studio-wine-icons27",
+      "policy": "required"
+    },
+    {
+      "id": "bios:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors",
+      "policy": "required"
+    },
+    {
+      "id": "bios:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "bios:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM",
+      "policy": "required"
+    },
+    {
+      "id": "bios:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']",
+      "policy": "required"
+    },
+    {
+      "id": "bios:extensions-active",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not active: ; all: logomenu@aryan_k=ACTIVE, search-light@icedman.github.com=ACTIVE, tiling-assistant@ubuntu.com=ACTIVE, ubuntu-appindicators@ubuntu.com=ACTIVE, ubuntu-dock@ubuntu.com=ACTIVE, user-theme@gnome-shell-extensions.gcampax.github.com=ACTIVE",
+      "policy": "required"
+    },
+    {
+      "id": "bios:extensions-loaded",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not loaded, disabled for the live user: blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, ding@rastersoft.com, rounded-window-corners@fxgn (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: logomenu@aryan_k search-light@icedman.github.com tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51",
+      "policy": "required"
+    },
+    {
+      "id": "bios:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present",
+      "policy": "required"
+    },
+    {
+      "id": "bios:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines",
+      "policy": "required"
+    },
+    {
+      "id": "bios:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs",
+      "policy": "required"
+    },
+    {
+      "id": "bios:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full",
+      "policy": "required"
+    },
+    {
+      "id": "bios:cmdline:rcu_nocbs=all",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has rcu_nocbs=all",
+      "policy": "required"
+    },
+    {
+      "id": "bios:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1",
+      "policy": "required"
+    },
+    {
+      "id": "bios:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare",
+      "policy": "required"
+    },
+    {
+      "id": "bios:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95",
+      "policy": "required"
+    },
+    {
+      "id": "bios:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited",
+      "policy": "required"
+    },
+    {
+      "id": "bios:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 10",
+      "policy": "required"
+    },
+    {
+      "id": "bios:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled",
+      "policy": "required"
+    },
+    {
+      "id": "bios:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ OK ] Not running as root.  Group Limits ============ [ OK ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ OK ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading =========================== [ OK ] Simultaneous Multithre…",
+      "policy": "required"
+    },
+    {
+      "id": "bios:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=false with 6144 MiB (limit 4096 MiB, expected active=false)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "per-user stamp: reduced: no GPU render node (software rendering)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:wine-version",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine --version: wine-9.21 (Staging)",
+      "policy": "required"
+    },
+    {
+      "id": "bios:sample-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine 7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios:exe-default-app",
+      "group": "wine",
+      "status": "passed",
+      "detail": "xdg-mime default for application/x-msdownload: wine-run.desktop",
+      "policy": "required"
+    },
+    {
+      "id": "bios:binfmt-windows-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/proc/sys/fs/binfmt_misc/windows-exe: enabled",
+      "policy": "required"
+    },
+    {
+      "id": "bios:exe-binfmt",
+      "group": "wine",
+      "status": "passed",
+      "detail": "./7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios:msix-install",
+      "group": "wine",
+      "status": "passed",
+      "detail": "msix-install on a test package, then its program: install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios:yabridgectl",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl present",
+      "policy": "required"
+    },
+    {
+      "id": "bios:yabridgectl-status",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "bios:no-wine-at-login",
+      "group": "wine",
+      "status": "passed",
+      "detail": "~/.wine after login: absent",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ilok-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/opt/wine-9.4/bin/wine --version: wine-9.4",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ilok-yabridge-loader",
+      "group": "wine",
+      "status": "passed",
+      "detail": "WINELOADER in the live session: /usr/libexec/studio-wine/wine-select",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ilok-yabridge-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "iLok prefix: wine-9.4; other prefixes: wine-9.21 (Staging) (system wine-9.21 (Staging))",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ilok-yabridge-folders",
+      "group": "wine",
+      "status": "passed",
+      "detail": "the iLok prefix's plugin folders in yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "bios:ilok",
+      "group": "wine",
+      "status": "not run",
+      "detail": "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested",
+      "policy": "manual"
+    },
+    {
+      "id": "uefi:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 581s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ready",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session ready at 2026-12-21T18:58:36Z (check started 2026-12-21T18:58:30Z)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=studio-wine-icons27",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:extensions-active",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not active: ; all: logomenu@aryan_k=ACTIVE, search-light@icedman.github.com=ACTIVE, tiling-assistant@ubuntu.com=ACTIVE, ubuntu-appindicators@ubuntu.com=ACTIVE, ubuntu-dock@ubuntu.com=ACTIVE, user-theme@gnome-shell-extensions.gcampax.github.com=ACTIVE",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:extensions-loaded",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not loaded, disabled for the live user: blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, ding@rastersoft.com, rounded-window-corners@fxgn (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: logomenu@aryan_k search-light@icedman.github.com tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:cmdline:rcu_nocbs=all",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has rcu_nocbs=all",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 10",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs output: rtcqs - version 0.6.7  Root User ========= [ OK ] Not running as root.  Group Limits ============ [ OK ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ OK ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading =========================== [ OK ] Simultaneous Multithre…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=false with 6144 MiB (limit 4096 MiB, expected active=false)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "per-user stamp: reduced: no GPU render node (software rendering)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:wine-version",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine --version: wine-9.21 (Staging)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:sample-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine 7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:exe-default-app",
+      "group": "wine",
+      "status": "passed",
+      "detail": "xdg-mime default for application/x-msdownload: wine-run.desktop",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:binfmt-windows-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/proc/sys/fs/binfmt_misc/windows-exe: enabled",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:exe-binfmt",
+      "group": "wine",
+      "status": "passed",
+      "detail": "./7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:msix-install",
+      "group": "wine",
+      "status": "passed",
+      "detail": "msix-install on a test package, then its program: install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:yabridgectl",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl present",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:yabridgectl-status",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:no-wine-at-login",
+      "group": "wine",
+      "status": "passed",
+      "detail": "~/.wine after login: absent",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ilok-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/opt/wine-9.4/bin/wine --version: wine-9.4",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ilok-yabridge-loader",
+      "group": "wine",
+      "status": "passed",
+      "detail": "WINELOADER in the live session: /usr/libexec/studio-wine/wine-select",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ilok-yabridge-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "iLok prefix: wine-9.4; other prefixes: wine-9.21 (Staging) (system wine-9.21 (Staging))",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ilok-yabridge-folders",
+      "group": "wine",
+      "status": "passed",
+      "detail": "the iLok prefix's plugin folders in yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi:ilok",
+      "group": "wine",
+      "status": "not run",
+      "detail": "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested",
+      "policy": "manual"
+    },
+    {
+      "id": "bios-floor:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 971s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ready",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session ready at 2026-12-21T19:11:26Z (check started 2026-12-21T19:11:12Z)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=studio-wine-icons27",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:extensions-active",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not active: ; all: logomenu@aryan_k=ACTIVE, search-light@icedman.github.com=ACTIVE, tiling-assistant@ubuntu.com=ACTIVE, ubuntu-appindicators@ubuntu.com=ACTIVE, ubuntu-dock@ubuntu.com=ACTIVE, user-theme@gnome-shell-extensions.gcampax.github.com=ACTIVE",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:extensions-loaded",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not loaded, disabled for the live user: blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, ding@rastersoft.com, rounded-window-corners@fxgn (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: logomenu@aryan_k search-light@icedman.github.com tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:cmdline:rcu_nocbs=all",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has rcu_nocbs=all",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 100 (zram active)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios-floor:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios-floor:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs warns that vm.swappiness is high: expected with zram, where swap is compressed RAM and swappiness 100 is set on purpose (D-010). rtcqs output: rtcqs - version 0.6.7  Root User ========= [ OK ] Not running as root.  Group Limits ============ [ OK ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ OK ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading =========================== [ OK ] Simultaneous Multithre…",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "bios-floor:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=true with 4096 MiB (limit 4096 MiB, expected active=true)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "4096 MiB is at or below 4096 MiB, effects must be reduced: reduced: RAM below 4096 MiB, no GPU render node (software rendering)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:wine-version",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine --version: wine-9.21 (Staging)",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:sample-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine 7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:exe-default-app",
+      "group": "wine",
+      "status": "passed",
+      "detail": "xdg-mime default for application/x-msdownload: wine-run.desktop",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:binfmt-windows-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/proc/sys/fs/binfmt_misc/windows-exe: enabled",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:exe-binfmt",
+      "group": "wine",
+      "status": "passed",
+      "detail": "./7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:msix-install",
+      "group": "wine",
+      "status": "passed",
+      "detail": "msix-install on a test package, then its program: install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:yabridgectl",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl present",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:yabridgectl-status",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:no-wine-at-login",
+      "group": "wine",
+      "status": "passed",
+      "detail": "~/.wine after login: absent",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ilok-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/opt/wine-9.4/bin/wine --version: wine-9.4",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ilok-yabridge-loader",
+      "group": "wine",
+      "status": "passed",
+      "detail": "WINELOADER in the live session: /usr/libexec/studio-wine/wine-select",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ilok-yabridge-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "iLok prefix: wine-9.4; other prefixes: wine-9.21 (Staging) (system wine-9.21 (Staging))",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ilok-yabridge-folders",
+      "group": "wine",
+      "status": "passed",
+      "detail": "the iLok prefix's plugin folders in yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "bios-floor:ilok",
+      "group": "wine",
+      "status": "not run",
+      "detail": "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested",
+      "policy": "manual"
+    },
+    {
+      "id": "uefi-floor:boot",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session reached in 991s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB, 2 boots side by side)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ready",
+      "group": "boot",
+      "status": "passed",
+      "detail": "live session ready at 2026-12-21T19:11:57Z (check started 2026-12-21T19:11:30Z)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:display-manager",
+      "group": "boot",
+      "status": "passed",
+      "detail": "gdm active",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:no-shell-crash",
+      "group": "boot",
+      "status": "passed",
+      "detail": "0 GNOME Shell crash lines in the journal",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:gtk-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "gtk-theme=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:icon-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "icon-theme=studio-wine-icons27",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:cursor-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "cursor-theme=WhiteSur-cursors",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:shell-theme",
+      "group": "theme",
+      "status": "passed",
+      "detail": "user-theme name=WhiteSur-Dark",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:dock-position",
+      "group": "theme",
+      "status": "passed",
+      "detail": "dock-position=BOTTOM",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:enabled-extensions",
+      "group": "theme",
+      "status": "passed",
+      "detail": "enabled-extensions=['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:extensions-active",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not active: ; all: logomenu@aryan_k=ACTIVE, search-light@icedman.github.com=ACTIVE, tiling-assistant@ubuntu.com=ACTIVE, ubuntu-appindicators@ubuntu.com=ACTIVE, ubuntu-dock@ubuntu.com=ACTIVE, user-theme@gnome-shell-extensions.gcampax.github.com=ACTIVE",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:extensions-loaded",
+      "group": "theme",
+      "status": "passed",
+      "detail": "not loaded, disabled for the live user: blur-my-shell@aunetx, compiz-alike-magic-lamp-effect@hermes83.github.com, ding@rastersoft.com, rounded-window-corners@fxgn (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:one-dock",
+      "group": "theme",
+      "status": "passed",
+      "detail": "live user's enabled extensions: logomenu@aryan_k search-light@icedman.github.com tiling-assistant@ubuntu.com ubuntu-appindicators@ubuntu.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ext-version:user-theme@gnome-shell-extensions.gcampax.github.com",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ext-version:blur-my-shell@aunetx",
+      "group": "theme",
+      "status": "passed",
+      "detail": "shell-version 46,47,48,49,50,51",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:skel-gtk4",
+      "group": "theme",
+      "status": "passed",
+      "detail": "/etc/skel/.config/gtk-4.0/gtk.css present",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:no-js-errors",
+      "group": "theme",
+      "status": "passed",
+      "detail": "0 JS ERROR lines",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:cmdline:threadirqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has threadirqs",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:cmdline:preempt=full",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has preempt=full",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:cmdline:rcu_nocbs=all",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has rcu_nocbs=all",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:cmdline:usbcore.autosuspend=-1",
+      "group": "audio",
+      "status": "passed",
+      "detail": "kernel command line has usbcore.autosuspend=-1",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:audio-group",
+      "group": "audio",
+      "status": "passed",
+      "detail": "live user groups: ubuntu adm cdrom sudo audio dip plugdev users lpadmin sambashare",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:rtprio",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -r = 95",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:memlock",
+      "group": "audio",
+      "status": "passed",
+      "detail": "ulimit -l = unlimited",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:swappiness",
+      "group": "audio",
+      "status": "passed",
+      "detail": "vm.swappiness = 100 (zram active)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:governor",
+      "group": "audio",
+      "status": "not run",
+      "detail": "the VM exposes no CPU frequency scaling; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi-floor:pipewire-quantum",
+      "group": "audio",
+      "status": "not run",
+      "detail": "in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi-floor:group-unit",
+      "group": "audio",
+      "status": "passed",
+      "detail": "audio-group unit enabled",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:rtcqs",
+      "group": "audio",
+      "status": "passed",
+      "detail": "rtcqs warns that vm.swappiness is high: expected with zram, where swap is compressed RAM and swappiness 100 is set on purpose (D-010). rtcqs output: rtcqs - version 0.6.7  Root User ========= [ OK ] Not running as root.  Group Limits ============ [ OK ] User ubuntu is member of a group that has sufficient rtprio (95) and memlock (unlimited) limits set.  CPU Frequency Scaling ===================== [ OK ] The scaling governor of all CPUs is set to performance.  Simultaneous Multithreading =========================== [ OK ] Simultaneous Multithre…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:latency",
+      "group": "audio",
+      "status": "not run",
+      "detail": "real latency and xrun tests need audio hardware; not run in a VM",
+      "policy": "hardware-only"
+    },
+    {
+      "id": "uefi-floor:zram",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "zram swap active=true with 4096 MiB (limit 4096 MiB, expected active=true)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:adaptive-effects",
+      "group": "legacy",
+      "status": "passed",
+      "detail": "4096 MiB is at or below 4096 MiB, effects must be reduced: reduced: RAM below 4096 MiB, no GPU render node (software rendering)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:wine-version",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine --version: wine-9.21 (Staging)",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:sample-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "wine 7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:exe-default-app",
+      "group": "wine",
+      "status": "passed",
+      "detail": "xdg-mime default for application/x-msdownload: wine-run.desktop",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:binfmt-windows-exe",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/proc/sys/fs/binfmt_misc/windows-exe: enabled",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:exe-binfmt",
+      "group": "wine",
+      "status": "passed",
+      "detail": "./7zr.exe i: 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:msix-install",
+      "group": "wine",
+      "status": "passed",
+      "detail": "msix-install on a test package, then its program: install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:yabridgectl",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl present",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:yabridgectl-status",
+      "group": "wine",
+      "status": "passed",
+      "detail": "yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:no-wine-at-login",
+      "group": "wine",
+      "status": "passed",
+      "detail": "~/.wine after login: absent",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ilok-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "/opt/wine-9.4/bin/wine --version: wine-9.4",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ilok-yabridge-loader",
+      "group": "wine",
+      "status": "passed",
+      "detail": "WINELOADER in the live session: /usr/libexec/studio-wine/wine-select",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ilok-yabridge-wine",
+      "group": "wine",
+      "status": "passed",
+      "detail": "iLok prefix: wine-9.4; other prefixes: wine-9.21 (Staging) (system wine-9.21 (Staging))",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ilok-yabridge-folders",
+      "group": "wine",
+      "status": "passed",
+      "detail": "the iLok prefix's plugin folders in yabridgectl status: yabridge path: \u003cauto\u003e VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe'  /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/CLAP/  /home/ubuntu/.wine…",
+      "policy": "required"
+    },
+    {
+      "id": "uefi-floor:ilok",
+      "group": "wine",
+      "status": "not run",
+      "detail": "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested",
+      "policy": "manual"
+    },
+    {
+      "id": "install",
+      "group": "install",
+      "status": "not run",
+      "detail": "the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result",
+      "policy": "manual"
+    }
+  ]
+}

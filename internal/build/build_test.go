@@ -130,9 +130,12 @@ func TestFloorBootStages(t *testing.T) {
 	for _, s := range Stages(true, true) {
 		ids = append(ids, s.ID+":"+strings.Join(s.Args, ","))
 	}
-	got := strings.Join(ids[len(ids)-4:], " ")
-	if got != "boot-bios:bios boot-uefi:uefi boot-bios-floor:bios,floor boot-uefi-floor:uefi,floor" {
+	got := ids[len(ids)-1]
+	if got != "boot-test:bios,uefi,bios-floor,uefi-floor" {
 		t.Fatalf("%s", got)
+	}
+	if last := Stages(true, false); last[len(last)-1].ID+":"+strings.Join(last[len(last)-1].Args, ",") != "boot-test:bios,uefi" {
+		t.Fatal("without floor boots the boot stage runs bios and uefi only")
 	}
 	if len(Stages(false, true)) != len(Stages(false, false)) {
 		t.Fatal("floor boot without boot test")
