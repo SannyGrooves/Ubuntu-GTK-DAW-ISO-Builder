@@ -79,13 +79,30 @@ if [ -n "${live}" ]; then
   c live-user-rtprio "$(su -s /bin/sh "${live}" -c 'ulimit -r' 2>&1)"
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
+  # GNOME Shell's ExtensionState numbers (js/misc/extensionUtils.js, Shell 46 to 50).
+  list_py='import sys
+from gi.repository import Gio, GLib
+names = {1: "ACTIVE", 2: "INACTIVE", 3: "ERROR", 4: "OUT OF DATE", 5: "DOWNLOADING", 6: "INITIALIZED", 7: "DEACTIVATING", 8: "ACTIVATING", 99: "UNINSTALLED"}
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+r = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell", "org.gnome.Shell.Extensions", "ListExtensions", None, GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, 60000, None)
+for uuid, info in sorted(r.unpack()[0].items()):
+    state = int(info.get("state", 0))
+    enabled = bool(info.get("enabled", state == 1))
+    if sys.argv[1:] == ["all"]:
+        print(uuid + "|" + ("Yes" if enabled else "No") + " " + names.get(state, str(state)))
+    elif enabled:
+        print(uuid)
+        print("  State: " + names.get(state, str(state)))'
   if [ -S "/run/user/${uid}/bus" ]; then
     # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
     # under software rendering the Shell can be too busy to answer one call in time, so a failed
     # call is repeated and the attempts are recorded. At the floor (2 vCPU, two boots side by side)
     # the call can also return nothing at all, so an answer without one extension is repeated too.
+    # The list comes straight from the Shell's ListExtensions (the call the gate makes), printed in
+    # the shape of "gnome-extensions list --enabled --details": on 26.04 at the floor, gnome-extensions
+    # itself kept failing with "Failed to connect to GNOME Shell" while this call answered (U5).
     for try in 1 2 3 4 5; do
-      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1)
+      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus python3 -I -c '${list_py}'" 2>&1)
       case "${details}" in *"Failed to connect"*) ;; *@*) break ;; esac
       sleep 10
     done
@@ -99,14 +116,12 @@ if [ -n "${live}" ]; then
     # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
     # Only with an answer from the Shell: an empty list would mark every extension as not loaded.
     case "${details}" in *@*) compiled=$(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'") ;; *) compiled="" ;; esac
+    all=""
+    [ -n "${compiled}" ] && all=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus python3 -I -c '${list_py}' all" 2>&1)
     for u in ${compiled}; do
       case " $(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ') " in *" ${u} "*) continue ;; esac
-      for t in 1 2 3; do
-        info=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')
-        [ -n "${info}" ] && break
-        sleep 5
-      done
-      c "ext-not-loaded:${u}" "${info:-no answer}"
+      info=$(printf '%s\n' "${all}" | sed -n "s/^${u}|//p")
+      c "ext-not-loaded:${u}" "${info:-not known to the Shell}"
     done
     c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
