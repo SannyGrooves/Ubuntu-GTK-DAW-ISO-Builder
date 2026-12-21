@@ -439,7 +439,7 @@ Closes P5 (O5), P6 (O6) and P14 (O14).
 - Booted checks for D-032: the `.exe` default handler, `binfmt_misc`, `./7zr.exe` through binfmt, and `msix-install` on a small package built around the sample program in the test copy.
 - rtcqs's swappiness warning under zram is explained next to the check (D-010).
 - Diagnostics: which processes hold the package lock, and whether the desktop portals are up.
-- The Wine checks share one throw-away prefix: under TCG each new prefix cost minutes of `wineboot`. The main boots went from 941 s to 571 s.
+- The Wine checks share one throw-away prefix: under TCG each new prefix cost minutes of `wineboot`. The main 24.04 boots went from 941 s to about 600 s.
 - Not-ready test: `ISOBUILDER_BOOT_READY_TIMEOUT=<s>` and `ISOBUILDER_BOOT_PLANT_SLOW_SHELL=<s>` (a `sleep` before GNOME Shell starts, test copy only). A short timeout alone did not test the path, because the session was already up when the check began.
 
 ## Hypotheses from section 2

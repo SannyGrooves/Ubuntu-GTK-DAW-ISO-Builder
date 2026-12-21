@@ -36,19 +36,19 @@ After this phase, a boot test waits for the live session instead of a fixed dela
 | Second `gnome-extensions` call empty under load | Two calls, the second timed out | One `list --enabled --details` call |
 | Floor boots: `one-dock` failed | The Shell returned an empty list | Repeat, gate on a listed extension, empty = not run |
 | 6 required checks not run in the first run | iLok License Manager counted as required | iLok is a manual check (PACE's installer is not bundled, SC7) |
-| Main boots slower than build 4 (941 s against 562 s) | Three Wine prefixes created per boot under TCG | One shared prefix: Wine checks 160–200 s, boots 571 s and 581 s |
+| Main boots slower than build 4 (941 s against 562 s) | Three Wine prefixes created per boot under TCG | One shared prefix: Wine checks 170–235 s, main boots about 600 s |
 | 26.04 floor boots: 3 required checks not run, exit 22 (first 26.04 run) | `gnome-extensions` could not connect to the busy Shell | Read `ListExtensions` directly (`docs/evidence/v2/u5/26.04-first/`) |
 | 26.04: `extensions-active` failed on all 4 boots (second run) | Shell 50 still loading; the extension being loaded shows ERROR | Gate on finished loading (`docs/evidence/v2/u5/26.04-second/`) |
 | A full disk made the 24.04 test-copy `xorriso` fail; the retry then failed on `md5sum.txt` | The test copy swaps files in the ISO tree; a failure left them swapped, and the retry's `rm -rf` of its work folder deleted the saved product live layer | `restore_tree` runs on any exit until the swap is undone and before a new attempt; the contaminated tree was rebuilt from extract. The failure path was hit once by accident, not tested on purpose |
 | A 5 s planted timeout gave "ready" | The session was already up when the check started | Plant a slow Shell start in the test copy |
 
 ## Test evidence
-Project `studio-wine` (24.04.5.1, Wine Staging 9.21, Windows apps, yabridge, iLok on; build 4's legacy settings with floor boots), TCG on 4 CPUs and 15 GiB. Files in `docs/evidence/v2/u5/`.
+Project `studio-wine` (24.04.5.1, Wine Staging 9.21, Windows apps, yabridge, iLok on; build 4's legacy settings with floor boots), TCG on 4 CPUs and 15 GiB. Files in `docs/evidence/v2/u5/` (`24.04/`, `26.04/`, `planted-slow-shell/`; earlier runs that found problems in `26.04-first/`, `26.04-second/` and the top-level logs).
 
 | Test | Result |
 |---|---|
-| 4-boot matrix, final run | BIOS 571 s, UEFI 581 s, both floors side by side 971 s and 991 s; **wall time 2156 s** against build 4's 2704 s sequential (562+571+791+780). The two 4-vCPU boots run one after the other: on 4 CPUs under TCG they would only slow each other down |
-| Readiness | ready on all four, 6 to 27 s after the check started |
+| 24.04 4-boot matrix, final code | BIOS 601 s, UEFI 601 s, both floors side by side 951 s and 991 s; **wall time 2206 s** against build 4's 2704 s sequential (562+571+791+780). The two 4-vCPU boots run one after the other: on 4 CPUs under TCG they would only slow each other down |
+| Readiness | ready on all four, 13 to 66 s after the check started; the extension list answered on the first attempt on every boot |
 | Whole verification | **182 passed, 0 failed, 0 not ready, 17 not run** (hardware-only or manual); `isobuilder-cli verify` exit **0** |
 | Floor boots at 2 vCPU without the old retry loop | passed (BIOS and UEFI) |
 | Planted slow Shell start (Shell delayed 420 s, gate 30 s, BIOS and UEFI) | gate "not ready: org.gnome.Shell did not appear on the session bus" on both; **90 passed, 0 failed, 7 not run, 10 not ready** (8 required); exit **22**. No check was reported failed |

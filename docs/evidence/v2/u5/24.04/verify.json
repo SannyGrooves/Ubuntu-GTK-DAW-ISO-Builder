@@ -109,14 +109,14 @@
       "id": "bios:boot",
       "group": "boot",
       "status": "passed",
-      "detail": "live session reached in 571s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
+      "detail": "live session reached in 601s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
       "policy": "required"
     },
     {
       "id": "bios:ready",
       "group": "boot",
       "status": "passed",
-      "detail": "live session ready at 2026-12-21T18:48:57Z (check started 2026-12-21T18:48:51Z)",
+      "detail": "live session ready at 2026-12-21T22:58:16Z (check started 2026-12-21T22:58:03Z)",
       "policy": "required"
     },
     {
@@ -431,14 +431,14 @@
       "id": "uefi:boot",
       "group": "boot",
       "status": "passed",
-      "detail": "live session reached in 581s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
+      "detail": "live session reached in 601s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 6144 MiB)",
       "policy": "required"
     },
     {
       "id": "uefi:ready",
       "group": "boot",
       "status": "passed",
-      "detail": "live session ready at 2026-12-21T18:58:36Z (check started 2026-12-21T18:58:30Z)",
+      "detail": "live session ready at 2026-12-21T23:08:16Z (check started 2026-12-21T23:08:03Z)",
       "policy": "required"
     },
     {
@@ -753,14 +753,14 @@
       "id": "bios-floor:boot",
       "group": "boot",
       "status": "passed",
-      "detail": "live session reached in 971s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB)",
+      "detail": "live session reached in 951s (tcg, qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16, 4096 MiB)",
       "policy": "required"
     },
     {
       "id": "bios-floor:ready",
       "group": "boot",
       "status": "passed",
-      "detail": "live session ready at 2026-12-21T19:11:26Z (check started 2026-12-21T19:11:12Z)",
+      "detail": "live session ready at 2026-12-21T23:22:27Z (check started 2026-12-21T23:21:21Z)",
       "policy": "required"
     },
     {
@@ -1082,7 +1082,7 @@
       "id": "uefi-floor:ready",
       "group": "boot",
       "status": "passed",
-      "detail": "live session ready at 2026-12-21T19:11:57Z (check started 2026-12-21T19:11:30Z)",
+      "detail": "live session ready at 2026-12-21T23:22:26Z (check started 2026-12-21T23:21:36Z)",
       "policy": "required"
     },
     {
