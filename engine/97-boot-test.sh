@@ -33,7 +33,25 @@ if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ] || [ "$(
   C="${ISO_TREE}/casper"
   need_layout
   live=$(lget layers.live)
-  t="${WORK}/boot-test"; rm -rf "${t}"; mkdir -p "${t}"
+  t="${WORK}/boot-test"
+  # The test copy is made by swapping files in the ISO tree and putting them back. restore_tree
+  # puts back whatever was swapped; it runs before a new attempt (a stage that died half-way left
+  # the product's files in ${t}) and on any exit until the swap is undone (U5: a full disk made
+  # xorriso fail, and the retry deleted the saved product live layer).
+  restore_tree() {
+    [ -f "${t}/live.product" ] && mv -f "${t}/live.product" "${C}/${live}.squashfs"
+    [ -f "${t}/md5sum.txt" ] && mv -f "${t}/md5sum.txt" "${ISO_TREE}/md5sum.txt"
+    for f in grub.cfg loopback.cfg; do [ -f "${t}/${f}" ] && cp -p "${t}/${f}" "${ISO_TREE}/boot/grub/${f}"; done
+    rm -f "${LIVE}/usr/local/sbin/isobuilder-boot-check" "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" \
+          "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
+    rm -rf "${LIVE}/usr/local/share/isobuilder-boot-check"
+    rm -f "${LIVE}"/etc/systemd/user/org.gnome.Shell@*.service.d/isobuilder-planted-slow.conf
+    rmdir "${LIVE}"/etc/systemd/user/org.gnome.Shell@*.service.d 2>/dev/null || true
+    return 0
+  }
+  [ -d "${t}" ] && restore_tree
+  rm -rf "${t}"; mkdir -p "${t}"
+  trap 'restore_tree; rm -f "${test_iso}"' EXIT
   install -D -m 0755 "${ENGINE_DIR}/lib/boot-check.sh" "${LIVE}/usr/local/sbin/isobuilder-boot-check"
   sample="${LIVE}/usr/local/share/isobuilder-boot-check/sample.exe"
   if [ "$(jget wine.options.enabled)" = true ]; then
@@ -77,29 +95,24 @@ TTYPath=/dev/ttyS0
 WantedBy=graphical.target
 UNIT
   ln -sf ../isobuilder-boot-check.service "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
-  shell_dropins=()
   if [ -n "${slow_shell}" ]; then
     for u in org.gnome.Shell@wayland.service org.gnome.Shell@x11.service; do
-      d="${LIVE}/etc/systemd/user/${u}.d"; mkdir -p "${d}"; shell_dropins+=("${d}")
+      d="${LIVE}/etc/systemd/user/${u}.d"; mkdir -p "${d}"
       printf '[Service]\nExecStartPre=/bin/sleep %s\nTimeoutStartSec=%s\n' "${slow_shell}" "$((slow_shell + 120))" > "${d}/isobuilder-planted-slow.conf"
     done
   fi
   mv "${C}/${live}.squashfs" "${t}/live.product"
   mksquashfs "${LIVE}" "${C}/${live}.squashfs" -comp zstd -xattrs -noappend -no-progress -quiet
-  rm -f "${LIVE}/usr/local/sbin/isobuilder-boot-check" "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" \
-        "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
-  rm -rf "${LIVE}/usr/local/share/isobuilder-boot-check"
-  for d in "${shell_dropins[@]}"; do rm -f "${d}/isobuilder-planted-slow.conf"; rmdir "${d}" 2>/dev/null || true; done
   for f in grub.cfg loopback.cfg; do
     cp -p "${ISO_TREE}/boot/grub/${f}" "${t}/${f}"
     sed -i "s|^\\(\\s*linux\\s\\+/casper/vmlinuz\\b.*\\)--- quiet splash|\\1--- console=tty0 console=ttyS0,115200${ready_timeout:+ isobuilder.ready_timeout=${ready_timeout}}|" "${ISO_TREE}/boot/grub/${f}"
   done
   sed "s|-o '$(jget output_iso)'|-o '${test_iso}'|" "${WORK}/xorriso-cmd.sh" > "${t}/cmd.sh"
   mv "${ISO_TREE}/md5sum.txt" "${t}/md5sum.txt"
-  bash "${t}/cmd.sh" 2> "${REPORT}/xorriso-test.log" || die "test-copy xorriso failed"
-  mv "${t}/live.product" "${C}/${live}.squashfs"
-  mv "${t}/md5sum.txt" "${ISO_TREE}/md5sum.txt"
-  for f in grub.cfg loopback.cfg; do cp -p "${t}/${f}" "${ISO_TREE}/boot/grub/${f}"; done
+  bash "${t}/cmd.sh" 2> "${REPORT}/xorriso-test.log" || die "test-copy xorriso failed: $(grep -m1 FAILURE "${REPORT}/xorriso-test.log")"
+  restore_tree
+  trap - EXIT
+  rm -f "${t}/grub.cfg" "${t}/loopback.cfg"
   printf '%s\n' "${key}" > "${WORK}/boot-test.key"
 fi
 accel=tcg; cpu="${ISOBUILDER_BOOT_CPU:-qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16}"
