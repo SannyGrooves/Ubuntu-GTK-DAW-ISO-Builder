@@ -162,14 +162,18 @@ audio:
     quantum: 256
     rate: 48000
     mitigations_off: true
+    cstate_limit: true
     rtcqs: true
   kernel_params:
     - threadirqs
     - preempt=full
     - usbcore.autosuspend=-1
+    - processor.max_cstate=1
+    - intel_idle.max_cstate=1
     - mitigations=off
   packages:
     - pipewire-jack
+    - rt-tests
     - rtirq-init
   swappiness: 10
 legacy:
@@ -232,6 +236,8 @@ kernel_params:
   - threadirqs
   - preempt=full
   - usbcore.autosuspend=-1
+  - processor.max_cstate=1
+  - intel_idle.max_cstate=1
   - mitigations=off
 enable_units:
   - studio-desk-audio-group.service
@@ -250,13 +256,19 @@ overlay_files:
     layer: root
     feature: AUD-KERNEL
     source: S50, S49
-    sha256: 635206281495cae98c0584bd12d63334b4f74ada87382bb293fc9b2270215706
+    sha256: 8d17eb84497a059dd728732fa62fc54baf1ac304ded7ae557abaf2a7de899e1c
   - path: /etc/default/rtirq
     mode: "0644"
     layer: root
     feature: AUD-RTIRQ
     source: linuxaudio wiki (S49)
     sha256: 445382b742168ea8767d6649d101bf743a2493f6407c12b53402f4dafed6f94a
+  - path: /etc/environment.d/90-studio-desk-yabridge-ilok.conf
+    mode: "0644"
+    layer: root
+    feature: WIN-ILOK-YABRIDGE
+    source: environment.d(5)
+    sha256: fa3f3d2a79968157038aa48040c08ff7671e8ef6fb809092b20d22a296ae29ef
   - path: /etc/motd.d/studio
     mode: "0644"
     layer: root
@@ -269,12 +281,18 @@ overlay_files:
     feature: AUD-PIPEWIRE
     source: S48, S46
     sha256: dc4eb55df321e7153eb6eed4057fbfa32137beb9f12e4939b68d8a5bfe662485
+  - path: /etc/profile.d/90-studio-desk-yabridge-ilok.sh
+    mode: "0644"
+    layer: root
+    feature: WIN-ILOK-YABRIDGE
+    source: environment.d(5)
+    sha256: ba368e02abef33c096e352e3326967ccb481368ae906f7affbc5cb5b25c119bc
   - path: /etc/security/limits.d/95-studio-desk-audio.conf
     mode: "0644"
     layer: root
     feature: AUD-LIMITS
     source: S46, S49, linuxaudio wiki
-    sha256: baf19a54be65b780b8a8be6c1185250dddd1246a2a1bcb377e7de6d6711e946e
+    sha256: e3ab42a8c692a361a2a97979ded9c68f8f8e1638a8275c6fc02ccad7f63a9bcc
   - path: /etc/skel/.config/autostart/update-notifier.desktop
     mode: "0644"
     layer: root
@@ -335,6 +353,12 @@ overlay_files:
     feature: WIN-ILOK
     source: SC7, S55
     sha256: f72699983a0ff9e895c4ad7c1915615a35fd3c1153062107d0388fde594330c2
+  - path: /usr/bin/wine-ilok
+    mode: "0755"
+    layer: root
+    feature: WIN-ILOK
+    source: SC7
+    sha256: 928872a763c2158bf66877d468de5d4e8adecbb55a04ae539d90174afd7d993b
   - path: /usr/libexec/studio-desk/adaptive-effects
     mode: "0755"
     layer: root
@@ -358,7 +382,19 @@ overlay_files:
     layer: root
     feature: WIN-ILOK
     source: SC7, S55
-    sha256: fca2f75e80414780273071abbf04b90c931d53b7d45aa4c5404d86c70267c46c
+    sha256: 49666215542fb6a5d2a665d841ebb9a8fc45c9b3329820fb972fd96e62c9d391
+  - path: /usr/libexec/studio-desk/wine-select
+    mode: "0755"
+    layer: root
+    feature: WIN-ILOK-YABRIDGE
+    source: S54 (yabridge WINELOADER)
+    sha256: 2b5b528a4f91b56edf27d3ba19d3d30cab57642a7eaab4d6b803fc808e566584
+  - path: /usr/share/applications/studio-desk-cyclictest.desktop
+    mode: "0644"
+    layer: root
+    feature: AUD-LATENCY
+    source: S58
+    sha256: 1109d21b6209bef8a1347caa35b803da2e020b50bad4c29caae69e51ecbfd87e
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root

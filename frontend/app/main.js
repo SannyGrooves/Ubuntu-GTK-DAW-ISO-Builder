@@ -325,7 +325,7 @@ function customSourceForm(p) {
 function lockedApps() {
   const p = state.project;
   const l = [];
-  if (p.audio?.enabled) l.push("pipewire-jack", "rtirq-init");
+  if (p.audio?.enabled) l.push("pipewire-jack", "rt-tests", "rtirq-init");
   if (p.legacy?.zram) l.push("systemd-zram-generator");
   l.push("gnome-shell-extensions (theme)");
   return l;
@@ -401,11 +401,11 @@ function ilokOption() {
   const p = state.project, wv = state.wineVersions;
   const off = !!wv && !wv.ilok; // not offered on this release; a ticked box stays usable so it can be cleared
   return el("div", { class: "check-block" },
-    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; render(); },
+    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; if (v && p.source.release === "24.04") p.wine.yabridge = true; render(); },
       { disabled: !p.wine.enabled || (off && !p.wine.ilok) }), status("CMP-ILOK"),
     wv && off ? el("p", { class: "error small", role: "note" }, wv.ilokNotice) : null,
     wv && !off && p.wine.ilok ? el("p", { class: "muted small hint-under", role: "note" },
-      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger.`) : null);
+      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger. With yabridge, plugins installed with wine-ilok into the iLok prefix run under Wine 9.4 in your DAW.`) : null);
 }
 function pageOptions() {
   const p = state.project;
@@ -524,6 +524,8 @@ function pageCustomize() {
       check("rtirq", a.rtirq, set(a, "rtirq")),
       field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
       field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); })),
+      check("Limit CPU C-states (lower latency, more power and heat)", a.cstateLimit, set(a, "cstateLimit")),
+      a.cstateLimit ? el("p", { class: "warn" }, "Adds processor.max_cstate=1 intel_idle.max_cstate=1: the CPU never sleeps deeply. Best on desktops; on laptops it shortens battery life.") : null,
       check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set(a, "mitigationsOff")),
       a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
     section("Legacy hardware",

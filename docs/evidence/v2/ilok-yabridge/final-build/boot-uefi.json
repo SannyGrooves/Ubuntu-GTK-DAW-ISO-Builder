@@ -1,0 +1,1 @@
+{"firmware":"uefi","accel":"tcg","cpu":"qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16","memory_mib":6144,"seconds":661,"result":"finished"}

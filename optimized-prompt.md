@@ -124,6 +124,7 @@ Known environment blockers, carried over:
 | S50 | https://docs.kernel.org/admin-guide/kernel-parameters.html | `threadirqs`, `preempt=`, `mitigations=`, `nomodeset` and other boot parameters |
 | S51 | https://ubuntustudio.org/ | How Ubuntu Studio does low-latency settings (reference; do not ship the whole flavour) |
 | S57 | https://docs.kernel.org/admin-guide/blockdev/zram.html and https://github.com/systemd/zram-generator | zram swap for low-RAM machines |
+| S58 | https://oneuptime.com/blog/post/2026-03-02-how-to-tune-ubuntu-for-audio-production-workloads/view | Audio tuning additions: `nice -19`, C-state limit, cyclictest (D-033) |
 
 **Wine, yabridge, iLok**
 

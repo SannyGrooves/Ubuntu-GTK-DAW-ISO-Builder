@@ -121,6 +121,16 @@ if [ -n "${live}" ] && command -v yabridgectl >/dev/null; then
   c yabridgectl-status "$(su -s /bin/sh "${live}" -c 'yabridgectl status 2>&1; echo "exit=$?"' 2>&1 | tr '\n' ' ' | cut -c1-1500)"
 fi
 [ -x /opt/wine-9.4/bin/wine ] && c wine-ilok "$(/opt/wine-9.4/bin/wine --version 2>&1)"
+# yabridge with iLok: the session has yabridge's WINELOADER, and it picks Wine by prefix.
+for sel in /usr/libexec/*/wine-select; do
+  if [ ! -x "${sel}" ] || [ -z "${live}" ]; then continue; fi
+  uid=$(id -u "${live}")
+  c wineloader-session "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} systemctl --user show-environment" 2>&1 | sed -n 's/^WINELOADER=//p')"
+  # shellcheck disable=SC2016 # expanded by the live user's shell
+  c wine-select-ilok "$(su -s /bin/sh "${live}" -c 'WINEPREFIX="$HOME/.wine-ilok" "$1" --version' sh "${sel}" 2>&1)"
+  # shellcheck disable=SC2016 # expanded by the live user's shell
+  c wine-select-default "$(su -s /bin/sh "${live}" -c '"$1" --version' sh "${sel}" 2>&1)"
+done
 c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
 c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
 c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"
