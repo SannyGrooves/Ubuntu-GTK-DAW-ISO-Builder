@@ -61,3 +61,7 @@ The build stops if `wineserver`, `ntdll.so`, `win32u.so` or a core DLL is missin
 | A Windows program started under Wine | **Not run** |
 | Wine using `/dev/ntsync` | **Not run**; the boot test of a built ISO checks it (`win32-ntsync-used`) |
 | A full ISO built with the option | **Not run** |
+
+## Next steps
+
+The work is planned in phases W1 to W7, one pull request each, in [`win32-subsystem-dev-prompt.md`](win32-subsystem-dev-prompt.md).
