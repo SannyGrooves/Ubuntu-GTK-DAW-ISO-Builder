@@ -1,0 +1,115 @@
+{
+  "apt_snapshot": "20261221T095846Z",
+  "github_bundles": [],
+  "os": {
+    "id": "studio-wine",
+    "iso_label": "Studio Wine 24.04",
+    "name": "Studio Wine",
+    "version": "2026.12.13"
+  },
+  "packages": {
+    "gnome-shell-extensions": "46.1-2",
+    "pipewire-jack:amd64": "1.0.5-1ubuntu3.3",
+    "qjackctl": "0.9.13-1build3",
+    "rtirq-init": "20150216-3",
+    "systemd-zram-generator": "1.1.2-3",
+    "wine-staging": "9.21~noble-1",
+    "wine-staging-amd64": "9.21~noble-1",
+    "wine-staging-i386:i386": "9.21~noble-1",
+    "winehq-staging": "9.21~noble-1",
+    "winetricks": "20240105-2"
+  },
+  "pins": [
+    {
+      "commit": "99247ecd219bdc1c7409baff062b4aafcf1102a7",
+      "id": "whitesur-theme",
+      "licence": "MIT",
+      "tag": "2026-09-10",
+      "url": "https://github.com/vinceliuice/WhiteSur-gtk-theme"
+    },
+    {
+      "commit": "73d8040da51a9ed74e47c7366e7e9ff437601a5c",
+      "id": "whitesur-icons",
+      "licence": "GPL-3.0",
+      "tag": "2026-09-10",
+      "url": "https://github.com/vinceliuice/WhiteSur-icon-theme"
+    },
+    {
+      "commit": "e190baf618ed95ee217d2fd45589bd309b37672b",
+      "id": "whitesur-cursors",
+      "licence": "GPL-3.0",
+      "url": "https://github.com/vinceliuice/WhiteSur-cursors"
+    },
+    {
+      "id": "blur-my-shell",
+      "licence": "GPL-3.0",
+      "sha256": "b8d48cafae520c13ccb5a1648024db1b539aa35573f22074b682676375b050fa",
+      "tag": "v78",
+      "url": "https://github.com/aunetx/blur-my-shell/releases/download/v78/blur-my-shell@aunetx.shell-extension.zip"
+    },
+    {
+      "commit": "69f0a5a17b554c9ce0119dace7044b9d6917c399",
+      "id": "ext-magic-lamp",
+      "licence": "GPL-3.0",
+      "url": "https://github.com/hermes83/compiz-alike-magic-lamp-effect"
+    },
+    {
+      "commit": "e2a2034522aebfdea5d39a8f73a6003ee23faab6",
+      "id": "ext-logo-menu",
+      "licence": "GPL-2.0",
+      "tag": "v24.6_100326",
+      "url": "https://github.com/Aryan20/Logomenu"
+    },
+    {
+      "commit": "591cadb98f88635b17a1b9671acc9ff958c9f9f9",
+      "id": "ext-search-light-47",
+      "licence": "GPL-3.0",
+      "url": "https://github.com/icedman/search-light"
+    },
+    {
+      "commit": "f484422fc4d263d46a3e78bd8ed495b3d933528f",
+      "id": "ext-rounded-corners-46",
+      "licence": "GPL-3.0",
+      "sha256": "3d185f80edd7bedb218b013f7ec6c716fdeb4e9bebef55c9f6752f41d52304e5",
+      "url": "https://github.com/flexagoon/rounded-window-corners"
+    },
+    {
+      "commit": "f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7",
+      "id": "iconpack-macos27",
+      "licence": "none: Apple's artwork",
+      "url": "https://github.com/zagnut531/macOS-27-Icons"
+    },
+    {
+      "id": "winehq-key",
+      "licence": "n/a (signing key)",
+      "url": "https://dl.winehq.org/wine-builds/winehq.key"
+    },
+    {
+      "id": "winehq-packages",
+      "licence": "LGPL-2.1-or-later",
+      "url": "https://dl.winehq.org/wine-builds/ubuntu"
+    },
+    {
+      "id": "wine-sample-exe",
+      "licence": "LGPL-2.1-or-later (boot test only, not in the image)",
+      "sha256": "4bec0bc59836a890a11568b58bd12a3e7b23a683557340562da211b6088058ba",
+      "tag": "26.00",
+      "url": "https://github.com/ip7z/7zip/releases/download/26.00/7zr.exe"
+    },
+    {
+      "id": "yabridge",
+      "licence": "GPL-3.0",
+      "sha256": "d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47",
+      "tag": "5.1.1",
+      "url": "https://github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz"
+    },
+    {
+      "id": "rtcqs",
+      "licence": "MIT",
+      "sha256": "8561b27a45491563fb47e0fcd26fbba2a5d3241fde125269202cad4c9a680bce",
+      "tag": "0.6.7",
+      "url": "https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz"
+    }
+  ],
+  "source_sha256": "4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7"
+}

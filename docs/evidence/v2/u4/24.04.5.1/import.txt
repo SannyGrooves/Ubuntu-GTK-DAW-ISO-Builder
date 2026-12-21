@@ -1,0 +1,5 @@
+10:41:03 [passed ] sandbox        project locked, build namespace 21318
+10:41:03 [running] cache          unpack
+10:41:05 [running] cache          check 17690 files
+10:41:06 [passed ] cache          15 cache entries imported; the build checks each again before use
+exit=0

@@ -1,0 +1,18 @@
+0
+fetch-pinned|running|whitesur-theme: cached 99247ecd219b
+fetch-pinned|running|whitesur-icons: cached 73d8040da51a
+fetch-pinned|running|whitesur-cursors: cached e190baf618ed
+fetch-pinned|running|blur-my-shell: cached
+fetch-pinned|running|ext-magic-lamp: cached 69f0a5a17b55
+fetch-pinned|running|ext-logo-menu: cached e2a2034522ae
+fetch-pinned|running|ext-search-light-47: cached 591cadb98f88
+fetch-pinned|running|ext-rounded-corners-46: cached
+fetch-pinned|running|iconpack-macos27: cached f5d2e9117058
+fetch-pinned|running|winehq-key: cached 76F1A20FF987672F
+fetch-pinned|running|winehq-packages: noble winehq-staging=9.21~noble-1 wine-staging=9.21~noble-1 wine-staging-amd64=9.21~noble-1 wine-staging-i386:i386=9.21~noble-1
+fetch-pinned|running|winehq-packages: cached, 4 packages verified
+fetch-pinned|running|wine-sample-exe: cached
+fetch-pinned|running|yabridge: cached
+fetch-pinned|running|rtcqs: cached
+fetch-pinned|passed|14 pinned inputs checked
+exit=0

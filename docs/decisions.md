@@ -383,6 +383,19 @@ Closes P4 (O4). `00-analyze.sh` and `lib/analyze.py` write a `layout` block into
 
 **Checked** with real builds of 24.04.5.1 and 26.04.1 with boot tests; results in `docs/phases/v2-u3-release-profile.md`.
 
+### D-031 Repeatable packages and an offline cache (v2 U4, 2026-12-21)
+Closes P3 (O3) and P10 (O10).
+
+**apt snapshot.** A project carries `packages.snapshot`, a UTC time `YYYYMMDDTHHMMSSZ`. `generate` fills it with the time it first runs and saves it, so the recipe shown at the confirmation gate names it (`packages.snapshot`, `packages.snapshot_url`). Validation refuses a malformed time, one before 2023-03-01 (when the service starts) or one more than an hour ahead. `20-chroot-up.sh` checks that `https://snapshot.ubuntu.com/ubuntu/<ts>/dists/<suite>{,-updates,-security}/InRelease` exist, then points the root's `archive.ubuntu.com` and `security.ubuntu.com` lines at the snapshot for the build only; `59-chroot-down.sh` restores the originals, so the image ships Ubuntu's normal sources. `components.json` records `apt_snapshot`. The plan's fallback (exact versions) was not needed: the snapshot service serves noble, plucky and resolute with their `-updates` and `-security` pockets, and its Release files have no `Valid-Until`.
+
+**WineHQ packages from a verified cache.** A new pin kind `aptrepo` names a signed repository, a suite, architectures, a key pin and exact `name=version` packages. `lib/aptcache.py fetch` downloads the `InRelease`, checks it with `gpgv` against the pinned WineHQ key (fingerprint D43F…672F), checks every `Packages.gz` against the Release SHA256 list, resolves the exact-version dependencies between WineHQ's own packages, and stores each `.deb` by its sha256. `verify` repeats every check; `repo` writes a flat local repository from the cache. `50-wine.sh` installs only from that repository (`[trusted=yes]` is safe here because every file was checked against the signed index first; the local source is removed afterwards) and parks WineHQ's real source so the image keeps it. Libraries and winetricks still come from Ubuntu at the snapshot.
+
+**A tampered cache is never refetched silently.** A cached `.deb`, index, pinned file or git checkout that no longer matches its pin stops the build with "sha256 mismatch" (SRC-HASH, exit 14); the message says which folder to remove to fetch it again. Cached git checkouts are checked with `git fsck` and `git diff --quiet HEAD`.
+
+**Moving the cache.** `isobuilder-cli cache export|import --project DIR FILE` writes or reads one tar archive with a `CACHE-SHA256SUMS` list of every file. Import checks every sum, refuses links that point outside the archive and files not on the list, then replaces the matching cache entries. A mismatch stops with exit 14.
+
+**Booted Wine checks.** The boot-test copy (never the product image) carries a pinned sample program, 7-Zip 26.00's `7zr.exe` (LGPL-2.1-or-later, sha256 4bec0bc5…58ba). The boot check runs `wine 7zr.exe i` as the live user in a throw-away prefix (Mono and Gecko switched off), `yabridgectl status` as the live user, and `/opt/wine-9.4/bin/wine --version` when iLok is on. Launching iLok License Manager stays **not run**: PACE's installer is not bundled (SC7).
+
 ## Hypotheses from section 2
 
 ### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)

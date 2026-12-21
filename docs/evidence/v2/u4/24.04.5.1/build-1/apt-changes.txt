@@ -1,0 +1,527 @@
+Inst gir1.2-gtop-2.0 (2.41.3-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates [amd64])
+Inst gnome-shell-extensions (46.1-2 Ubuntu:24.04/noble [all])
+Inst fonts-inter (4.0+ds-1 Ubuntu:24.04/noble [all])
+Inst gir1.2-evince-3.0 (46.3.1-0ubuntu1.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libgtksourceview-4-common (4.8.4-5build4 Ubuntu:24.04/noble [all])
+Inst libgtksourceview-4-0 (4.8.4-5build4 Ubuntu:24.04/noble [amd64])
+Inst gir1.2-gtksource-4 (4.8.4-5build4 Ubuntu:24.04/noble [amd64])
+Inst gnome-sushi (46.0-1 Ubuntu:24.04/noble [amd64])
+Inst pipewire-jack (1.0.5-1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst rtirq-init (20150216-3 Ubuntu:24.04/noble [all])
+Inst systemd-zram-generator (1.1.2-3 Ubuntu:24.04/noble [amd64])
+Inst bsdutils [1:2.39.3-9ubuntu6.6] (1:2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libperl5.38t64 [5.38.2-3.2ubuntu0.4] (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [perl:amd64 ]
+Inst perl [5.38.2-3.2ubuntu0.4] (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst perl-base [5.38.2-3.2ubuntu0.4] (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst perl-modules-5.38 [5.38.2-3.2ubuntu0.4] (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all])
+Inst libc6-dbg [2.39-0ubuntu8.9] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libatomic1 [14.2.0-4ubuntu2~24.04.1] (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgomp1 [14.2.0-4ubuntu2~24.04.1] (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst gcc-14-base [14.2.0-4ubuntu2~24.04.1] (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libstdc++6:amd64 libgcc-s1:amd64 ]
+Inst gcc-14-base:i386 (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) [libstdc++6:amd64 libgcc-s1:amd64 ]
+Inst libgcc-s1 [14.2.0-4ubuntu2~24.04.1] (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libstdc++6:amd64 ]
+Inst libgcc-s1:i386 (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) [libstdc++6:amd64 ]
+Inst libstdc++6 [14.2.0-4ubuntu2~24.04.1] (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libstdc++6:i386 (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libc6 [2.39-0ubuntu8.9] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libc6:i386 (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst zlib1g [1:1.3.dfsg-3.1ubuntu2.2] (1:1.3.dfsg-3.1ubuntu2.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst zlib1g:i386 (1:1.3.dfsg-3.1ubuntu2.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst util-linux [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libc-bin [2.39-0ubuntu8.9] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst mount [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libnss-systemd [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst systemd-dev [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [all]) []
+Inst libblkid1 [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libblkid1:i386 (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst systemd-timesyncd [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst systemd-resolved [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst systemd-oomd [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libsystemd-shared [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Inst libsystemd0 [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Inst libsystemd0:i386 (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [i386]) [systemd:amd64 ]
+Inst systemd-sysv [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Inst libpam-systemd [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Inst systemd [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst udev [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libudev1 [255.4-1ubuntu8.17] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libudev1:i386 (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [i386]) []
+Inst libssl3t64 [3.0.13-0ubuntu3.15] (3.0.13-0ubuntu3.18 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libssl3t64:i386 (3.0.13-0ubuntu3.18 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libapparmor1 [4.0.1really4.0.1-0ubuntu0.24.04.7] (4.0.1really4.0.1-0ubuntu0.24.04.9 Ubuntu:24.04/noble-updates [amd64]) []
+Inst liblzma5 [5.6.1+really5.4.5-1ubuntu0.3] (5.6.1+really5.4.5-1ubuntu0.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst liblzma5:i386 (5.6.1+really5.4.5-1ubuntu0.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libmount1 [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libmount1:i386 (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libzstd1 [1.5.5+dfsg2-2build1.1] (1.5.5+dfsg2-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libzstd1:i386 (1.5.5+dfsg2-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst dbus-system-bus-common [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst dbus-session-bus-common [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst dbus-user-session [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst dbus-daemon [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [dbus:amd64 ]
+Inst dbus-bin [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [dbus:amd64 ]
+Inst dbus [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libdbus-1-3 [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libexpat1 [2.6.1-2ubuntu0.4] (2.6.1-2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libuuid1 [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libfdisk1 [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libsmartcols1 [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst uuid-runtime [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst avahi-daemon [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libavahi-core7 [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst gir1.2-glib-2.0 [2.80.0-6ubuntu3.8] (2.80.0-6ubuntu3.10 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libglib2.0-data [2.80.0-6ubuntu3.8] (2.80.0-6ubuntu3.10 Ubuntu:24.04/noble-updates [all]) []
+Inst libbrotli1 [1.1.0-2build2] (1.1.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgssapi-krb5-2 [1.20.1-6ubuntu2.8] (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libkrb5-3 [1.20.1-6ubuntu2.8] (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libkrb5support0 [1.20.1-6ubuntu2.8] (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libk5crypto3:amd64 ]
+Inst libk5crypto3 [1.20.1-6ubuntu2.8] (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libnghttp2-14 [1.59.0-1ubuntu0.4] (1.59.0-1ubuntu0.5 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libssh-4 [0.10.6-2ubuntu0.5] (0.10.6-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libcurl3t64-gnutls [8.5.0-2ubuntu10.13] (8.5.0-2ubuntu10.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libdebuginfod1t64 [0.190-1.1ubuntu0.1] (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libdw1t64 [0.190-1.1ubuntu0.1] (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libdebuginfod-common [0.190-1.1ubuntu0.1] (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst libelf1t64 [0.190-1.1ubuntu0.1] (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libglib2.0-bin [2.80.0-6ubuntu3.8] (2.80.0-6ubuntu3.10 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libpcre2-8-0 [10.42-4ubuntu2.1] (10.42-4ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpcre2-8-0:i386 (10.42-4ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libglib2.0-0t64 [2.80.0-6ubuntu3.8] (2.80.0-6ubuntu3.10 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libavahi-ui-gtk3-0 [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libavahi-glib1 [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libavahi-client3 [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libavahi-common3 [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libavahi-common-data [0.8-13ubuntu6.2] (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-ipp-utils [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-common [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst cups-bsd [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-client [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-core-drivers [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-ppdc [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-server-common [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst libpoppler-cpp0t64 [24.02.0-1ubuntu9.9] (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpng16-16t64 [1.6.43-5ubuntu0.6] (1.6.43-5ubuntu0.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libfreetype6 [2.13.2+dfsg-1ubuntu0.1] (2.13.2+dfsg-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpoppler-glib8t64 [24.02.0-1ubuntu9.9] (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libsqlite3-0 [3.45.1-1ubuntu2.7] (3.45.1-1ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libnss3 [2:3.98-1ubuntu0.2] (2:3.98-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libopenjp2-7 [2.5.0-2ubuntu0.5] (2.5.0-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libtiff6 [4.5.1+git230720-4ubuntu2.5] (4.5.1+git230720-4ubuntu2.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst poppler-utils [24.02.0-1ubuntu9.9] (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpoppler134 [24.02.0-1ubuntu9.9] (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups-daemon [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst cups [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libcupsimage2t64 [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libcups2t64 [2.4.7-1.2ubuntu7.14] (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libatopology2t64 [1.2.11-1ubuntu0.3] (1.2.11-1ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libasound2t64 [1.2.11-1ubuntu0.3] (1.2.11-1ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libasound2-data [1.2.11-1ubuntu0.3] (1.2.11-1ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst libasound2t64:i386 (1.2.11-1ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libaom3 [3.8.2-2ubuntu0.1] (3.8.2-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libaom3:i386 (3.8.2-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libdrm2:i386 (2.4.125-1ubuntu0.1~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libva2:i386 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libva-drm2:i386 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libx11-6 [2:1.8.7-1build1] (2:1.8.7-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libx11-xcb1:amd64 ]
+Inst libx11-xcb1 [2:1.8.7-1build1] (2:1.8.7-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libx11-data [2:1.8.7-1build1] (2:1.8.7-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst libxau6:i386 (1:1.0.9-1build6 Ubuntu:24.04/noble [i386]) []
+Inst libmd0:i386 (1.1.0-2build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libbsd0:i386 (0.12.1-1build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libxdmcp6:i386 (1:1.1.3-0ubuntu6 Ubuntu:24.04/noble [i386]) []
+Inst libxcb1:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libx11-6:i386 (2:1.8.7-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libx11-xcb1:i386 (2:1.8.7-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libxcb-dri3-0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libxext6:i386 (2:1.3.4-1build2 Ubuntu:24.04/noble [i386]) []
+Inst libxfixes3:i386 (1:6.0.0-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libva-x11-2:i386 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libvdpau1:i386 (1.5-2build1 Ubuntu:24.04/noble [i386]) []
+Inst ocl-icd-libopencl1:i386 (2.3.2-1build1 Ubuntu:24.04/noble, Ubuntu:24.04/noble-updates [i386]) []
+Inst libavutil58:i386 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [i386]) []
+Inst libexpat1:i386 (2.6.1-2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libbrotli1:i386 (1.1.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libbz2-1.0:i386 (1.0.8-5.1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libpng16-16t64:i386 (1.6.43-5ubuntu0.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libfreetype6:i386 (2.13.2+dfsg-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libfontconfig1:i386 (2.15.0-1.1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libpixman-1-0:i386 (0.42.2-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libxcb-render0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libxcb-shm0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libxrender1 [1:0.9.10-1.1build1] (1:0.9.10-1.1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libxrender1:i386 (1:0.9.10-1.1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libcairo2:i386 (1.18.0-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libcodec2-1.2:i386 (1.2.0-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libdav1d7:i386 (1.4.1-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libffi8:i386 (3.4.6-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libselinux1:i386 (3.5-2ubuntu2.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libglib2.0-0t64:i386 (2.80.0-6ubuntu3.10 Ubuntu:24.04/noble-updates [i386]) []
+Inst libgsm1:i386 (1.0.22-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libmp3lame0:i386 (3.100-6build1 Ubuntu:24.04/noble [i386]) []
+Inst libopenjp2-7:i386 (2.5.0-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libopus0:i386 (1.4-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libgdk-pixbuf2.0-common [2.42.10+dfsg-3ubuntu3.3] (2.42.10+dfsg-3ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all]) []
+Inst libgdk-pixbuf-2.0-0 [2.42.10+dfsg-3ubuntu3.3] (2.42.10+dfsg-3ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst librsvg2-common [2.58.0+dfsg-1build1] (2.58.0+dfsg-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libharfbuzz0b [8.3.0-2build2] (8.3.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libharfbuzz-gobject0 [8.3.0-2build2] (8.3.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst gir1.2-harfbuzz-0.0 [8.3.0-2build2] (8.3.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst gir1.2-pango-1.0 [1.52.1+ds-1build1] (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpangoxft-1.0-0 [1.52.1+ds-1build1] (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpangocairo-1.0-0 [1.52.1+ds-1build1] (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpangoft2-1.0-0 [1.52.1+ds-1build1] (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libpango-1.0-0 [1.52.1+ds-1build1] (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libicu74 [74.2-1ubuntu3.1] (74.2-1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libxml2 [2.9.14+dfsg-1.3ubuntu3.8] (2.9.14+dfsg-1.3ubuntu3.10 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst librsvg2-2 [2.58.0+dfsg-1build1] (2.58.0+dfsg-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libcairo-gobject2:i386 (1.18.0-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libjpeg-turbo8:i386 (2.1.5-2ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libjpeg8:i386 (8c-2ubuntu11 Ubuntu:24.04/noble [i386]) []
+Inst libdeflate0:i386 (1.19-1build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libjbig0:i386 (2.1-6.1ubuntu2 Ubuntu:24.04/noble [i386]) []
+Inst libsharpyuv0:i386 (1.3.2-0.4build3 Ubuntu:24.04/noble [i386]) []
+Inst libwebp7:i386 (1.3.2-0.4build3 Ubuntu:24.04/noble [i386]) []
+Inst libtiff6:i386 (4.5.1+git230720-4ubuntu2.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgdk-pixbuf-2.0-0:i386 (2.42.10+dfsg-3ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libfribidi0:i386 (1.0.13-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libgraphite2-3:i386 (1.3.14-2ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libharfbuzz0b:i386 (8.3.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libdatrie1:i386 (0.2.13-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libthai0:i386 (0.1.29-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libpango-1.0-0:i386 (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libpangoft2-1.0-0:i386 (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libpangocairo-1.0-0:i386 (1.52.1+ds-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libicu74:i386 (74.2-1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libxml2:i386 (2.9.14+dfsg-1.3ubuntu3.10 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst librsvg2-2:i386 (2.58.0+dfsg-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libshine3:i386 (3.1.1-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libsnappy1v5:i386 (1.1.10-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libspeex1 [1.2.1-2ubuntu2.24.04.1] (1.2.1-2ubuntu2.24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libspeex1:i386 (1.2.1-2ubuntu2.24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libsvtav1enc1d1:i386 (1.7.0+dfsg-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libgomp1:i386 (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libsoxr0:i386 (0.1.3-4build3 Ubuntu:24.04/noble [i386]) []
+Inst libswresample4:i386 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [i386]) []
+Inst libogg0:i386 (1.3.5-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libtheora0:i386 (1.1.1+dfsg.1-16.1build3 Ubuntu:24.04/noble [i386]) []
+Inst libtwolame0:i386 (0.4.0-2build3 Ubuntu:24.04/noble [i386]) []
+Inst libvorbis0a:i386 (1.3.7-1build3 Ubuntu:24.04/noble [i386]) []
+Inst libvorbisenc2:i386 (1.3.7-1build3 Ubuntu:24.04/noble [i386]) []
+Inst libvpx9:i386 (1.14.0-1ubuntu2.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libwebpmux3:i386 (1.3.2-0.4build3 Ubuntu:24.04/noble [i386]) []
+Inst libx264-164:i386 (2:0.164.3108+git31e19f9-1 Ubuntu:24.04/noble [i386]) []
+Inst libnuma1:i386 (2.0.18-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libx265-199:i386 (3.5-2build1 Ubuntu:24.04/noble [i386]) []
+Inst libxvidcore4:i386 (2:1.3.7-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libzvbi-common (0.2.42-2 Ubuntu:24.04/noble [all]) []
+Inst libzvbi0t64:i386 (0.2.42-2 Ubuntu:24.04/noble [i386]) []
+Inst libavcodec60:i386 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [i386]) []
+Inst libudfread0:i386 (1.1.2-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libbluray2:i386 (1:1.3.4-1build1 Ubuntu:24.04/noble [i386]) []
+Inst libchromaprint1:i386 (1.5.1-5 Ubuntu:24.04/noble [i386]) []
+Inst libgme0:i386 (0.6.3-7build1 Ubuntu:24.04/noble [i386]) []
+Inst libgmp10:i386 (2:6.3.0+dfsg-2ubuntu6.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libnettle8t64:i386 (3.9.1-2.2build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libhogweed6t64:i386 (3.9.1-2.2build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libunistring5:i386 (1.1-2build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libidn2-0:i386 (2.3.7-2build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libp11-kit0:i386 (0.25.3-4ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libtasn1-6:i386 (4.19.0-3ubuntu0.24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgnutls30t64:i386 (3.8.3-1.1ubuntu3.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libmpg123-0t64:i386 (1.32.5-1ubuntu1.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libvorbisfile3:i386 (1.3.7-1build3 Ubuntu:24.04/noble [i386]) []
+Inst libopenmpt0t64:i386 (0.7.3-1.1build3 Ubuntu:24.04/noble [i386]) []
+Inst librabbitmq4:i386 (0.11.0-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libcjson1:i386 (1.7.17-1 Ubuntu:24.04/noble [i386]) []
+Inst libmbedcrypto7t64:i386 (2.28.8-1 Ubuntu:24.04/noble [i386]) []
+Inst librist4:i386 (0.2.10+dfsg-2 Ubuntu:24.04/noble [i386]) []
+Inst libsrt1.5-gnutls:i386 (1.5.3-1build2 Ubuntu:24.04/noble [i386]) []
+Inst libgpg-error0:i386 (1.47-3build2.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libgcrypt20:i386 (1.10.3-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libkrb5support0:i386 (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libcom-err2:i386 (1.47.0-2.4~exp1ubuntu4.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libk5crypto3:i386 (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libkeyutils1:i386 (1.6.3-3build1 Ubuntu:24.04/noble [i386]) []
+Inst libkrb5-3:i386 (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgssapi-krb5-2:i386 (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libssh-gcrypt-4:i386 (0.10.6-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libnorm1t64:i386 (1.5.9+dfsg-3.1build1 Ubuntu:24.04/noble [i386]) []
+Inst libpgm-5.3-0t64:i386 (5.3.128~dfsg-2.1build1 Ubuntu:24.04/noble [i386]) []
+Inst libsodium23:i386 (1.0.18-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libzmq5:i386 (4.3.5-1build2 Ubuntu:24.04/noble [i386]) []
+Inst libavformat60:i386 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [i386]) []
+Inst libcurl4t64 [8.5.0-2ubuntu10.13] (8.5.0-2ubuntu10.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst heif-gdk-pixbuf [1.17.6-1ubuntu4.8] (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libheif-plugin-aomenc [1.17.6-1ubuntu4.8] (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst heif-thumbnailer [1.17.6-1ubuntu4.8] (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libheif1 [1.17.6-1ubuntu4.8] (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libheif-plugin-aomdec:amd64 ]
+Inst libheif-plugin-aomdec [1.17.6-1ubuntu4.8] (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libxpm4 [1:3.5.17-1ubuntu0.24.04.1] (1:3.5.17-1ubuntu0.24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgd3 [2.3.3-9ubuntu5] (2.3.3-9ubuntu5.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgphoto2-port12t64 [2.5.31-2.1ubuntu1.1] (2.5.31-2.1ubuntu1.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgphoto2-6t64 [2.5.31-2.1ubuntu1.1] (2.5.31-2.1ubuntu1.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libsasl2-modules-db [2.1.28+dfsg1-5ubuntu3.1] (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libsasl2-2 [2.1.28+dfsg1-5ubuntu3.1] (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libdb5.3t64:i386 (5.3.28+dfsg2-7 Ubuntu:24.04/noble [i386]) []
+Inst libsasl2-modules-db:i386 (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libsasl2-2:i386 (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libldap2:i386 (2.6.10+dfsg-0ubuntu0.24.04.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libnghttp2-14:i386 (1.59.0-1ubuntu0.5 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libpsl5t64:i386 (0.21.2-1.1build1 Ubuntu:24.04/noble [i386]) []
+Inst librtmp1:i386 (2.4+20151223.gitfa8646d.1-2build7 Ubuntu:24.04/noble [i386]) []
+Inst libssh-4:i386 (0.10.6-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libcurl4t64:i386 (8.5.0-2ubuntu10.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libexif12:i386 (0.6.24-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libheif-plugin-aomdec:i386 (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libheif1:i386 (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libxpm4:i386 (1:3.5.17-1ubuntu0.24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgd3:i386 (2.3.3-9ubuntu5.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libltdl7:i386 (2.4.7-7build1 Ubuntu:24.04/noble [i386]) []
+Inst libcap2:i386 (1:2.66-5ubuntu2.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libusb-1.0-0:i386 (2:1.0.27-1 Ubuntu:24.04/noble [i386]) []
+Inst libgphoto2-port12t64:i386 (2.5.31-2.1ubuntu1.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgphoto2-6t64:i386 (2.5.31-2.1ubuntu1.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgstreamer1.0-0 [1.24.2-1ubuntu0.1] (1.24.2-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libgstreamer-plugins-base1.0-0 [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libelf1t64:i386 (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libdw1t64:i386 (0.190-1.1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libunwind8:i386 (1.6.2-3build1.1 Ubuntu:24.04/noble-updates [i386]) []
+Inst libgstreamer1.0-0:i386 (1.24.2-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst liborc-0.4-0t64:i386 (1:0.4.38-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libgstreamer-plugins-base1.0-0:i386 (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386]) []
+Inst libpcap0.8t64 [1.10.4-4.1ubuntu3] (1.10.4-4.1ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst liblz4-1:i386 (1.9.4-1build1.1 Ubuntu:24.04/noble-updates [i386])
+Inst libdbus-1-3:i386 (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpcap0.8t64:i386 (1.10.4-4.1ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpcsclite1:i386 (2.0.3-1build1 Ubuntu:24.04/noble [i386])
+Inst libapparmor1:i386 (4.0.1really4.0.1-0ubuntu0.24.04.9 Ubuntu:24.04/noble-updates [i386])
+Inst libasyncns0:i386 (0.8-6build4 Ubuntu:24.04/noble [i386])
+Inst libsndfile1 [1.2.2-1ubuntu5.24.04.1] (1.2.2-1ubuntu5.24.04.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libflac12t64:i386 (1.4.3+ds-2.1ubuntu2 Ubuntu:24.04/noble [i386])
+Inst libsndfile1:i386 (1.2.2-1ubuntu5.24.04.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpulse0:i386 (1:16.1+dfsg1-2ubuntu10.1 Ubuntu:24.04/noble-updates [i386])
+Inst libavahi-common-data:i386 (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libavahi-common3:i386 (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libavahi-client3:i386 (0.8-13ubuntu6.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libcurl3t64-gnutls:i386 (8.5.0-2ubuntu10.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libieee1284-3t64:i386 (0.2.11-14.1build1 Ubuntu:24.04/noble [i386])
+Inst liblcms2-2:i386 (2.14-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libnspr4:i386 (2:4.35-1.1build1 Ubuntu:24.04/noble [i386])
+Inst libsqlite3-0:i386 (3.45.1-1ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libnss3:i386 (2:3.98-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpoppler134:i386 (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpoppler-glib8t64:i386 (24.02.0-1ubuntu9.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libsnmp-base [5.9.4+dfsg-1.1ubuntu3.2] (5.9.4+dfsg-1.1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all])
+Inst libsnmp40t64 [5.9.4+dfsg-1.1ubuntu3.2] (5.9.4+dfsg-1.1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libpci3:i386 (1:3.10.0-2build1 Ubuntu:24.04/noble [i386])
+Inst libcrypt1:i386 (1:4.4.36-4build1 Ubuntu:24.04/noble [i386])
+Inst libgdbm6t64:i386 (1.23-5.1build1 Ubuntu:24.04/noble [i386])
+Inst libgdbm-compat4t64:i386 (1.23-5.1build1 Ubuntu:24.04/noble [i386])
+Inst libperl5.38t64:i386 (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libsensors5:i386 (1:3.6.0-9build1 Ubuntu:24.04/noble [i386])
+Inst libwrap0:i386 (7.6.q-33 Ubuntu:24.04/noble [i386])
+Inst libsnmp40t64:i386 (5.9.4+dfsg-1.1ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libsane1:i386 (1.2.1-7build4 Ubuntu:24.04/noble [i386])
+Inst libwayland-client0:i386 (1.22.0-2.1build1 Ubuntu:24.04/noble [i386])
+Inst libwayland-egl1:i386 (1.22.0-2.1build1 Ubuntu:24.04/noble [i386])
+Inst libxkbcommon0:i386 (1.6.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libxkbregistry0:i386 (1.6.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libsamplerate0:i386 (0.2.2-4build1 Ubuntu:24.04/noble [i386])
+Inst libjack-jackd2-0:i386 (1.9.21~dfsg-3ubuntu3 Ubuntu:24.04/noble [i386])
+Inst libspeexdsp1:i386 (1.2.1-1ubuntu3 Ubuntu:24.04/noble [i386])
+Inst libasound2-plugins:i386 (1.2.7.1-1ubuntu5 Ubuntu:24.04/noble [i386])
+Inst libtinfo6:i386 (6.4+20240113-1ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libncurses6:i386 (6.4+20240113-1ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst wine-staging-i386:i386 (9.21~noble-1 localhost [i386])
+Inst libva2 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libva-drm2 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libva-x11-2 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libvdpau1 (1.5-2build1 Ubuntu:24.04/noble [amd64])
+Inst libvpl2 (2023.3.0-1build1 Ubuntu:24.04/noble [amd64])
+Inst ocl-icd-libopencl1 (2.3.2-1build1 Ubuntu:24.04/noble, Ubuntu:24.04/noble-updates [amd64])
+Inst libavutil58 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [amd64])
+Inst libcodec2-1.2 (1.2.0-2build1 Ubuntu:24.04/noble [amd64])
+Inst libdav1d7 (1.4.1-1build1 Ubuntu:24.04/noble [amd64])
+Inst libgsm1 (1.0.22-1build1 Ubuntu:24.04/noble [amd64])
+Inst libhwy1t64 (1.0.7-8.1build1 Ubuntu:24.04/noble [amd64])
+Inst libjxl0.7 (0.7.0-10.2ubuntu6.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst librav1e0 (0.7.1-2 Ubuntu:24.04/noble [amd64])
+Inst libshine3 (3.1.1-2build1 Ubuntu:24.04/noble [amd64])
+Inst libsnappy1v5 (1.1.10-1build1 Ubuntu:24.04/noble [amd64])
+Inst libsvtav1enc1d1 (1.7.0+dfsg-2build1 Ubuntu:24.04/noble [amd64])
+Inst libsoxr0 (0.1.3-4build3 Ubuntu:24.04/noble [amd64])
+Inst libswresample4 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [amd64])
+Inst libx264-164 (2:0.164.3108+git31e19f9-1 Ubuntu:24.04/noble [amd64])
+Inst libx265-199 (3.5-2build1 Ubuntu:24.04/noble [amd64])
+Inst libxvidcore4 (2:1.3.7-1build1 Ubuntu:24.04/noble [amd64])
+Inst libzvbi0t64 (0.2.42-2 Ubuntu:24.04/noble [amd64])
+Inst libavcodec60 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [amd64])
+Inst libudfread0 (1.1.2-1build1 Ubuntu:24.04/noble [amd64])
+Inst libbluray2 (1:1.3.4-1build1 Ubuntu:24.04/noble [amd64])
+Inst libchromaprint1 (1.5.1-5 Ubuntu:24.04/noble [amd64])
+Inst libgme0 (0.6.3-7build1 Ubuntu:24.04/noble [amd64])
+Inst libopenmpt0t64 (0.7.3-1.1build3 Ubuntu:24.04/noble [amd64])
+Inst librabbitmq4 (0.11.0-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libcjson1 (1.7.17-1 Ubuntu:24.04/noble [amd64])
+Inst libmbedcrypto7t64 (2.28.8-1 Ubuntu:24.04/noble [amd64])
+Inst librist4 (0.2.10+dfsg-2 Ubuntu:24.04/noble [amd64])
+Inst libsrt1.5-gnutls (1.5.3-1build2 Ubuntu:24.04/noble [amd64])
+Inst libssh-gcrypt-4 (0.10.6-2ubuntu0.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libnorm1t64 (1.5.9+dfsg-3.1build1 Ubuntu:24.04/noble [amd64])
+Inst libpgm-5.3-0t64 (5.3.128~dfsg-2.1build1 Ubuntu:24.04/noble [amd64])
+Inst libzmq5 (4.3.5-1build2 Ubuntu:24.04/noble [amd64])
+Inst libavformat60 (7:6.1.1-3ubuntu5 Ubuntu:24.04/noble [amd64])
+Inst libjack-jackd2-0 (1.9.21~dfsg-3ubuntu3 Ubuntu:24.04/noble [amd64])
+Inst libasound2-plugins (1.2.7.1-1ubuntu5 Ubuntu:24.04/noble [amd64])
+Inst wine-staging-amd64 (9.21~noble-1 localhost [amd64])
+Inst wine-staging (9.21~noble-1 localhost [amd64])
+Inst eject [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst krb5-locales [1.20.1-6ubuntu2.8] (1.20.1-6ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all])
+Inst locales [2.39-0ubuntu8.9] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all])
+Inst openssl [3.0.13-0ubuntu3.15] (3.0.13-0ubuntu3.18 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst apparmor [4.0.1really4.0.1-0ubuntu0.24.04.7] (4.0.1really4.0.1-0ubuntu0.24.04.9 Ubuntu:24.04/noble-updates [amd64])
+Inst bsdextrautils [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libedit2:i386 (3.1-20230828-1build1 Ubuntu:24.04/noble [i386])
+Inst libgpm2:i386 (1.20.7-11 Ubuntu:24.04/noble [i386])
+Inst xz-utils [5.6.1+really5.4.5-1ubuntu0.3] (5.6.1+really5.4.5-1ubuntu0.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst 7zip (23.01+dfsg-11 Ubuntu:24.04/noble [amd64])
+Inst binutils-common (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libsframe1 (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libbinutils (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libctf-nobfd0 (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libctf0 (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libgprofng0 (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst binutils-x86-64-linux-gnu (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst binutils (2.42-4ubuntu2.12 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libmspack0t64 (0.11-1.1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst cabextract (1.11-2 Ubuntu:24.04/noble [amd64])
+Inst fdisk [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libfuse2t64 (2.9.9-8.1build1 Ubuntu:24.04/noble [amd64])
+Inst fuseiso (20070708-3.2build3 Ubuntu:24.04/noble [amd64])
+Inst gir1.2-gdkpixbuf-2.0 [2.42.10+dfsg-3ubuntu3.3] (2.42.10+dfsg-3ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gir1.2-gstreamer-1.0 [1.24.2-1ubuntu0.1] (1.24.2-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libgl1-mesa-dri [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libglx-mesa0 [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libegl-mesa0 [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64]) []
+Inst libgbm1 [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64]) []
+Inst mesa-libgallium [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64])
+Inst libgstreamer-gl1.0-0 [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gir1.2-gst-plugins-base-1.0 [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gir1.2-rsvg-2.0 [2.58.0+dfsg-1build1] (2.58.0+dfsg-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gstreamer1.0-alsa [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gstreamer1.0-gl [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gstreamer1.0-plugins-base [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libcdparanoia0:i386 (3.10.2+debian-14build3 Ubuntu:24.04/noble [i386])
+Inst libvisual-0.4-0:i386 (0.4.2-2build1 Ubuntu:24.04/noble [i386])
+Inst gstreamer1.0-plugins-base:i386 (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst gstreamer1.0-tools [1.24.2-1ubuntu0.1] (1.24.2-1ubuntu0.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gstreamer1.0-plugins-base-apps [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libxi6 [2:1.8.1-1build1] (2:1.8.1-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst gstreamer1.0-x [1.24.2-1ubuntu0.4] (1.24.2-1ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libigdgmm12 (22.3.17+ds1-1ubuntu1 Ubuntu:24.04/noble-updates [amd64])
+Inst intel-media-va-driver (24.1.0+dfsg1-1ubuntu0.2 Ubuntu:24.04/noble-updates [amd64])
+Inst libigdgmm12:i386 (22.3.17+ds1-1ubuntu1 Ubuntu:24.04/noble-updates [i386])
+Inst intel-media-va-driver:i386 (24.1.0+dfsg1-1ubuntu0.2 Ubuntu:24.04/noble-updates [i386])
+Inst libaacs0 (0.11.1-2build1 Ubuntu:24.04/noble [amd64])
+Inst libatk1.0-0t64:i386 (2.52.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libxi6:i386 (2:1.8.1-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libatspi2.0-0t64:i386 (2.52.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libatk-bridge2.0-0t64:i386 (2.52.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libatomic1:i386 (14.2.0-4ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libbdplus0 (0.2.0-3build1 Ubuntu:24.04/noble [amd64])
+Inst libcolord2:i386 (1.4.7-1build2 Ubuntu:24.04/noble [i386])
+Inst libcups2t64:i386 (2.4.7-1.2ubuntu7.17 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libdecor-0-0:i386 (0.2.2-1build2 Ubuntu:24.04/noble [i386])
+Inst libepoxy0:i386 (1.5.10-1build1 Ubuntu:24.04/noble [i386])
+Inst libwayland-cursor0:i386 (1.22.0-2.1build1 Ubuntu:24.04/noble [i386])
+Inst libxcomposite1:i386 (1:0.4.5-1build3 Ubuntu:24.04/noble [i386])
+Inst libxcursor1:i386 (1:1.2.1-1build1 Ubuntu:24.04/noble [i386])
+Inst libxdamage1:i386 (1:1.1.6-1build1 Ubuntu:24.04/noble [i386])
+Inst libxinerama1:i386 (2:1.1.4-3build1 Ubuntu:24.04/noble [i386])
+Inst libxrandr2:i386 (2:1.5.2-2build1 Ubuntu:24.04/noble [i386])
+Inst libgtk-3-0t64:i386 (3.24.41-4ubuntu1.3 Ubuntu:24.04/noble-updates [i386])
+Inst libdecor-0-plugin-1-gtk:i386 (0.2.2-1build2 Ubuntu:24.04/noble [i386])
+Inst libdrm-amdgpu1:i386 (2.4.125-1ubuntu0.1~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpciaccess0 [0.17-3ubuntu0.24.04.2] (0.17-3ubuntu0.24.04.3 Ubuntu:24.04/noble-updates [amd64])
+Inst libpciaccess0:i386 (0.17-3ubuntu0.24.04.3 Ubuntu:24.04/noble-updates [i386])
+Inst libdrm-intel1:i386 (2.4.125-1ubuntu0.1~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libllvm20:i386 (1:20.1.2-0ubuntu1~24.04.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libxcb-present0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386])
+Inst libxcb-randr0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386])
+Inst libxcb-sync1:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386])
+Inst libxcb-xfixes0:i386 (1.15-1ubuntu2 Ubuntu:24.04/noble [i386])
+Inst libxshmfence1:i386 (1.3-1build5 Ubuntu:24.04/noble [i386])
+Inst mesa-libgallium:i386 (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [i386])
+Inst libgbm1:i386 (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [i386])
+Inst libgdk-pixbuf2.0-bin [2.42.10+dfsg-3ubuntu3.3] (2.42.10+dfsg-3ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libgphoto2-l10n [2.5.31-2.1ubuntu1.1] (2.5.31-2.1ubuntu1.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [all])
+Inst libharfbuzz-icu0 [8.3.0-2build2] (8.3.0-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libheif-plugin-aomenc:i386 (1.17.6-1ubuntu4.11 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libodbc2 (2.3.12-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libodbc2:i386 (2.3.12-1ubuntu0.24.04.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libpcre2-32-0 [10.42-4ubuntu2.1] (10.42-4ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst librsvg2-common:i386 (2.58.0+dfsg-1ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libsasl2-modules [2.1.28+dfsg1-5ubuntu3.1] (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) [libsasl2-modules-gssapi-mit:amd64 ]
+Inst libsasl2-modules-gssapi-mit [2.1.28+dfsg1-5ubuntu3.1] (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libsasl2-modules:i386 (2.1.28+dfsg1-5ubuntu3.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libxss1:i386 (1:1.2.3-1build3 Ubuntu:24.04/noble [i386])
+Inst libsdl2-2.0-0:i386 (2.30.0+dfsg-1ubuntu3.1 Ubuntu:24.04/noble-updates [i386])
+Inst libsdl2-2.0-0 (2.30.0+dfsg-1ubuntu3.1 Ubuntu:24.04/noble-updates [amd64])
+Inst libv4lconvert0t64:i386 (1.26.1-4build3 Ubuntu:24.04/noble [i386])
+Inst libv4l-0t64:i386 (1.26.1-4build3 Ubuntu:24.04/noble [i386])
+Inst libxxf86vm1:i386 (1:1.1.4-1build4 Ubuntu:24.04/noble [i386])
+Inst mesa-va-drivers:i386 (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [i386])
+Inst mesa-va-drivers (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64])
+Inst mesa-vdpau-drivers:i386 (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [i386])
+Inst mesa-vdpau-drivers (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64])
+Inst mesa-vulkan-drivers [25.2.8-0ubuntu0.24.04.2] (25.2.8-0ubuntu0.24.04.5 Ubuntu:24.04/noble-updates [amd64])
+Inst rfkill [2.39.3-9ubuntu6.6] (2.39.3-9ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst i965-va-driver:i386 (2.4.1+dfsg1-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst va-driver-all:i386 (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst i965-va-driver (2.4.1+dfsg1-1ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst va-driver-all (2.20.0-2ubuntu0.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst vdpau-driver-all:i386 (1.5-2build1 Ubuntu:24.04/noble [i386])
+Inst vdpau-driver-all (1.5-2build1 Ubuntu:24.04/noble [amd64])
+Inst winehq-staging (9.21~noble-1 localhost [amd64])
+Inst winetricks (20240105-2 Ubuntu:24.04/noble [all])
+Inst zstd [1.5.5+dfsg2-2build1.1] (1.5.5+dfsg2-2ubuntu0.1 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libglvnd0:i386 (1.7.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libopengl0:i386 (1.7.0-1build1 Ubuntu:24.04/noble [i386])
+Inst libglu1-mesa:i386 (9.0.2-1.1build1 Ubuntu:24.04/noble [i386])
+Inst libosmesa6 (25.1.7-1ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libosmesa6:i386 (25.1.7-1ubuntu2~24.04.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [i386])
+Inst libzita-alsa-pcmi0t64 (0.6.1-1.1build2 Ubuntu:24.04/noble [amd64])
+Inst libzita-resampler1 (1.11.2-1build1 Ubuntu:24.04/noble [amd64])
+Inst jackd2 (1.9.21~dfsg-3ubuntu3 Ubuntu:24.04/noble [amd64])
+Inst jackd (5+nmu1 Ubuntu:24.04/noble [all])
+Inst libconfig++9v5 (1.5-0.4build2 Ubuntu:24.04/noble [amd64])
+Inst libsigc++-2.0-0v5 (2.12.1-2 Ubuntu:24.04/noble [amd64])
+Inst libglibmm-2.4-1t64 (2.66.7-1build1 Ubuntu:24.04/noble [amd64])
+Inst libxml++2.6-2v5 (2.42.3-1build2 Ubuntu:24.04/noble [amd64])
+Inst libffado2 (2.4.7-3build1 Ubuntu:24.04/noble [amd64])
+Inst jackd2-firewire (1.9.21~dfsg-3ubuntu3 Ubuntu:24.04/noble [amd64])
+Inst libb2-1 (0.98.1-1.1build1 Ubuntu:24.04/noble [amd64])
+Inst libdouble-conversion3 (3.3.0-1build1 Ubuntu:24.04/noble [amd64])
+Inst libmd4c0 (0.4.8-1build1 Ubuntu:24.04/noble [amd64])
+Inst libpcre2-16-0 (10.42-4ubuntu2.2 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libqt6core6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libqt6dbus6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libts0t64 (1.22-1.1build1 Ubuntu:24.04/noble [amd64])
+Inst libqt6gui6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libqt6network6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libqt6opengl6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libqt6qml6 (6.4.2+dfsg-4build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6qmlmodels6 (6.4.2+dfsg-4build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6quick6 (6.4.2+dfsg-4build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6waylandclient6 (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6waylandcompositor6 (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6waylandeglclienthwintegration6 (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6waylandeglcompositorhwintegration6 (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6widgets6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst libqt6wlshellintegration6 (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
+Inst libqt6xml6t64 (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst qjackctl (0.9.13-1build3 Ubuntu:24.04/noble [amd64])
+Inst qt6-gtk-platformtheme (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst qt6-qpa-plugins (6.4.2+dfsg-21.1build5 Ubuntu:24.04/noble [amd64])
+Inst qt6-translations-l10n (6.4.2-1 Ubuntu:24.04/noble [all])
+Inst qt6-wayland (6.4.2-5build3 Ubuntu:24.04/noble [amd64])
