@@ -39,6 +39,7 @@ After this phase, a boot test waits for the live session instead of a fixed dela
 | Main boots slower than build 4 (941 s against 562 s) | Three Wine prefixes created per boot under TCG | One shared prefix: Wine checks 160–200 s, boots 571 s and 581 s |
 | 26.04 floor boots: 3 required checks not run, exit 22 (first 26.04 run) | `gnome-extensions` could not connect to the busy Shell | Read `ListExtensions` directly (`docs/evidence/v2/u5/26.04-first/`) |
 | 26.04: `extensions-active` failed on all 4 boots (second run) | Shell 50 still loading; the extension being loaded shows ERROR | Gate on finished loading (`docs/evidence/v2/u5/26.04-second/`) |
+| A full disk made the 24.04 test-copy `xorriso` fail; the retry then failed on `md5sum.txt` | The test copy swaps files in the ISO tree; a failure left them swapped, and the retry's `rm -rf` of its work folder deleted the saved product live layer | `restore_tree` runs on any exit until the swap is undone and before a new attempt; the contaminated tree was rebuilt from extract. The failure path was hit once by accident, not tested on purpose |
 | A 5 s planted timeout gave "ready" | The session was already up when the check started | Plant a slow Shell start in the test copy |
 
 ## Test evidence
