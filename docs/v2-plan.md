@@ -21,10 +21,10 @@ The git tag could not be pushed from the build session: a tag push reported "Eve
 | O6 boot scheduler, KVM when present (D-035; 24.04 matrix 2156 s against 2704 s; KVM not run, no /dev/kvm) | P6 slow boots | U5 | done on Linux; KVM and WSL2 in U8 | U5 PR |
 | O14 verification policy (D-035; exit 0 in a VM with only hardware-only and manual checks not run) | P14 exit 22 on every VM build | U5 | done on Linux | U5 PR |
 | O9 installer and installed-system test | P9 installer not tested | U6 | planned | — |
-| O7 disk plan and cleanup | P7 disk use | U7 | planned | — |
+| O7 disk plan and cleanup (D-042; the unpacked root and new layers are kept for resume) | P7 disk use | U7 | done on Linux for 24.04 (plan +5.4 % of the measured peak); 26.04 and WSL2 not run | audit PR |
 | O11 Windows end to end | P11 WSL2 never run | U8 (checkpoint before) | planned | — |
-| O12 generated status docs | P12 hand-kept status drifts | U0 (manual fixes, done), U9 | in progress | U0 PR (manual part) |
-| O13 SHA-pinned actions, draft release | P13 | U9 | planned | — |
+| O12 generated status docs | P12 hand-kept status drifts | U0 (manual fixes, done), U9 | in progress: `isobuilder-cli report` and the CI check done (D-040); `mainreport.md` final refresh after U8 | U0 PR (manual part), audit PR |
+| O13 SHA-pinned actions, draft release | P13 | U9 | in progress: actions pinned, appimagetool pinned, notices, draft release by hand (D-041); release not run yet | audit PR |
 
 ## Corrections found in U0
 

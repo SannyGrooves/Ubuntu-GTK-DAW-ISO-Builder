@@ -1,0 +1,329 @@
+{
+ "source": "https://github.com/rizonesoft/ImpossibleSDK",
+ "commit": "3ab4f3cf0079154d3ab31e78598a574a844e33d9",
+ "file": "abi/tiers.json",
+ "licence": "MIT, Copyright (c) 2026 Rizonesoft",
+ "about": "Windows functions a program built with Impossible SDK may call, per tier. Reduced to DLL and function names (static imports and names looked up at run time).",
+ "tiers": [
+  {
+   "tier": 0,
+   "name": "Console",
+   "functions": {
+    "kernel32.dll": [
+     "AcquireSRWLockExclusive",
+     "CloseHandle",
+     "CreateDirectoryW",
+     "CreateEventW",
+     "CreateFileW",
+     "CreateThread",
+     "DeleteFileW",
+     "ExitProcess",
+     "FileTimeToSystemTime",
+     "FindClose",
+     "FindFirstFileW",
+     "FindNextFileW",
+     "FlsAlloc",
+     "FlsGetValue",
+     "FlsSetValue",
+     "FlushFileBuffers",
+     "FormatMessageA",
+     "GetActiveProcessorCount",
+     "GetCommandLineW",
+     "GetConsoleMode",
+     "GetCurrentDirectoryW",
+     "GetCurrentThreadId",
+     "GetEnvironmentVariableW",
+     "GetFileAttributesW",
+     "GetFileSizeEx",
+     "GetLastError",
+     "GetModuleFileNameW",
+     "GetModuleHandleW",
+     "GetProcAddress",
+     "GetProcessHeap",
+     "GetStdHandle",
+     "GetSystemInfo",
+     "GetSystemTimeAsFileTime",
+     "HeapAlloc",
+     "HeapFree",
+     "HeapReAlloc",
+     "InitOnceExecuteOnce",
+     "LoadLibraryW",
+     "LocalFree",
+     "MoveFileExW",
+     "QueryPerformanceCounter",
+     "QueryPerformanceFrequency",
+     "RaiseException",
+     "ReadConsoleW",
+     "ReadFile",
+     "ReleaseSRWLockExclusive",
+     "RemoveDirectoryW",
+     "RtlCaptureContext",
+     "RtlLookupFunctionEntry",
+     "RtlRestoreContext",
+     "RtlUnwindEx",
+     "RtlVirtualUnwind",
+     "SetEndOfFile",
+     "SetEvent",
+     "SetFileInformationByHandle",
+     "SetFilePointerEx",
+     "Sleep",
+     "SleepConditionVariableSRW",
+     "SwitchToThread",
+     "SystemTimeToTzSpecificLocalTimeEx",
+     "TryAcquireSRWLockExclusive",
+     "VirtualAlloc",
+     "VirtualFree",
+     "WaitForSingleObject",
+     "WakeAllConditionVariable",
+     "WakeConditionVariable",
+     "WriteConsoleW",
+     "WriteFile"
+    ]
+   }
+  },
+  {
+   "tier": 1,
+   "name": "Window",
+   "functions": {
+    "gdi32.dll": [
+     "CreateBitmap",
+     "DeleteObject",
+     "SetDIBitsToDevice"
+    ],
+    "kernel32.dll": [
+     "GetLocaleInfoEx"
+    ],
+    "oleaut32.dll": [
+     "SafeArrayCreateVector",
+     "SafeArrayDestroy",
+     "SafeArrayPutElement",
+     "SysAllocStringLen",
+     "SysFreeString"
+    ],
+    "uiautomationcore.dll": [
+     "UiaClientsAreListening",
+     "UiaDisconnectAllProviders",
+     "UiaDisconnectProvider",
+     "UiaHostProviderFromHwnd",
+     "UiaRaiseAutomationEvent",
+     "UiaRaiseAutomationPropertyChangedEvent",
+     "UiaRaiseNotificationEvent",
+     "UiaRaiseStructureChangedEvent",
+     "UiaReturnRawElementProvider"
+    ],
+    "user32.dll": [
+     "AdjustWindowRectExForDpi",
+     "BeginPaint",
+     "ClientToScreen",
+     "CreateIconIndirect",
+     "CreateWindowExW",
+     "DefWindowProcW",
+     "DestroyIcon",
+     "DestroyWindow",
+     "DispatchMessageW",
+     "EndPaint",
+     "EnumDisplayMonitors",
+     "EnumDisplaySettingsW",
+     "GetActiveWindow",
+     "GetCapture",
+     "GetCaretBlinkTime",
+     "GetClientRect",
+     "GetCursorPos",
+     "GetDoubleClickTime",
+     "GetDpiForWindow",
+     "GetFocus",
+     "GetKeyState",
+     "GetMessageExtraInfo",
+     "GetMessageW",
+     "GetMonitorInfoW",
+     "GetPointerInfo",
+     "GetPointerPenInfo",
+     "GetPointerTouchInfo",
+     "GetPointerType",
+     "GetSystemMetrics",
+     "GetWindow",
+     "GetWindowLongPtrW",
+     "GetWindowRect",
+     "InvalidateRect",
+     "IsWindow",
+     "KillTimer",
+     "LoadCursorW",
+     "MonitorFromRect",
+     "MonitorFromWindow",
+     "PeekMessageW",
+     "PostMessageW",
+     "PostQuitMessage",
+     "RegisterClassExW",
+     "ReleaseCapture",
+     "ScreenToClient",
+     "SendMessageW",
+     "SetCapture",
+     "SetCursor",
+     "SetFocus",
+     "SetForegroundWindow",
+     "SetTimer",
+     "SetWindowLongPtrW",
+     "SetWindowPos",
+     "SetWindowTextW",
+     "ShowWindow",
+     "SystemParametersInfoW",
+     "TrackMouseEvent",
+     "TranslateMessage",
+     "WindowFromPoint"
+    ]
+   }
+  },
+  {
+   "tier": 2,
+   "name": "Documents",
+   "functions": {
+    "kernel32.dll": [
+     "CreateProcessW",
+     "GlobalAlloc",
+     "GlobalFree",
+     "GlobalLock",
+     "GlobalSize",
+     "GlobalUnlock",
+     "MultiByteToWideChar",
+     "ReadDirectoryChangesW",
+     "SetLastError"
+    ],
+    "shell32.dll": [
+     "DragAcceptFiles",
+     "DragFinish",
+     "DragQueryFileW",
+     "ShellExecuteW"
+    ],
+    "user32.dll": [
+     "CloseClipboard",
+     "EmptyClipboard",
+     "EnumClipboardFormats",
+     "GetClipboardData",
+     "GetClipboardFormatNameW",
+     "OpenClipboard",
+     "RegisterClipboardFormatW",
+     "SetClipboardData"
+    ]
+   }
+  },
+  {
+   "tier": 3,
+   "name": "Media",
+   "functions": {
+    "winmm.dll": [
+     "waveInAddBuffer",
+     "waveInClose",
+     "waveInOpen",
+     "waveInPrepareHeader",
+     "waveInReset",
+     "waveInStart",
+     "waveInUnprepareHeader",
+     "waveOutClose",
+     "waveOutOpen",
+     "waveOutPrepareHeader",
+     "waveOutReset",
+     "waveOutUnprepareHeader",
+     "waveOutWrite"
+    ]
+   }
+  },
+  {
+   "tier": 4,
+   "name": "Network",
+   "functions": {
+    "bcrypt.dll": [
+     "BCryptGenRandom"
+    ],
+    "crypt32.dll": [
+     "CryptProtectData",
+     "CryptUnprotectData"
+    ],
+    "ws2_32.dll": [
+     "WSACleanup",
+     "WSAGetLastError",
+     "WSAStartup",
+     "accept",
+     "bind",
+     "closesocket",
+     "connect",
+     "freeaddrinfo",
+     "getaddrinfo",
+     "ioctlsocket",
+     "listen",
+     "recv",
+     "recvfrom",
+     "select",
+     "send",
+     "sendto",
+     "setsockopt",
+     "shutdown",
+     "socket"
+    ]
+   }
+  },
+  {
+   "tier": 5,
+   "name": "Desktop",
+   "functions": {
+    "advapi32.dll": [
+     "RegGetValueW"
+    ],
+    "dwmapi.dll": [
+     "DwmDefWindowProc",
+     "DwmExtendFrameIntoClientArea",
+     "DwmGetWindowAttribute",
+     "DwmSetWindowAttribute"
+    ],
+    "gdi32.dll": [
+     "BitBlt",
+     "CreateCompatibleDC",
+     "CreateDIBSection",
+     "DeleteDC",
+     "SelectObject"
+    ],
+    "kernel32.dll": [
+     "DeviceIoControl",
+     "GetThreadUILanguage"
+    ],
+    "user32.dll": [
+     "EnumWindows",
+     "GetDC",
+     "GetForegroundWindow",
+     "GetKeyboardLayout",
+     "GetWindowTextW",
+     "GetWindowThreadProcessId",
+     "IsWindowVisible",
+     "MapVirtualKeyExW",
+     "PrintWindow",
+     "RegisterHotKey",
+     "ReleaseDC",
+     "SendInput",
+     "SetLayeredWindowAttributes",
+     "SetWindowDisplayAffinity",
+     "ToUnicodeEx",
+     "UnregisterHotKey"
+    ],
+    "wtsapi32.dll": [
+     "WTSRegisterSessionNotification",
+     "WTSUnRegisterSessionNotification"
+    ]
+   }
+  },
+  {
+   "tier": 6,
+   "name": "GPU",
+   "functions": {
+    "d3d11.dll": [
+     "D3D11CreateDevice"
+    ],
+    "dxgi.dll": [
+     "CreateDXGIFactory1"
+    ],
+    "kernel32.dll": [
+     "GetProcAddress",
+     "LoadLibraryW"
+    ]
+   }
+  }
+ ]
+}

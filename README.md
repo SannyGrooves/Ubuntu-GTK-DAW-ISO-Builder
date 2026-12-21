@@ -209,6 +209,11 @@ default; with updates off, run `sudo apt update && sudo apt upgrade` yourself fo
   larger.
 - **yabridge** is offered on 24.04 only.
 
+**Win32 subsystem** is on by default for new projects. It loads the Linux kernel's NT synchronisation driver at boot,
+checks Wine's kernel32, user32 and other Windows DLLs during the build, and adds the `win32-subsystem` command, which
+shows each layer between the Linux kernel and a Windows program. How it maps to Impossible OS's architecture is in
+[`docs/win32-subsystem.md`](docs/win32-subsystem.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/05-included-and-options-dark.png">
   <img src="marketing/screenshots/05-included-and-options-light.png" width="720" alt="Step 5: included components and options">
@@ -305,8 +310,10 @@ isobuilder-cli build    --project ~/isobuilder-projects/studio
 ```
 
 By default `build` boots the new ISO four times (BIOS, UEFI, and both again at the low-memory floor).
-`--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Other commands: `dry-run`,
-`verify`, `diag`. On Windows, `Build-Iso.ps1` runs the same steps:
+`--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Before the first stage the
+build checks free disk against a plan computed from the source ISO (`preflight --project <folder>` shows it), and
+afterwards it deletes the boot test's copy of the ISO (`--keep-work` keeps it). Other commands: `dry-run`,
+`verify`, `diag`, `cache`, `report`. On Windows, `Build-Iso.ps1` runs the same steps:
 
 ```powershell
 .\Build-Iso.ps1 -Project C:\Projects\studio -New -Iso D:\isos\ubuntu-24.04.5-desktop-amd64.iso -Name "Studio Desk" -Id studio-desk
@@ -343,6 +350,7 @@ image.
 - Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted under BIOS and UEFI. Results, including
   every check that did not run, are in [`docs/test-report.md`](docs/test-report.md).
 - The Wine 9.4 build for iLok has **not been run yet**, and whether iLok License Manager works under it is unknown.
+- The Win32 subsystem option has been tested in parts, not yet in a full ISO ([`docs/win32-subsystem.md`](docs/win32-subsystem.md)).
 - The programs are not code-signed.
 - Open items per phase are in [`docs/phases/`](docs/phases/); decisions you can change are in
   [`docs/decisions.md`](docs/decisions.md).
@@ -361,7 +369,7 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 
 | Path | What |
 |---|---|
-| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
+| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag`, `cache`, `report` |
 | `main.go`, `app.go`, `frontend/`, `wails.json` | Wails v2 desktop shell |
 | `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, compatibility checks, build runner, verification, error catalogue, diagnostics; `internal/workflow` is shared by the app and the CLI |
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |

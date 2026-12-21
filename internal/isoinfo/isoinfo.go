@@ -70,6 +70,21 @@ func (a Analysis) HasPreemptDynamic() bool {
 	return false
 }
 
+// NTSync tells whether the ISO's kernel has the NT synchronisation driver (CONFIG_NTSYNC) that the
+// Win32 subsystem uses (D-043): "yes", "no", or "" when no kernel config was found.
+func (a Analysis) NTSync() string {
+	out := ""
+	for _, opts := range a.KernelPreempt {
+		for _, o := range opts {
+			if o == "CONFIG_NTSYNC=m" || o == "CONFIG_NTSYNC=y" {
+				return "yes"
+			}
+			out = "no"
+		}
+	}
+	return out
+}
+
 // LoadAnalysis reads analysis.json.
 func LoadAnalysis(path string) (Analysis, error) {
 	var a Analysis

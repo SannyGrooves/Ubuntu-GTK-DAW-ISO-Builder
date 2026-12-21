@@ -47,3 +47,19 @@ func TestLoadWindowsAppsDefault(t *testing.T) {
 		}
 	}
 }
+
+// A project saved before the Win32 subsystem existed (D-043) keeps it off: its recipe was
+// confirmed without it.
+func TestLoadWin32SubsystemDefault(t *testing.T) {
+	for saved, want := range map[string]bool{`"enabled": true`: false, `"enabled": true, "win32Subsystem": true`: true} {
+		dir := t.TempDir()
+		body := `{"schema": ` + strconv.Itoa(Schema) + `, "name": "old", "wine": {` + saved + `}}`
+		if err := os.WriteFile(filepath.Join(dir, FileName), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		p, err := Load(dir)
+		if err != nil || p.Wine.Win32Subsystem != want {
+			t.Errorf("%s: win32Subsystem=%v err=%v, want %v", saved, p.Wine.Win32Subsystem, err, want)
+		}
+	}
+}

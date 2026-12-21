@@ -62,7 +62,8 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Reads: []string{"audio.enabled", "audio.packages"}},
 		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},
 		{ID: "wine", WritesRoot: true, Script: "50-wine.sh", Chroot: true, Uses: []string{"lib/aptcache.py", "lib/mimeapps.py",
-			"winapps/wine-run", "winapps/msix-install", "winapps/windows-exe.conf", "winapps/wine-run.desktop", "winapps/msix-install.desktop", "winapps/mimeapps.list"}, Reads: []string{"source.suite", "wine"}},
+			"winapps/wine-run", "winapps/msix-install", "winapps/windows-exe.conf", "winapps/wine-run.desktop", "winapps/msix-install.desktop", "winapps/mimeapps.list",
+			"win32/ntsync.conf", "win32/win32-subsystem", "win32/api-tiers.json", "win32/copyright"}, Reads: []string{"source.suite", "wine"}},
 		{ID: "yabridge-ilok", WritesRoot: true, Script: "55-yabridge-ilok.sh", Chroot: true, Reads: []string{"wine.options.yabridge", "wine.options.ilok", "wine.yabridge_version", "source.suite"}},
 		{ID: "apps", WritesRoot: true, Script: "58-apps.sh", Chroot: true, Uses: []string{"lib/seed.py"},
 			Reads: []string{"apps.ubuntu", "overlay_files", "remove_packages", "remove_snaps", "shell_steps", "units", readOverlay, readBundles}},
@@ -219,6 +220,8 @@ type Runner struct {
 	BootTest  bool
 	// Resume skips stages whose checkpoint hash matches. False rebuilds everything.
 	Resume bool
+	// Disk, when set, records the disk use of each stage that runs (v2 U7).
+	Disk *DiskLog
 
 	mu  sync.Mutex
 	log io.Writer
@@ -513,7 +516,12 @@ func (r *Runner) Run(ctx context.Context, p Prepared, stages []Stage) error {
 				return err
 			}
 		}
-		msg, tail, err := r.runScript(ctx, p, st)
+		var msg string
+		var tail []string
+		err := r.Disk.Stage(ctx, st.ID, func() (e error) {
+			msg, tail, e = r.runScript(ctx, p, st)
+			return e
+		})
 		if err != nil {
 			if ctx.Err() != nil {
 				runErr = ErrCancelled

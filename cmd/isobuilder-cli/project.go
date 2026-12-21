@@ -163,6 +163,7 @@ func cmdBuild(ctx context.Context, e *env, args []string) int {
 	resume := fs.Bool("resume", true, "skip stages that finished earlier with the same inputs")
 	bootTest := fs.Bool("boot-test", true, "boot the ISO in QEMU under SeaBIOS and OVMF afterwards")
 	floor := fs.Bool("floor-boot", true, "also boot both firmwares at the legacy hardware floor (less memory, 2 vCPU)")
+	keepWork := fs.Bool("keep-work", false, "keep the boot-test copy of the ISO in the work directory afterwards")
 	distro := fs.String("distro", "", "WSL2 distro (Windows)")
 	if err := fs.Parse(args); err != nil || *dir == "" {
 		return exitcode.Usage
@@ -174,7 +175,7 @@ func cmdBuild(ctx context.Context, e *env, args []string) int {
 	if a == nil {
 		return code
 	}
-	rep, err := workflow.Build(ctx, a, *dir, workflow.BuildOptions{Resume: *resume, BootTest: *bootTest, FloorBoot: *floor, OnEvent: e.events})
+	rep, err := workflow.Build(ctx, a, *dir, workflow.BuildOptions{Resume: *resume, BootTest: *bootTest, FloorBoot: *floor, KeepWork: *keepWork, OnEvent: e.events})
 	if len(rep.Checks) > 0 {
 		printReport(e, rep)
 		return workflow.ReportCode(rep)

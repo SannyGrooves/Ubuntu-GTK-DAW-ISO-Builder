@@ -589,8 +589,11 @@ The owner asked to focus on system audio stability for Ubuntu 24.04 and to put t
 - `nosmt` (off, warned `CMP-SMT`): rtcqs's SMT check.
 Older saved projects get the three new on-by-default options switched on when opened. Nothing here was booted yet.
 
-
-### D-037 Neutral start-here icon, and no Wine window at the first login (2026-12-21)
-Found on the U5 boot screenshots of the 24.04 studio-wine image (rule 16):
-- **Top-bar logo.** WhiteSur's icon theme draws another vendor's logo as `start-here` and `start-here-symbolic`, and Logo Menu shows `start-here-symbolic` in the top bar. D-024's note "no vendor logos in its icon set" was about Logo Menu's own icons and missed the icon theme. `30-theme.sh` now replaces every `start-here.svg` and `start-here-symbolic.svg` of the WhiteSur themes with a neutral 3×3 grid drawn by the engine (marked `isobuilder-neutral-start-here`). Distribution-specific variants (`start-here-kde`, `start-here-manjaro`) are left alone. New structure check `neutral-start-here` reads the build root.
-- **Wine Mono window at login.** The iLok first-login script (D-034) ran `yabridgectl sync`, whose setup check starts yabridge's host in the default Wine prefix. That created `~/.wine` at login and opened Wine's Mono installer window over the desktop installer. It now runs `yabridgectl sync --no-verify` (yabridgectl 5.1.1 option "Skip post-installation setup checks"). `yabridgectl status` is still checked at boot.
+### D-043 Win32 subsystem option (2026-12-21)
+The owner asked for a Windows API layer in the image, laid out as in the architecture diagram of Impossible OS, with Ubuntu in the place of Impossible OS. (D-040 to D-042 are used by pull request 20.)
+- **Decision.** Keep the diagram's chain (kernel, object manager and registry, native API, Win32 subsystem, applications) and fill each box with the part that already does that job on Ubuntu: the Linux kernel with its `ntsync` driver, wineserver, `ntdll` and `win32u`, and Wine's kernel32, user32, gdi32 and other DLLs. The full mapping is in `docs/win32-subsystem.md`.
+- **Not used: Impossible OS's own code.** Its Win32 layer is mostly unwritten (its `docs/services/win32-api-surface.md`: "there is no DLL a program can call"), its NT code depends on its own scheduler, memory manager and file system, and it is GPL-3.0-only, which in our reading cannot be combined with Linux's GPL-2.0-only code. From Impossible SDK (MIT) the function list is used as a build check.
+- **Kernel part.** `/usr/lib/modules-load.d/win32-ntsync.conf` loads `ntsync`, which Ubuntu's kernels 7.0.0-14, -31 and -38 carry as a module. The driver makes `/dev/ntsync` usable by every user (mode 0666, upstream's choice). systemd ignores a module that a kernel lacks.
+- **Wine version.** Wine uses the driver from 10.16; yabridge 5.1.1 needs Wine 9.21. The 24.04 default stays 9.21 with yabridge. `CMP-WIN32-NTSYNC` (information, never blocks) offers Wine Stable 11.0.0.0 without yabridge.
+- **Old projects** keep the option off, because their confirmed recipe was written without it.
+- **Limits.** Windows drivers (`.sys`) and Microsoft Store apps cannot run. The build check proves that functions exist, not that they behave as on Windows.

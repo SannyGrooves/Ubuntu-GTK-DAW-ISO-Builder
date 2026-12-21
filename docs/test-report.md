@@ -236,3 +236,23 @@ Peak disk was about 28.4 GiB above the starting point. Details are in `docs/phas
   Windows build of the desktop app succeed (cross-compiled; not run on Windows).
 - `node frontend/test/wizard-e2e.mjs`: 15 of 15 steps pass (Chromium, fake engine). Screenshot `docs/evidence/wizard-result-page.png`.
 - `shellcheck -x` clean on `engine/`; hygiene and host-scope checks pass.
+
+## Verification results on record
+
+<!-- generated:builds (isobuilder-cli report; do not edit by hand) -->
+Every `verify.json` under `docs/evidence/`, counted by `isobuilder-cli report`.
+
+| Evidence | Passed | Failed | Not run | Info | Failed checks | Not-run checks |
+|---|---:|---:|---:|---:|---|---|
+| `build3` | 60 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `build4` | 112 | 0 | 13 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `bios-floor:governor`, `bios-floor:pipewire-quantum`, `bios-floor:latency`, `uefi-floor:governor`, `uefi-floor:pipewire-quantum`, `uefi-floor:latency`, `install` |
+| `build5-26.04` | 60 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `v2/ilok-yabridge/final-build` | 79 | 0 | 9 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `install` |
+| `v2/ilok-yabridge/first-build` | 77 | 0 | 9 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `install` |
+| `v2/u0` | 62 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `v2/u1` | 62 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `v2/u4/24.04.5.1/build-1` | 71 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `v2/u5/24.04` | 182 | 0 | 17 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `bios-floor:governor`, `bios-floor:pipewire-quantum`, `bios-floor:latency`, `bios-floor:ilok`, `uefi-floor:governor`, `uefi-floor:pipewire-quantum`, `uefi-floor:latency`, `uefi-floor:ilok`, `install` |
+| `v2/u5/planted-slow-shell` | 174 | 0 | 25 | 1 | — | `bios:ready`, `bios:extensions-active`, `bios:extensions-loaded`, `bios:one-dock`, `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:ready`, `uefi:extensions-active`, `uefi:extensions-loaded`, `uefi:one-dock`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `bios-floor:governor`, `bios-floor:pipewire-quantum`, `bios-floor:latency`, `bios-floor:ilok`, `uefi-floor:governor`, `uefi-floor:pipewire-quantum`, `uefi-floor:latency`, `uefi-floor:ilok`, `install` |
+| `v2/u7/24.04.5.1` | 73 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+<!-- /generated:builds -->

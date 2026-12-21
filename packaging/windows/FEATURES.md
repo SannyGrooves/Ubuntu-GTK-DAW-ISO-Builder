@@ -118,8 +118,8 @@ names masked.
 
 ## Command line and PowerShell
 
-- `isobuilder-cli.exe`: `version`, `preflight`, `new`, `generate [--confirm]`, `check [--simulate]`, `dry-run`,
-  `build [--boot-test=false] [--floor-boot=false]`, `verify`, `diag`, `exit-codes`. Same engine and project
+- `isobuilder-cli.exe`: `version`, `preflight [--project]`, `new`, `generate [--confirm]`, `check [--simulate]`, `dry-run`,
+  `build [--boot-test=false] [--floor-boot=false] [--keep-work]`, `verify`, `diag`, `cache`, `exit-codes`. Same engine and project
   folder as the app.
 - Stable exit codes for scripts (`isobuilder-cli exit-codes`).
 - `dry-run` lists every step, pin and file of a build without writing anything.

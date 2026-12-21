@@ -199,3 +199,34 @@ func TestILokOnlyUpTo2504(t *testing.T) {
 		}
 	}
 }
+
+// The Win32 subsystem's kernel part (D-043) is explained when it will not be used; that never
+// blocks a build.
+func TestWin32NTSyncFinding(t *testing.T) {
+	find := func(p project.Project) *Finding {
+		for _, f := range Static(p, recipe.Result{}) {
+			if f.ID == "CMP-WIN32-NTSYNC" {
+				return &f
+			}
+		}
+		return nil
+	}
+	p := proj()
+	p.Wine = wine.Defaults("24.04")
+	p.Source.NTSync = "yes"
+	f := find(p)
+	if f == nil || f.Severity != Info || f.FixAction != "win32-ntsync" || !strings.Contains(f.Fixes[0], "yabridge") {
+		t.Fatalf("Wine 9.21: %+v", f)
+	}
+	if err := Apply(&p, f.FixAction); err != nil || p.Wine.Yabridge || !p.Wine.Win32Subsystem || find(p) != nil {
+		t.Fatalf("after the fix: %+v %v", p.Wine, err)
+	}
+	p.Source.NTSync = "no"
+	if f := find(p); f == nil || f.Severity != Info || f.FixAction != "" {
+		t.Fatalf("kernel without the driver: %+v", f)
+	}
+	p.Wine.Win32Subsystem = false
+	if f := find(p); f != nil {
+		t.Fatalf("option off: %+v", f)
+	}
+}

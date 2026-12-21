@@ -387,6 +387,9 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 				nr("wine", "msix-install", "the boot check did not run msix-install (no live user or no test package)")
 			}
 		}
+		if r.Wine.Options.Win32Subsystem {
+			win32Checks(r.Wine.Options.Version, s, g, nr)
+		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
 			if v, ok := s.Values["yabridgectl-status"]; ok {
@@ -425,11 +428,30 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	return gateSession(fw, s, out)
 }
 
+// win32Checks judges the Win32 subsystem on a booted ISO (D-043): the DLLs, the kernel's NT sync
+// driver, and whether Wine uses it. Wine before 10.16 cannot use it, so that check is then left
+// out: a check marked not run would make the whole verification incomplete.
+func win32Checks(version string, s Serial, g func(group, id string, ok bool, detail string), nr func(group, id, detail string)) {
+	dev, ok := s.Values["win32-kernel-ntsync"]
+	if !ok {
+		nr("wine", "win32-dlls", "the boot check did not run win32-subsystem (no live user or the tool is missing)")
+		return
+	}
+	dlls := s.Values["win32-win32-dlls"]
+	g("wine", "win32-dlls", s.Values["win32-exit"] == "0" && strings.Contains(dlls, "kernel32=") && strings.Contains(dlls, "user32="),
+		"wineserver "+s.Values["win32-object-manager"]+"; "+s.Values["win32-native-api"]+"; "+dlls+"; Impossible SDK functions present: "+s.Values["win32-sdk-functions"])
+	noDriver := strings.HasPrefix(dev, "not in this kernel")
+	g("wine", "win32-ntsync-driver", noDriver || strings.HasPrefix(dev, "ready"), "/dev/ntsync: "+dev)
+	if used := s.Values["win32-ntsync-used"]; wine.UsesNTSync(version) && !noDriver {
+		g("wine", "win32-ntsync-used", used == "yes", "wineserver holds /dev/ntsync while a Windows program runs: "+used)
+	}
+}
+
 // sessionChecks need the live user's running session; when the readiness gate timed out, a
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true, "win32-ntsync-used": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.

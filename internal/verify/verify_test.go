@@ -59,6 +59,13 @@ ISOBUILDER-CHECK|exe-default-app|wine-run.desktop
 ISOBUILDER-CHECK|binfmt-windows-exe|enabled
 ISOBUILDER-CHECK|exe-binfmt|7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
 ISOBUILDER-CHECK|msix-install|install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
+ISOBUILDER-CHECK|win32-kernel-ntsync|ready (this Wine does not use it; Wine 10.16 or later does)
+ISOBUILDER-CHECK|win32-object-manager|/opt/wine-staging/bin/wineserver
+ISOBUILDER-CHECK|win32-native-api|ntdll.so=present win32u.so=present
+ISOBUILDER-CHECK|win32-win32-dlls|ntdll=2400 kernel32=1600 kernelbase=1900 user32=1000 gdi32=600 win32u=900 advapi32=800
+ISOBUILDER-CHECK|win32-sdk-functions|231 of 234
+ISOBUILDER-CHECK|win32-exit|0
+ISOBUILDER-CHECK|win32-ntsync-used|no
 ISOBUILDER-CHECK|end|now
 `
 
@@ -378,6 +385,36 @@ func TestNoWineAtLogin(t *testing.T) {
 		}
 		if !found {
 			t.Error("no no-wine-at-login check")
+		}
+	}
+}
+
+// TestWin32Checks (D-043): the DLLs and the driver are always judged, the use of the driver only
+// where this Wine and this kernel can.
+func TestWin32Checks(t *testing.T) {
+	r := rec(t)
+	if !r.Wine.Options.Win32Subsystem {
+		t.Fatal("the test recipe must have the Win32 subsystem on")
+	}
+	for _, c := range []struct {
+		name, wine, old, new string
+		dlls, driver, used   Status // "" = no such check
+	}{
+		{"Wine 9.21", "9.21", "", "", Passed, Passed, ""},
+		{"Wine 11, not used", "11.0.0.0", "", "", Passed, Passed, Failed},
+		{"Wine 11, used", "11.0.0.0", "win32-ntsync-used|no", "win32-ntsync-used|yes", Passed, Passed, Passed},
+		{"not loaded", "9.21", "win32-kernel-ntsync|ready", "win32-kernel-ntsync|driver not loaded", Passed, Failed, ""},
+		{"no driver in the kernel", "11.0.0.0", "win32-kernel-ntsync|ready", "win32-kernel-ntsync|not in this kernel", Passed, Passed, ""},
+		{"broken DLL", "9.21", "win32-exit|0", "win32-exit|1", Failed, Passed, ""},
+		{"tool did not run", "11.0.0.0", "win32-kernel-ntsync|", "x|", NotRun, "", ""},
+	} {
+		r.Wine.Options.Version = c.wine
+		m := map[string]Status{}
+		for _, k := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(strings.Replace(goodSerial, c.old, c.new, 1)), r) {
+			m[k.ID] = k.Status
+		}
+		if m["bios:win32-dlls"] != c.dlls || m["bios:win32-ntsync-driver"] != c.driver || m["bios:win32-ntsync-used"] != c.used {
+			t.Errorf("%s: dlls=%q driver=%q used=%q", c.name, m["bios:win32-dlls"], m["bios:win32-ntsync-driver"], m["bios:win32-ntsync-used"])
 		}
 	}
 }

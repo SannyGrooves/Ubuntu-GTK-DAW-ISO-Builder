@@ -195,6 +195,7 @@ wine:
     yabridge: true
     ilok: false
     windows_apps: true
+    win32_subsystem: true
   packages:
     - winehq-staging=9.21~noble-1
     - wine-staging=9.21~noble-1
@@ -425,6 +426,9 @@ steps:
   - id: windows-apps
     stage: 50-wine.sh
     does: .exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)
+  - id: win32-subsystem
+    stage: 50-wine.sh
+    does: NT sync driver at boot, win32-subsystem tool, kernel32/user32 function check (D-043)
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
     does: yabridge release, iLok first-login script

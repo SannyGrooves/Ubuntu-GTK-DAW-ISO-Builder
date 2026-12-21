@@ -20,6 +20,9 @@ args=(-extract /.disk/info "${peek}/.disk/info" -extract /casper/install-sources
 for m in "${core[@]}" filesystem; do
   if grep -qx "'/casper/${m}.manifest'" "${peek}/files.txt"; then args+=(-extract "/casper/${m}.manifest" "${peek}/casper/${m}.manifest"); fi
 done
+# Packed sizes of the files in /casper and of the ISO itself, for the disk plan.
+xorriso -indev "${ISO}" -find /casper -type f -exec lsdl 2>/dev/null > "${peek}/casper-ls.txt" || true
+stat -L -c %s "${ISO}" > "${peek}/iso-bytes"
 xorriso -osirrox on -indev "${ISO}" "${args[@]}" 2>/dev/null || die "cannot extract the ISO's small files"
 # The kernel config (CONFIG_PREEMPT_DYNAMIC for preempt=full) is in the live layer on 24.04 and
 # in the base layer on 26.04; the layout records which. The layers fetched here are kept for
@@ -36,6 +39,16 @@ for layer in "${live}" "${base}"; do
     printf '%s' "${layer}" > "${peek}/kernel-config-layer"
     break
   fi
+done
+# Unpacked size of each core layer for the disk plan (v2 U7, D-042), read from the squashfs
+# directory tables (no unpacking). Layers not fetched above are fetched here; 10-extract.sh reuses them.
+for layer in "${core[@]}"; do
+  if [ ! -s "${WORK}/layers/${layer}.squashfs" ]; then
+    xorriso -osirrox on -indev "${ISO}" -extract "/casper/${layer}.squashfs" "${WORK}/layers/${layer}.squashfs" 2>/dev/null \
+      || die "cannot extract the ${layer} layer"
+  fi
+  unsquashfs -lls "${WORK}/layers/${layer}.squashfs" 2>/dev/null | python3 -I "${ENGINE_DIR}/lib/analyze.py" unpacked \
+    > "${peek}/casper/${layer}.unpacked" || die "cannot list the ${layer} layer"
 done
 python3 -I "${ENGINE_DIR}/lib/analyze.py" facts "${peek}" > "${REPORT}/layout-facts.json"
 # Unknown layouts and releases outside internal/release stop here with "unknown ISO layout".
