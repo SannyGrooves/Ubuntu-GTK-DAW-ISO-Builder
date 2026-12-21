@@ -4,7 +4,7 @@
 # product ISO is not changed. Usage: 97-boot-test.sh build.json BOOT... where BOOT is bios, uefi,
 # bios-floor or uefi-floor. A "-floor" boot runs at the legacy hardware floor
 # (legacy.floor_ram_mib, 2 vCPU; section 9: constrained QEMU machine under both firmwares).
-# U5 (D-032): the test copy is built once, then the boots run side by side when the machine has
+# U5 (D-033): the test copy is built once, then the boots run side by side when the machine has
 # free memory for all of them plus 2 GiB, otherwise one after another. KVM is used when /dev/kvm
 # is writable (Linux, or WSL2 with nested virtualization).
 STAGE=boot-test
