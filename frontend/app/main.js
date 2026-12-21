@@ -401,11 +401,11 @@ function ilokOption() {
   const p = state.project, wv = state.wineVersions;
   const off = !!wv && !wv.ilok; // not offered on this release; a ticked box stays usable so it can be cleared
   return el("div", { class: "check-block" },
-    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; render(); },
+    check("iLok License Manager — experimental, not known to work (SC7)", p.wine.ilok, (v) => { p.wine.ilok = v; if (v && p.source.release === "24.04") p.wine.yabridge = true; render(); },
       { disabled: !p.wine.enabled || (off && !p.wine.ilok) }), status("CMP-ILOK"),
     wv && off ? el("p", { class: "error small", role: "note" }, wv.ilokNotice) : null,
     wv && !off && p.wine.ilok ? el("p", { class: "muted small hint-under", role: "note" },
-      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger.`) : null);
+      `${wv.ilokNotice} Wine 9.4 is installed too, for iLok only: the build compiles it from its official source, which takes much longer and makes the ISO larger. With yabridge, plugins installed with wine-ilok into the iLok prefix run under Wine 9.4 in your DAW.`) : null);
 }
 function pageOptions() {
   const p = state.project;

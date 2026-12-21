@@ -317,7 +317,7 @@ func Generate(p project.Project) (Result, error) {
 				Tag: wine.YabridgeVersion, SHA256: wine.YabridgeSHA256, Licence: "GPL-3.0"})
 		}
 		if p.Wine.ILok {
-			res.Overlay = append(res.Overlay, ilokFiles(p.ID)...)
+			res.Overlay = append(res.Overlay, ilokFiles(p.ID, p.Wine.Yabridge)...)
 			if wine.ILokSupported(p.Source.Release) {
 				r.Pins = append(r.Pins, Pin{ID: "wine-ilok-src", URL: "https://gitlab.winehq.org/wine/wine.git",
 					Tag: "wine-" + wine.ILokWineVersion, Commit: wine.ILokWineCommit, Licence: "LGPL-2.1-or-later"})
@@ -365,13 +365,49 @@ func Generate(p project.Project) (Result, error) {
 	return res, nil
 }
 
-func ilokFiles(osID string) overlay.Set {
+func ilokFiles(osID string, yabridge bool) overlay.Set {
 	var s overlay.Set
 	s.Add(overlay.File{Path: "/etc/xdg/autostart/" + osID + "-ilok-setup.desktop", Feature: "WIN-ILOK", Source: "SC7, S55",
 		Content: "[Desktop Entry]\nType=Application\nName=Set up iLok License Manager (experimental)\nExec=/usr/libexec/" + osID + "/ilok-setup\nOnlyShowIn=GNOME;ubuntu:GNOME;\nNoDisplay=true"})
-	s.Add(overlay.File{Path: "/usr/libexec/" + osID + "/ilok-setup", Mode: "0755", Feature: "WIN-ILOK", Source: "SC7, S55", Content: ILokScript(osID)})
+	s.Add(overlay.File{Path: "/usr/libexec/" + osID + "/ilok-setup", Mode: "0755", Feature: "WIN-ILOK", Source: "SC7, S55", Content: ILokScript(osID, yabridge)})
+	s.Add(overlay.File{Path: "/usr/bin/wine-ilok", Mode: "0755", Feature: "WIN-ILOK", Source: "SC7", Content: WineILokScript})
+	if yabridge {
+		// yabridge starts its Wine host with $WINELOADER when it is set (yabridge 5.1.1,
+		// src/plugin/utils.cpp), and passes the plugin's own prefix in WINEPREFIX. The selector
+		// runs Wine 9.4 for plugins in the iLok prefix and the system Wine for every other
+		// plugin. Wine itself resets WINELOADER to its own path when it starts
+		// (dlls/ntdll/unix/loader.c), so only programs that read it first (yabridge) see it.
+		sel := "/usr/libexec/" + osID + "/wine-select"
+		s.Add(overlay.File{Path: sel, Mode: "0755", Feature: "WIN-ILOK-YABRIDGE", Source: "S54 (yabridge WINELOADER)", Content: WineSelectScript})
+		s.Add(overlay.File{Path: "/etc/environment.d/90-" + osID + "-yabridge-ilok.conf", Feature: "WIN-ILOK-YABRIDGE", Source: "environment.d(5)",
+			Content: "# yabridge: plugins in the iLok prefix (~/.wine-ilok) run under Wine " + wine.ILokWineVersion + ".\nWINELOADER=" + sel + "\n"})
+		s.Add(overlay.File{Path: "/etc/profile.d/90-" + osID + "-yabridge-ilok.sh", Feature: "WIN-ILOK-YABRIDGE", Source: "environment.d(5)",
+			Content: "# yabridge: plugins in the iLok prefix (~/.wine-ilok) run under Wine " + wine.ILokWineVersion + " (also for DAWs started from a terminal).\nexport WINELOADER=" + sel + "\n"})
+	}
 	return s
 }
+
+// WineILokScript runs a Windows program in the iLok prefix with Wine 9.4: use it for iLok
+// License Manager and for the installers of iLok-protected plugins.
+var WineILokScript = `#!/bin/sh
+# Run a Windows program with the iLok Wine (` + wine.ILokWineVersion + `) in the iLok prefix.
+# Example: wine-ilok ~/Downloads/PluginInstaller.exe
+export WINEPREFIX="${WINEPREFIX:-$HOME/.wine-ilok}"
+exec /opt/wine-` + wine.ILokWineVersion + `/bin/wine "$@"
+`
+
+// WineSelectScript is yabridge's WINELOADER: Wine 9.4 for the iLok prefix, else the system Wine.
+var WineSelectScript = `#!/bin/sh
+# yabridge's Wine loader (WINELOADER): plugins in the iLok prefix run with the iLok Wine
+# (` + wine.ILokWineVersion + `), as iLok License Manager does; every other plugin uses the system Wine.
+prefix="${WINEPREFIX:-$HOME/.wine}"
+case "${prefix%/}" in
+  "$HOME/.wine-ilok") w=/opt/wine-` + wine.ILokWineVersion + `/bin/wine ;;
+  *) w=/usr/bin/wine ;;
+esac
+unset WINELOADER
+exec "$w" "$@"
+`
 
 func bundleFiles(osID string) overlay.Set {
 	var s overlay.Set
@@ -404,7 +440,18 @@ touch "$stamp"
 // ILokScript runs once at first login. PACE's installer is not bundled (its licence does not
 // allow redistribution, docs/licences.md); the script asks for consent, fetches nothing on its
 // own, and tells the user how to run the installer they supply.
-func ILokScript(osID string) string {
+func ILokScript(osID string, yabridge bool) string {
+	plugins := ""
+	if yabridge {
+		// The iLok prefix's plugin folders are handed to yabridge, so plugins installed there with
+		// wine-ilok show up in the DAW and run under Wine 9.4 (wine-select).
+		plugins = `p="$HOME/.wine-ilok/drive_c/Program Files"
+for d in "$p/Steinberg/VstPlugins" "$p/Common Files/VST3" "$p/Common Files/CLAP"; do
+  mkdir -p "$d" && yabridgectl add "$d" >/dev/null 2>&1
+done
+yabridgectl sync >/dev/null 2>&1
+`
+	}
 	return `#!/bin/sh
 # iLok License Manager under Wine is EXPERIMENTAL (SC7): it is not known to work.
 set -u
@@ -421,7 +468,7 @@ if zenity --question --title="iLok License Manager (experimental)" --text="iLok 
     case "$f" in *.msi) "$wine" msiexec /i "$f" ;; *) "$wine" "$f" ;; esac
   fi
 fi
-touch "$stamp"
+` + plugins + `touch "$stamp"
 `
 }
 
