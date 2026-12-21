@@ -14,6 +14,7 @@ import (
 	"isobuilder/internal/host"
 	"isobuilder/internal/hostselect"
 	"isobuilder/internal/preflight"
+	"isobuilder/internal/report"
 	"isobuilder/internal/version"
 )
 
@@ -42,6 +43,7 @@ func commands() map[string]command {
 		"verify":     {"re-evaluate the verification of the last build", cmdVerify},
 		"diag":       {"write the diagnostics bundle (secrets redacted) to a zip", cmdDiag},
 		"cache":      {"export or import the build cache (fetched themes, WineHQ packages) as one archive", cmdCache},
+		"report":     {"regenerate the status blocks of features.md and docs/test-report.md; --check fails on drift", cmdReport},
 	}
 }
 
@@ -140,6 +142,42 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 	}
 	if rep.Failed() {
 		return exitcode.PreflightFailed
+	}
+	return exitcode.OK
+}
+
+// cmdReport regenerates the derived status blocks (O12, D-040). With --check it changes nothing
+// and exits 1 when a committed file differs from what it would generate (the CI docs check).
+func cmdReport(ctx context.Context, e *env, args []string) int {
+	fs := newFlags("report", e)
+	root := fs.String("root", ".", "repository root")
+	check := fs.Bool("check", false, "only check; exit 1 if a file is out of date")
+	if err := fs.Parse(args); err != nil {
+		return exitcode.Usage
+	}
+	if *check {
+		stale, err := report.Check(*root)
+		if err != nil {
+			fmt.Fprintln(e.stderr, "report:", err)
+			return exitcode.Failure
+		}
+		if len(stale) > 0 {
+			fmt.Fprintf(e.stderr, "out of date: %s\nrun: go run ./cmd/isobuilder-cli report\n", strings.Join(stale, ", "))
+			return exitcode.Failure
+		}
+		fmt.Fprintln(e.stdout, "status docs are up to date")
+		return exitcode.OK
+	}
+	changed, err := report.Write(*root)
+	if err != nil {
+		fmt.Fprintln(e.stderr, "report:", err)
+		return exitcode.Failure
+	}
+	if len(changed) == 0 {
+		fmt.Fprintln(e.stdout, "status docs are up to date")
+	}
+	for _, p := range changed {
+		fmt.Fprintln(e.stdout, "updated", p)
 	}
 	return exitcode.OK
 }

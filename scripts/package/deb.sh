@@ -12,6 +12,10 @@ install -Dm644 "$(dirname "$0")/isobuilder.desktop" "$root/usr/share/application
 # The icon names in the .desktop file. Without them WSLg shows a blank icon in the Windows Start menu.
 install -Dm644 "$(dirname "$0")/isobuilder.svg" "$root/usr/share/icons/hicolor/scalable/apps/isobuilder.svg"
 install -Dm644 "$(dirname "$0")/isobuilder-256.png" "$root/usr/share/icons/hicolor/256x256/apps/isobuilder.png"
+# Third-party notices (PKG-04), written by scripts/package/notices before packaging.
+if [ -f "$bin/THIRD_PARTY_NOTICES.txt" ]; then
+  install -Dm644 "$bin/THIRD_PARTY_NOTICES.txt" "$root/usr/share/doc/isobuilder/THIRD_PARTY_NOTICES.txt"
+fi
 mkdir -p "$root/DEBIAN"
 cat > "$root/DEBIAN/control" <<CTL
 Package: isobuilder

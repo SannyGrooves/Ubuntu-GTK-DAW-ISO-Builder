@@ -17,6 +17,9 @@ install -Dm755 "$bin/isobuilder" "$app/usr/bin/isobuilder"
 install -Dm755 "$bin/isobuilder-cli" "$app/usr/bin/isobuilder-cli"
 install -Dm644 "$(dirname "$0")/isobuilder.desktop" "$app/isobuilder.desktop"
 install -Dm644 "$(dirname "$0")/isobuilder.svg" "$app/isobuilder.svg"
+if [ -f "$bin/THIRD_PARTY_NOTICES.txt" ]; then
+  install -Dm644 "$bin/THIRD_PARTY_NOTICES.txt" "$app/usr/share/doc/isobuilder/THIRD_PARTY_NOTICES.txt"
+fi
 # shellcheck disable=SC2016 # the AppRun script expands these at run time
 printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/isobuilder" "$@"\n' > "$app/AppRun"
 chmod +x "$app/AppRun"

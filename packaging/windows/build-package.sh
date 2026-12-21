@@ -47,6 +47,7 @@ cp Build-Iso.ps1 "$out/"
 cp packaging/windows/README.md "$out/README.md"
 cp packaging/windows/FEATURES.md "$out/FEATURES.md"
 cp docs/licences.md "$out/LICENCES.md"
+go run ./scripts/package/notices -goos windows -o "$out/THIRD_PARTY_NOTICES.txt"
 cp marketing/screenshots/*.png "$out/screenshots/"
 
 (cd "$out" && sha256sum "$app" isobuilder-cli.exe Build-Iso.ps1 > SHA256SUMS.txt)

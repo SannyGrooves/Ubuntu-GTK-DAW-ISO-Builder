@@ -23,8 +23,8 @@ The git tag could not be pushed from the build session: a tag push reported "Eve
 | O9 installer and installed-system test | P9 installer not tested | U6 | planned | — |
 | O7 disk plan and cleanup | P7 disk use | U7 | planned | — |
 | O11 Windows end to end | P11 WSL2 never run | U8 (checkpoint before) | planned | — |
-| O12 generated status docs | P12 hand-kept status drifts | U0 (manual fixes, done), U9 | in progress | U0 PR (manual part) |
-| O13 SHA-pinned actions, draft release | P13 | U9 | planned | — |
+| O12 generated status docs | P12 hand-kept status drifts | U0 (manual fixes, done), U9 | in progress: `isobuilder-cli report` and the CI check done (D-040); `mainreport.md` final refresh after U8 | U0 PR (manual part), audit PR |
+| O13 SHA-pinned actions, draft release | P13 | U9 | in progress: actions pinned, appimagetool pinned, notices, draft release by hand (D-041); release not run yet | audit PR |
 
 ## Corrections found in U0
 
