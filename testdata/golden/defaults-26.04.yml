@@ -188,6 +188,7 @@ wine:
     yabridge: false
     ilok: false
     windows_apps: true
+    win32_subsystem: true
   packages:
     - winehq-stable=11.0.0.0~resolute-1
     - wine-stable=11.0.0.0~resolute-1
@@ -414,6 +415,9 @@ steps:
   - id: windows-apps
     stage: 50-wine.sh
     does: .exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)
+  - id: win32-subsystem
+    stage: 50-wine.sh
+    does: NT sync driver at boot, win32-subsystem tool, kernel32/user32 function check (D-043)
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

@@ -155,6 +155,7 @@ wine:
     yabridge: false
     ilok: false
     windows_apps: true
+    win32_subsystem: true
   packages: []
   hold: []
   i386: false

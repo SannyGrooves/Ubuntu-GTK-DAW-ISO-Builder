@@ -113,7 +113,7 @@ func Create(ctx context.Context, a host.Adapter, o NewOptions, onEvent func(buil
 	fresh := project.New(o.Name, o.ID, an.Release, time.Now())
 	fresh.WorkDir, fresh.OutputDir = p.WorkDir, p.OutputDir
 	fresh.Source = project.Source{ISO: absISO, SHA256: v.SHA256, SignatureOK: v.Signature == "passed", Release: an.Release, Suite: an.Suite,
-		ShellMajor: an.GnomeShellMajor, PreemptDynamic: an.HasPreemptDynamic(), VolumeID: an.VolumeID, InstallSources: an.InstallSourcesForm}
+		ShellMajor: an.GnomeShellMajor, PreemptDynamic: an.HasPreemptDynamic(), NTSync: an.NTSync(), VolumeID: an.VolumeID, InstallSources: an.InstallSourcesForm}
 	fresh.ISOLabel = o.Label
 	if fresh.ISOLabel == "" {
 		fresh.ISOLabel = DefaultLabel(o.Name, an.Release)

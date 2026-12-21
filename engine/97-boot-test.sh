@@ -27,7 +27,7 @@ case "${ready_timeout}" in ''|*[!0-9]*) ready_timeout="" ;; esac
 # only, to test that a slow session gives "not ready" and not "failed" (U5).
 slow_shell="${ISOBUILDER_BOOT_PLANT_SLOW_SHELL:-}"
 case "${slow_shell}" in ''|*[!0-9]*) slow_shell="" ;; esac
-key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") $(sha256_of "$0") wine=$(jget wine.options.enabled) winapps=$(jget wine.options.windowsApps) ready_timeout=${ready_timeout} slow_shell=${slow_shell}"
+key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") $(sha256_of "$0") wine=$(jget wine.options.enabled) winapps=$(jget wine.options.windowsApps) win32=$(jget wine.options.win32Subsystem) ready_timeout=${ready_timeout} slow_shell=${slow_shell}"
 if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ] || [ "$(cat "${WORK}/boot-test.key" 2>/dev/null)" != "${key}" ]; then
   progress running "build the test copy"
   C="${ISO_TREE}/casper"
