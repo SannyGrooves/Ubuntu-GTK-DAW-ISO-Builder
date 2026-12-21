@@ -1,0 +1,44 @@
+#!/bin/sh
+# wine-run: start a Windows program, installer or shortcut with the system's Wine.
+# Installed by ISO Builder (Windows apps by default). Used three ways:
+#   wine-run --open FILE [ARGS]  from the file manager (cd to the file's folder first)
+#   wine-run FILE [ARGS]         from a terminal
+#   ./setup.exe [ARGS]           through binfmt_misc (/usr/lib/binfmt.d/windows-exe.conf)
+set -u
+open=0
+if [ "${1:-}" = "--open" ]; then open=1; shift; fi
+say() {
+  # In the desktop there is no terminal to read an error, so show it in a dialog.
+  if [ "${open}" = 1 ] && command -v zenity >/dev/null 2>&1; then
+    zenity --error --title="Windows program" --text="$1" 2>/dev/null
+  fi
+  printf 'wine-run: %s\n' "$1" >&2
+}
+[ $# -ge 1 ] || { say "usage: wine-run [--open] FILE [ARGS...]"; exit 2; }
+wine=$(command -v wine 2>/dev/null || true)
+if [ -z "${wine}" ]; then
+  for w in /opt/wine-staging/bin/wine /opt/wine-stable/bin/wine /opt/wine-devel/bin/wine; do
+    [ -x "${w}" ] && { wine=${w}; break; }
+  done
+fi
+[ -n "${wine}" ] || { say "Wine is not installed, so Windows programs cannot run."; exit 127; }
+f=$1; shift
+[ -e "${f}" ] || { say "${f} does not exist."; exit 2; }
+case "${f}" in
+  /*) ;;
+  *) f="$(pwd)/${f}" ;;
+esac
+if [ "${open}" = 1 ]; then cd "$(dirname "${f}")" || true; fi
+lower=$(printf '%s' "${f}" | tr '[:upper:]' '[:lower:]')
+case "${lower}" in
+  *.dll|*.sys|*.ocx|*.cpl|*.efi)
+    say "$(basename "${f}") is a Windows library or driver, not a program, so it cannot be started."; exit 2 ;;
+  *.msix|*.appx|*.msixbundle|*.appxbundle)
+    if [ "${open}" = 1 ]; then exec msix-install --gui "${f}"; fi
+    exec msix-install "${f}" ;;
+  *.msi)
+    exec "${wine}" msiexec /i "${f}" "$@" ;;
+  *.lnk|*.bat|*.cmd|*.url)
+    exec "${wine}" start /unix "${f}" "$@" ;;
+esac
+exec "${wine}" "${f}" "$@"

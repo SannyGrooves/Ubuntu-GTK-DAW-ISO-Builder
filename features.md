@@ -144,6 +144,7 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | WIN-05 | iLok first-login flow (opt-in, experimental) | P2 | 6 | done, not booted (experimental) |
 | WIN-06 | Source-build option for a requested version | P2 | 6 | planned (option only) |
 | WIN-07 | WineHQ suites for oracular, plucky, questing and stonking; default is winehq-stable (10.0.0.0 on 24.10, 11.0.0.0 elsewhere); i386 on noble, oracular and plucky only (D-027) | P2 | — | done, not booted |
+| WIN-08 | Windows apps by default: `.exe`/`.msi`/`.lnk` open with Wine, `./program.exe` through binfmt_misc, `.msix`/`.appx` install with `msix-install` (D-032) | P1 | — | done, unit-tested, not booted |
 
 ## Ubuntu package data (APT)
 | ID | Feature | Pri | Phase | Status |

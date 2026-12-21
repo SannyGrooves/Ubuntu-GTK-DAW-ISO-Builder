@@ -17,7 +17,7 @@
     updates: { autoUpdatesOff: true },
     audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, rtcqs: true },
     legacy: { zram: true, zramHostMemoryLimitMiB: 4096, compression: "zstd", blockSize: "128K", lean: false },
-    wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false },
+    wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false, windowsApps: true },
     penguinsEggs: false, removeSnaps: [], removePackages: [], extraFiles: [], shellSteps: [], page: 2,
   });
   const recipeFor = (p) => `schema: isobuilder/recipe/v1\nos:\n  id: ${p.id}\n  version: ${p.version}\naudio:\n  quantum: ${p.audio.quantum}\n  mitigations_off: ${p.audio.mitigationsOff}\n`;

@@ -187,6 +187,7 @@ wine:
     source: winehq
     yabridge: true
     ilok: false
+    windows_apps: true
   packages:
     - winehq-staging=9.21~noble-1
     - wine-staging=9.21~noble-1
@@ -394,6 +395,9 @@ steps:
   - id: wine
     stage: 50-wine.sh
     does: WineHQ repository with the pinned key, exact versions, hold
+  - id: windows-apps
+    stage: 50-wine.sh
+    does: .exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
     does: yabridge release, iLok first-login script

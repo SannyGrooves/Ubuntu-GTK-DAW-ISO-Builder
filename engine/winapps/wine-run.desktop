@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Program (Wine)
+GenericName=Windows program loader
+Comment=Run Windows programs, installers and shortcuts with Wine
+Exec=/usr/bin/wine-run --open %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+Categories=System;Emulator;
+MimeType=application/x-msdownload;application/x-ms-dos-executable;application/x-dosexec;application/vnd.microsoft.portable-executable;application/x-ms-ne-executable;application/x-msi;application/x-ms-shortcut;application/x-bat;

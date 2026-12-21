@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Windows App Installer (Wine)
+GenericName=MSIX and APPX installer
+Comment=Install Windows .msix and .appx packages into Wine and add them to the app grid
+Exec=/usr/bin/msix-install --gui %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+Categories=System;Emulator;
+MimeType=application/msix;application/appx;application/msixbundle;application/appxbundle;

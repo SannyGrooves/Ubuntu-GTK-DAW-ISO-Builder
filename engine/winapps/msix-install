@@ -1,0 +1,439 @@
+#!/usr/bin/python3 -I
+"""msix-install: install a Windows .msix/.appx package (or .msixbundle/.appxbundle) into Wine.
+
+Installed by ISO Builder (Windows apps by default). MSIX and APPX are signed zip containers with
+an AppxManifest.xml; Windows installs them through its AppX service, which Wine does not have.
+This tool does the parts Wine needs for a packaged *desktop* (Win32, "full trust") program:
+
+  - picks the x64, neutral or x86 package out of a bundle;
+  - unpacks the package into <prefix>/drive_c/Program Files/WindowsApps/<Name>_<Version>_<Arch>;
+  - copies the package's VFS system DLLs next to the program (Windows looks there first, so
+    Wine's own system32 stays untouched) and its VFS fonts into the prefix;
+  - adds a launcher with the package's name and logo to the app grid;
+  - remembers what it wrote, so --remove takes it away again.
+
+It refuses what Wine cannot run: Universal Windows Platform (UWP) apps, ARM-only packages and
+encrypted Store packages (.emsix/.eappx). The package signature is not checked: Wine has no
+Windows certificate store to check it against, so install packages only from sources you trust.
+
+Usage:
+  msix-install [--gui] [--prefix DIR] PACKAGE   install (an older version of the same app is replaced)
+  msix-install --list                          list installed packages
+  msix-install --remove NAME                   remove an installed package
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+# Wine on amd64 runs x64 and x86 programs; neutral packages carry either.
+ARCH_ORDER = ["x64", "neutral", "x86"]
+# Package metadata that is not part of the program.
+SKIP_FILES = {"[content_types].xml", "appxblockmap.xml", "appxsignature.p7x", "codeintegrity.cat"}
+SKIP_DIRS = ("appxmetadata/",)
+VFS_SYSTEM = {"systemx64", "systemx86", "system"}
+# Dependencies that are known to matter under Wine, with what to do about them.
+DEPENDENCY_NOTES = {
+    "microsoft.vclibs": "It uses Microsoft's Visual C++ runtime. If it does not start, run: winetricks vcrun2022",
+    "microsoft.net.native": "It uses .NET Native, which is part of UWP; it may not start under Wine.",
+    "microsoft.windowsappruntime": "It uses the Windows App SDK runtime, which Wine does not provide; it may not start.",
+    "microsoft.ui.xaml": "It uses WinUI (Microsoft.UI.Xaml), which Wine does not provide; it may not start.",
+}
+
+
+class Fail(Exception):
+    pass
+
+
+def data_home() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+
+
+def records_dir() -> Path:
+    return data_home() / "msix-install"
+
+
+def local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def kids(el, name):
+    return [c for c in el if local(c.tag) == name]
+
+
+def first(el, name):
+    for c in el.iter():
+        if local(c.tag) == name:
+            return c
+    return None
+
+
+def attr(el, name, default=""):
+    # Manifest attributes are unqualified, except a few in extension namespaces.
+    if el is None:
+        return default
+    for k, v in el.attrib.items():
+        if local(k) == name:
+            return v
+    return default
+
+
+def part_name(zip_name: str) -> str:
+    """Zip entry name to a relative path. MSIX is an OPC package: names are percent-encoded."""
+    n = urllib.parse.unquote(zip_name).replace("\\", "/")
+    parts = [p for p in n.split("/") if p not in ("", ".")]
+    if n.startswith("/") or any(p == ".." for p in parts) or (parts and re.match(r"^[A-Za-z]:", parts[0])):
+        raise Fail(f"the package holds an unsafe path: {zip_name}")
+    return "/".join(parts)
+
+
+def open_zip(path: Path) -> zipfile.ZipFile:
+    try:
+        return zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError) as e:
+        low = path.name.lower()
+        if low.endswith((".emsix", ".eappx", ".emsixbundle", ".eappxbundle")):
+            raise Fail("this is an encrypted Microsoft Store package; it can only be installed on Windows.")
+        raise Fail(f"{path.name} is not an MSIX or APPX package ({e}).")
+
+
+def lower_names(z: zipfile.ZipFile) -> dict:
+    return {part_name(i.filename).lower(): i for i in z.infolist() if not i.is_dir()}
+
+
+def pick_from_bundle(z: zipfile.ZipFile, names: dict, tmp: Path) -> Path:
+    root = ET.fromstring(z.read(names["appxmetadata/appxbundlemanifest.xml"]))
+    best, best_rank = None, len(ARCH_ORDER)
+    seen = []
+    for p in root.iter():
+        if local(p.tag) != "Package" or attr(p, "Type", "application").lower() != "application":
+            continue
+        arch = attr(p, "Architecture", "neutral").lower()
+        seen.append(arch)
+        if arch in ARCH_ORDER and ARCH_ORDER.index(arch) < best_rank:
+            best, best_rank = p, ARCH_ORDER.index(arch)
+    if best is None:
+        raise Fail("the bundle has no x64, x86 or neutral program package (it has: "
+                   + (", ".join(sorted(set(seen))) or "none") + "); Wine on this PC cannot run it.")
+    inner = part_name(attr(best, "FileName"))
+    info = names.get(inner.lower())
+    if info is None:
+        raise Fail(f"the bundle names {inner}, but does not contain it.")
+    out = tmp / Path(inner).name
+    with z.open(info) as src, open(out, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+    return out
+
+
+def read_manifest(z: zipfile.ZipFile, names: dict) -> dict:
+    root = ET.fromstring(z.read(names["appxmanifest.xml"]))
+    ident = first(root, "Identity")
+    if ident is None:
+        raise Fail("AppxManifest.xml has no Identity.")
+    name, version = attr(ident, "Name"), attr(ident, "Version", "0")
+    arch = attr(ident, "ProcessorArchitecture", "neutral").lower()
+    if not re.fullmatch(r"[A-Za-z0-9.\-]+", name or ""):
+        raise Fail(f"the package name {name!r} is not valid.")
+    if not re.fullmatch(r"[0-9.]+", version):
+        raise Fail(f"the package version {version!r} is not valid.")
+    if arch not in ARCH_ORDER:
+        raise Fail(f"this package is built for {arch}; Wine on this PC runs only x64 and x86 programs.")
+    props = first(root, "Properties")
+
+    def text(tag):
+        el = first(props, tag) if props is not None else None
+        return (el.text or "").strip() if el is not None else ""
+
+    def plain(s, fallback):
+        # ms-resource: strings live in resources.pri, which only Windows can read.
+        return fallback if not s or s.startswith("ms-resource:") else s
+
+    display = plain(text("DisplayName"), name)
+    publisher = plain(text("PublisherDisplayName"), attr(ident, "Publisher"))
+    if (text("Framework") or "").lower() == "true":
+        raise Fail(f"{display} is a framework package that other apps use; it is not an app by itself.")
+    apps = []
+    for a in root.iter():
+        if local(a.tag) != "Application":
+            continue
+        exe = attr(a, "Executable")
+        entry = attr(a, "EntryPoint")
+        ve = next((c for c in a.iter() if local(c.tag) == "VisualElements"), None)
+        apps.append({
+            "id": attr(a, "Id"), "exe": part_name(exe) if exe else "", "entry": entry,
+            "display": plain(attr(ve, "DisplayName"), display),
+            "description": plain(attr(ve, "Description"), ""),
+            "logos": [x for x in (attr(ve, "Square150x150Logo"), attr(ve, "Square44x44Logo"), text("Logo")) if x],
+            "full_trust": full_trust(entry, attr(a, "RuntimeBehavior")),
+        })
+    if not apps or not any(x["exe"] for x in apps):
+        raise Fail(f"{display} has no program for Wine to start (it is a resource, framework or web package).")
+    runnable = [x for x in apps if x["exe"] and x["full_trust"]]
+    if not runnable:
+        raise Fail(f"{display} is a Universal Windows Platform (UWP) app. Wine runs classic Windows "
+                   "desktop programs only, so it cannot run this one.")
+    deps = [attr(d, "Name") for d in root.iter() if local(d.tag) == "PackageDependency"]
+    notes = []
+    for d in deps:
+        for k, v in DEPENDENCY_NOTES.items():
+            if d.lower().startswith(k) and v not in notes:
+                notes.append(v)
+    if any(k == "registry.dat" for k in names):
+        notes.append("It carries registry settings (Registry.dat) that are not imported; most apps write their own on first start.")
+    return {"name": name, "version": version, "arch": arch, "display": display, "publisher": publisher,
+            "apps": runnable, "dependencies": deps, "notes": notes}
+
+
+def full_trust(entry: str, behavior: str) -> bool:
+    """A packaged desktop (Win32) program, which Wine can run, rather than a UWP app."""
+    if behavior in ("packagedClassicApp", "win32App"):
+        return True
+    if behavior == "windowsApp":
+        return False
+    return entry in ("", "Windows.FullTrustApplication")
+
+
+def find_wine() -> str:
+    w = shutil.which("wine")
+    if w:
+        return w
+    for c in ("/opt/wine-staging/bin/wine", "/opt/wine-stable/bin/wine", "/opt/wine-devel/bin/wine"):
+        if os.access(c, os.X_OK):
+            return c
+    raise Fail("Wine is not installed, so Windows apps cannot be installed.")
+
+
+def ensure_prefix(prefix: Path) -> None:
+    if (prefix / "drive_c" / "windows").is_dir():
+        return
+    wine = find_wine()
+    env = dict(os.environ, WINEPREFIX=str(prefix), WINEDEBUG="-all")
+    r = subprocess.run([wine, "wineboot", "--init"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if r.returncode != 0 or not (prefix / "drive_c").is_dir():
+        raise Fail(f"Wine could not set up {prefix}: {r.stderr.strip()[-400:]}")
+    subprocess.run([os.path.join(os.path.dirname(wine), "wineserver"), "-w"], env=env, check=False)
+
+
+def find_logo(base: Path, ref: str):
+    """Logo "Assets\\Logo.png" is stored as Assets/Logo.scale-200.png and so on: take the largest."""
+    rel = Path(part_name(ref))
+    folder = base / rel.parent
+    if not folder.is_dir():
+        return None
+    stem, ext = rel.stem.lower(), rel.suffix.lower()
+    hits = [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ext
+            and ext in (".png", ".jpg", ".jpeg", ".svg")
+            and (p.stem.lower() == stem or p.stem.lower().startswith(stem + "."))]
+    return max(hits, key=lambda p: p.stat().st_size) if hits else None
+
+
+def desktop_quote(s: str) -> str:
+    """One Exec argument (Desktop Entry spec): quoted, then escaped for the key file."""
+    q = '"' + re.sub(r'(["`$\\])', r"\\\1", s) + '"'
+    return q.replace("\\", "\\\\").replace("%", "%%")
+
+
+def desktop_value(s: str) -> str:
+    return s.replace("\\", "\\\\").replace("\n", " ").replace("\r", " ").replace("\t", " ")
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", s).strip("-") or "app"
+
+
+def remove(name: str, quiet=False) -> bool:
+    rec_path = records_dir() / f"{slug(name)}.json"
+    if not rec_path.is_file():
+        if not quiet:
+            raise Fail(f"{name} is not installed (see msix-install --list).")
+        return False
+    rec = json.loads(rec_path.read_text())
+    for f in rec.get("files", []):
+        try:
+            Path(f).unlink()
+        except FileNotFoundError:
+            pass
+    d = Path(rec["dir"])
+    # Only ever remove a folder this tool made.
+    if d.is_dir() and d.parent.name == "WindowsApps":
+        shutil.rmtree(d)
+    rec_path.unlink()
+    refresh_menus()
+    return True
+
+
+def refresh_menus() -> None:
+    apps = data_home() / "applications"
+    if shutil.which("update-desktop-database") and apps.is_dir():
+        subprocess.run(["update-desktop-database", str(apps)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def install(pkg: Path, prefix: Path, confirm) -> dict:
+    with tempfile.TemporaryDirectory(prefix="msix-install.") as t:
+        tmp = Path(t)
+        z = open_zip(pkg)
+        names = lower_names(z)
+        if "appxmetadata/appxbundlemanifest.xml" in names:
+            z = open_zip(pick_from_bundle(z, names, tmp))
+            names = lower_names(z)
+        if "appxmanifest.xml" not in names:
+            raise Fail(f"{pkg.name} has no AppxManifest.xml, so it is not an MSIX or APPX app package.")
+        m = read_manifest(z, names)
+        if not confirm(m):
+            raise SystemExit(1)
+        ensure_prefix(prefix)
+        remove(m["name"], quiet=True)
+        dest = prefix / "drive_c" / "Program Files" / "WindowsApps" / f"{m['name']}_{m['version']}_{m['arch']}"
+        if dest.exists():
+            shutil.rmtree(dest)
+        dest.mkdir(parents=True)
+        files = []
+        for low, info in names.items():
+            if low in SKIP_FILES or low.startswith(SKIP_DIRS):
+                continue
+            out = dest / part_name(info.filename)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, open(out, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        # VFS: system DLLs next to each program, fonts into the prefix. Program Files and the
+        # other folders stay where the manifest's paths point.
+        vfs = next((p for p in dest.iterdir() if p.is_dir() and p.name.lower() == "vfs"), None)
+        exe_dirs = {(dest / a["exe"]).parent for a in m["apps"]}
+        if vfs:
+            for d in vfs.iterdir():
+                if d.is_dir() and d.name.lower() in VFS_SYSTEM:
+                    for f in d.rglob("*"):
+                        if f.is_file():
+                            for ed in exe_dirs:
+                                target = ed / f.relative_to(d)
+                                if not target.exists():
+                                    target.parent.mkdir(parents=True, exist_ok=True)
+                                    shutil.copy2(f, target)
+                elif d.is_dir() and d.name.lower() == "fonts":
+                    fonts = prefix / "drive_c" / "windows" / "Fonts"
+                    fonts.mkdir(parents=True, exist_ok=True)
+                    for f in d.iterdir():
+                        if f.is_file() and not (fonts / f.name).exists():
+                            shutil.copy2(f, fonts / f.name)
+                            files.append(str(fonts / f.name))
+        apps_dir = data_home() / "applications"
+        icons_dir = data_home() / "icons" / "msix-install"
+        apps_dir.mkdir(parents=True, exist_ok=True)
+        runner = shutil.which("wine-run") or "/usr/bin/wine-run"
+        launchers = []
+        for a in m["apps"]:
+            exe = dest / a["exe"]
+            if not exe.is_file():
+                raise Fail(f"the manifest names {a['exe']}, but the package does not contain it.")
+            icon = "application-x-executable"
+            for ref in a["logos"]:
+                logo = find_logo(dest, ref)
+                if logo:
+                    icons_dir.mkdir(parents=True, exist_ok=True)
+                    ic = icons_dir / f"{slug(m['name'])}-{slug(a['id'])}{logo.suffix.lower()}"
+                    shutil.copy2(logo, ic)
+                    files.append(str(ic))
+                    icon = str(ic)
+                    break
+            df = apps_dir / f"msix-{slug(m['name'])}-{slug(a['id'])}.desktop"
+            comment = a["description"] or f"Windows app from {m['publisher'] or 'a package'}, runs with Wine"
+            df.write_text("\n".join([
+                "[Desktop Entry]", "Type=Application",
+                f"Name={desktop_value(a['display'])}",
+                f"Comment={desktop_value(comment)}",
+                f"Exec=env WINEPREFIX={desktop_quote(str(prefix))} {desktop_quote(runner)} --open {desktop_quote(str(exe))}",
+                f"Path={desktop_value(str(exe.parent))}",
+                f"Icon={desktop_value(icon)}",
+                f"StartupWMClass={desktop_value(exe.name.lower())}",
+                "Terminal=false", "Categories=Wine;", "X-MSIX-Package=" + m["name"], "",
+            ]))
+            df.chmod(0o755)
+            files.append(str(df))
+            launchers.append(a["display"])
+        rec = {"name": m["name"], "version": m["version"], "arch": m["arch"], "display": m["display"],
+               "publisher": m["publisher"], "prefix": str(prefix), "dir": str(dest), "files": files,
+               "launchers": launchers, "dependencies": m["dependencies"], "notes": m["notes"],
+               "source": str(pkg)}
+        records_dir().mkdir(parents=True, exist_ok=True)
+        (records_dir() / f"{slug(m['name'])}.json").write_text(json.dumps(rec, indent=2) + "\n")
+        refresh_menus()
+        return rec
+
+
+def has_zenity() -> bool:
+    return bool(shutil.which("zenity")) and bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def zenity(*args) -> bool:
+    return subprocess.run(["zenity", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="msix-install", description="Install Windows .msix/.appx packages into Wine.")
+    ap.add_argument("package", nargs="?", help=".msix, .appx, .msixbundle or .appxbundle file")
+    ap.add_argument("--gui", action="store_true", help="ask and report in dialogs (used by the file manager)")
+    ap.add_argument("--prefix", help="Wine prefix (default: $WINEPREFIX or ~/.wine)")
+    ap.add_argument("--list", action="store_true", help="list installed packages")
+    ap.add_argument("--remove", metavar="NAME", help="remove an installed package")
+    ap.add_argument("--yes", action="store_true", help="do not ask before installing")
+    a = ap.parse_args(argv)
+    gui = a.gui and has_zenity()
+
+    def error(msg: str) -> int:
+        if gui:
+            zenity("--error", "--title=Windows app", "--width=420", f"--text={msg}")
+        print(f"msix-install: {msg}", file=sys.stderr)
+        return 1
+
+    try:
+        if a.list:
+            for f in sorted(records_dir().glob("*.json")) if records_dir().is_dir() else []:
+                r = json.loads(f.read_text())
+                print(f"{r['name']}\t{r['version']}\t{r['display']}\t{r['dir']}")
+            return 0
+        if a.remove:
+            remove(a.remove)
+            print(f"removed {a.remove}")
+            return 0
+        if not a.package:
+            ap.print_usage(sys.stderr)
+            return 2
+        pkg = Path(a.package).resolve()
+        if not pkg.is_file():
+            return error(f"{a.package} does not exist.")
+        prefix = Path(a.prefix or os.environ.get("WINEPREFIX") or Path.home() / ".wine").expanduser().resolve()
+
+        def confirm(m) -> bool:
+            if a.yes or not gui:
+                return True
+            text = (f"Install {m['display']} {m['version']}"
+                    + (f" from {m['publisher']}" if m["publisher"] else "") + " to run with Wine?\n\n"
+                    "The package's signature is not checked: install it only if you trust where it came from.")
+            if m["notes"]:
+                text += "\n\n" + "\n".join(m["notes"])
+            return zenity("--question", "--title=Install Windows app", "--width=460", f"--text={text}")
+
+        rec = install(pkg, prefix, confirm)
+        msg = f"Installed {rec['display']} {rec['version']}: open it from the app grid ({', '.join(rec['launchers'])})."
+        if rec["notes"]:
+            msg += "\n" + "\n".join(rec["notes"])
+        if gui:
+            zenity("--info", "--title=Windows app installed", "--width=420", f"--text={msg}")
+        print(msg)
+        return 0
+    except Fail as e:
+        return error(str(e))
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, OSError) as e:
+        return error(f"the package could not be read: {e}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

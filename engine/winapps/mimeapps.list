@@ -1,0 +1,13 @@
+[Default Applications]
+application/x-msdownload=wine-run.desktop
+application/x-ms-dos-executable=wine-run.desktop
+application/x-dosexec=wine-run.desktop
+application/vnd.microsoft.portable-executable=wine-run.desktop
+application/x-ms-ne-executable=wine-run.desktop
+application/x-msi=wine-run.desktop
+application/x-ms-shortcut=wine-run.desktop
+application/x-bat=wine-run.desktop
+application/msix=msix-install.desktop
+application/appx=msix-install.desktop
+application/msixbundle=msix-install.desktop
+application/appxbundle=msix-install.desktop
