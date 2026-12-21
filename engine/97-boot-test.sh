@@ -23,7 +23,7 @@ test_iso="${WORK}/boot-test.iso"
 # copy's kernel command line, to test the not-ready path (U5).
 ready_timeout="${ISOBUILDER_BOOT_READY_TIMEOUT:-}"
 case "${ready_timeout}" in ''|*[!0-9]*) ready_timeout="" ;; esac
-key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") wine=$(jget wine.options.enabled) ready_timeout=${ready_timeout}"
+key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") $(sha256_of "$0") wine=$(jget wine.options.enabled) winapps=$(jget wine.options.windowsApps) ready_timeout=${ready_timeout}"
 if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ] || [ "$(cat "${WORK}/boot-test.key" 2>/dev/null)" != "${key}" ]; then
   progress running "build the test copy"
   C="${ISO_TREE}/casper"
@@ -35,6 +35,29 @@ if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ] || [ "$(
   if [ "$(jget wine.options.enabled)" = true ]; then
     [ -f "${CACHE}/wine-sample-exe.exe" ] || die "the Wine sample .exe is not fetched"
     install -D -m 0644 "${CACHE}/wine-sample-exe.exe" "${sample}"
+    if [ "$(jget wine.options.windowsApps)" = true ]; then
+      # A desktop (full-trust) MSIX made here around the same sample program, for msix-install.
+      python3 -I - "${sample}" "${sample%.exe}.msix" <<'PY'
+import sys, zipfile
+exe, out = sys.argv[1], sys.argv[2]
+manifest = """<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+  <Identity Name="ISOBuilder.BootCheck" Version="1.0.0.0" Publisher="CN=ISO Builder boot check" ProcessorArchitecture="x86"/>
+  <Properties><DisplayName>Boot check sample</DisplayName><PublisherDisplayName>ISO Builder</PublisherDisplayName><Logo>Assets\\Logo.png</Logo></Properties>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+  <Applications>
+    <Application Id="App" Executable="VFS\\ProgramFilesX86\\BootCheck\\7zr.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Boot check sample" Description="7-Zip console" Square150x150Logo="Assets\\Logo.png" Square44x44Logo="Assets\\Logo.png" BackgroundColor="transparent"/>
+    </Application>
+  </Applications>
+</Package>"""
+with zipfile.ZipFile(out, "w") as z:
+    z.writestr("AppxManifest.xml", manifest)
+    z.write(exe, "VFS/ProgramFilesX86/BootCheck/7zr.exe")
+PY
+    fi
   fi
   mkdir -p "${LIVE}/etc/systemd/system/graphical.target.wants"
   cat > "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" <<'UNIT'

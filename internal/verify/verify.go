@@ -301,6 +301,25 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		} else {
 			nr("wine", "sample-exe", "the boot check did not run the sample .exe (no live user or no wine)")
 		}
+		if r.Wine.Options.WindowsApps {
+			// D-032: .exe opens with wine-run, "./x.exe" runs through binfmt_misc, and msix-install
+			// installs a package whose program then runs.
+			v := s.Values["exe-default-app"]
+			g("wine", "exe-default-app", v == "wine-run.desktop", "xdg-mime default for application/x-msdownload: "+v)
+			b := s.Values["binfmt-windows-exe"]
+			g("wine", "binfmt-windows-exe", b == "enabled", "/proc/sys/fs/binfmt_misc/windows-exe: "+b)
+			if v, ok := s.Values["exe-binfmt"]; ok {
+				g("wine", "exe-binfmt", strings.Contains(v, "7-Zip") && strings.HasSuffix(v, "exit=0"), "./7zr.exe i: "+truncate(v, 300))
+			} else {
+				nr("wine", "exe-binfmt", "the boot check did not run ./7zr.exe (no live user or no sample)")
+			}
+			if v, ok := s.Values["msix-install"]; ok {
+				g("wine", "msix-install", strings.HasPrefix(v, "install-exit=0") && strings.Contains(v, "7-Zip") && strings.HasSuffix(v, "exit=0"),
+					"msix-install on a test package, then its program: "+truncate(v, 300))
+			} else {
+				nr("wine", "msix-install", "the boot check did not run msix-install (no live user or no test package)")
+			}
+		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
 			if v, ok := s.Values["yabridgectl-status"]; ok {
@@ -336,7 +355,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.

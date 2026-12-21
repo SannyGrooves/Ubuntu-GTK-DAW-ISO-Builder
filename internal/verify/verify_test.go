@@ -52,6 +52,10 @@ ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
 ISOBUILDER-CHECK|yabridgectl|present
 ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12 exit=0
 ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto>  libyabridge-vst2.so: /usr/lib/libyabridge-vst2.so (64-bit) exit=0
+ISOBUILDER-CHECK|exe-default-app|wine-run.desktop
+ISOBUILDER-CHECK|binfmt-windows-exe|enabled
+ISOBUILDER-CHECK|exe-binfmt|7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
+ISOBUILDER-CHECK|msix-install|install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
 ISOBUILDER-CHECK|end|now
 `
 
@@ -260,6 +264,29 @@ func TestILokYabridgeChecks(t *testing.T) {
 	bad := strings.Replace(good, "wine-select-ilok|wine-9.4", "wine-select-ilok|wine-9.21 (Staging)", 1)
 	bad = strings.Replace(bad, "wineloader-session|/usr/libexec/studio-desk/wine-select", "wineloader-session|", 1)
 	if s := status(bad); s["bios:ilok-yabridge-loader"] != Failed || s["bios:ilok-yabridge-wine"] != Failed {
+		t.Fatalf("%v", s)
+	}
+}
+
+// TestWindowsAppsChecks (D-032 booted): default handler, binfmt_misc and msix-install.
+func TestWindowsAppsChecks(t *testing.T) {
+	r := rec(t)
+	if !r.Wine.Options.WindowsApps {
+		t.Skip("the test recipe has Windows apps off")
+	}
+	status := func(serial string) map[string]Status {
+		m := map[string]Status{}
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			m[c.ID] = c.Status
+		}
+		return m
+	}
+	if s := status(goodSerial); s["bios:exe-default-app"] != Passed || s["bios:binfmt-windows-exe"] != Passed || s["bios:exe-binfmt"] != Passed || s["bios:msix-install"] != Passed {
+		t.Fatalf("%v", s)
+	}
+	bad := strings.Replace(goodSerial, "exe-default-app|wine-run.desktop", "exe-default-app|org.gnome.FileRoller.desktop", 1)
+	bad = strings.Replace(bad, "msix-install|install-exit=0", "msix-install|install-exit=1", 1)
+	if s := status(bad); s["bios:exe-default-app"] != Failed || s["bios:msix-install"] != Failed {
 		t.Fatalf("%v", s)
 	}
 }
