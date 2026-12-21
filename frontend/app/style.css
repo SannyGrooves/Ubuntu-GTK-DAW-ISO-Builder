@@ -80,7 +80,7 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6p
 .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; border: 1px solid var(--line); }
 .badge.pass, .badge.passed, .badge.ok { color: var(--ok); border-color: var(--ok); }
 .badge.fail, .badge.failed, .badge.error { color: var(--fail); border-color: var(--fail); }
-.badge.warn, .badge.warning, .badge.not-run, .badge.skipped { color: var(--warn); border-color: var(--warn); }
+.badge.warn, .badge.warning, .badge.not-run, .badge.not-ready, .badge.skipped { color: var(--warn); border-color: var(--warn); }
 .badge.running { color: var(--accent); border-color: var(--accent); }
 .badge.locked, .badge.official, .badge.github, .badge.info { color: var(--muted); }
 .error { color: var(--fail); border: 1px solid var(--fail); padding: 8px; border-radius: 6px; white-space: pre-wrap; }

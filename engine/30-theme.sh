@@ -65,6 +65,16 @@ progress running "whitesur-icons: install.sh ${icon_args[*]}"
 ( cd "${stage}/whitesur-icons" && as_builder "${stage}/home" ./install.sh "${icon_args[@]}" ) > "${REPORT}/whitesur-icons.log" 2>&1 \
   || { tail -20 "${REPORT}/whitesur-icons.log"; die "WhiteSur icon install.sh failed"; }
 [ -d "${stage}/out/usr/share/icons/$(t icon_name)" ] || die "icon theme $(t icon_name) missing"
+# WhiteSur's start-here icons draw another vendor's logo, and Logo Menu and other menus show
+# start-here in the top bar. Every start-here and start-here-symbolic icon of the WhiteSur themes
+# is replaced with a neutral grid drawn here (no trademarked artwork). Distribution-specific
+# variants (start-here-kde, start-here-manjaro, ...) keep their own logos.
+neutral='<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><!-- isobuilder-neutral-start-here --><g fill="#2e3436"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1"/><rect x="11" y="1" width="4" height="4" rx="1"/><rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1"/><rect x="1" y="11" width="4" height="4" rx="1"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/></g></svg>'
+n=0
+while IFS= read -r -d '' f; do
+  rm -f "${f}"; printf '%s\n' "${neutral}" > "${f}"; n=$((n + 1))
+done < <(find "${stage}/out/usr/share/icons" -path '*/WhiteSur*' \( -name start-here.svg -o -name start-here-symbolic.svg \) -print0)
+progress running "whitesur-icons: ${n} start-here icons replaced with a neutral grid"
 progress running "whitesur-cursors"
 [ -d "${CACHE}/whitesur-cursors/dist" ] || die "whitesur-cursors is not fetched"
 cp -pr "${CACHE}/whitesur-cursors/dist" "${stage}/out/usr/share/icons/WhiteSur-cursors"

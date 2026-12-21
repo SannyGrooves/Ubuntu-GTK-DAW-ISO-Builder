@@ -16,7 +16,7 @@ const (
 	UnknownLayout    = 17 // the source ISO matches no known release profile (D-030)
 	BuildFailed      = 20 // a build stage failed
 	VerifyFailed     = 21 // the ISO was built but a verification check failed
-	VerifyIncomplete = 22 // the ISO was built, a check could not run, none failed
+	VerifyIncomplete = 22 // the ISO was built, a required check could not run or was not ready, none failed (D-035)
 	Cancelled        = 30 // the user cancelled
 	Internal         = 70 // a bug
 )
@@ -51,7 +51,7 @@ func Describe(code int) string {
 	case VerifyFailed:
 		return "ISO built, a verification check failed"
 	case VerifyIncomplete:
-		return "ISO built, a verification check could not run"
+		return "ISO built, a required verification check could not run or was not ready"
 	case Cancelled:
 		return "cancelled"
 	case Internal:

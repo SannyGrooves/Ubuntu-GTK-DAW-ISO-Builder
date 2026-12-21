@@ -450,7 +450,9 @@ func ILokScript(osID string, yabridge bool) string {
 for d in "$p/Steinberg/VstPlugins" "$p/Common Files/VST3" "$p/Common Files/CLAP"; do
   mkdir -p "$d" && yabridgectl add "$d" >/dev/null 2>&1
 done
-yabridgectl sync >/dev/null 2>&1
+# --no-verify: the setup check runs yabridge's host in the default Wine prefix, which creates
+# ~/.wine at login and opens Wine's Mono installer window (U5 boot screenshot).
+yabridgectl sync --no-verify >/dev/null 2>&1
 `
 	}
 	return `#!/bin/sh

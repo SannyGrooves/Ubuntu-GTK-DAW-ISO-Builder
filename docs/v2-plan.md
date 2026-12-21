@@ -17,9 +17,9 @@ The git tag could not be pushed from the build session: a tag push reported "Eve
 | O4 release profile (D-030; exit 17 for unknown layouts) | P4 release quirks spread over scripts | U3 | done on Linux | U3 PR |
 | O3 apt snapshot pin (D-031; the build uses snapshot.ubuntu.com, the image keeps Ubuntu's sources) | P3 apt packages float | U4 | done on Linux | U4 PR |
 | O10 offline artifact cache, Wine booted check (D-031; cache export/import, exit 14 on tamper; iLok not run) | P10 Wine needs the network at build time | U4 (checkpoint) | done on Linux; WSL2 in U8 | U4 PR |
-| O5 readiness gates | P5 checks wait by retries | U5 | planned | — |
-| O6 parallel boot matrix, KVM when present | P6 slow boots | U5 | planned | — |
-| O14 verification policy | P14 exit 22 on every VM build | U5 | planned | — |
+| O5 readiness gates (D-035; `not ready` status, planted slow Shell gives exit 22, not failed) | P5 checks wait by retries | U5 | done on Linux | U5 PR |
+| O6 boot scheduler, KVM when present (D-035; 24.04 matrix 2156 s against 2704 s; KVM not run, no /dev/kvm) | P6 slow boots | U5 | done on Linux; KVM and WSL2 in U8 | U5 PR |
+| O14 verification policy (D-035; exit 0 in a VM with only hardware-only and manual checks not run) | P14 exit 22 on every VM build | U5 | done on Linux | U5 PR |
 | O9 installer and installed-system test | P9 installer not tested | U6 | planned | — |
 | O7 disk plan and cleanup (D-042; the unpacked root and new layers are kept for resume) | P7 disk use | U7 | done on Linux for 24.04 (plan +5.4 % of the measured peak); 26.04 and WSL2 not run | audit PR |
 | O11 Windows end to end | P11 WSL2 never run | U8 (checkpoint before) | planned | — |

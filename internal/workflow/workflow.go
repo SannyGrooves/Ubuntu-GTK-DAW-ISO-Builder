@@ -424,7 +424,9 @@ func ReportCode(rep verify.Report) int {
 	switch {
 	case rep.Count(verify.Failed) > 0:
 		return exitcode.VerifyFailed
-	case rep.Count(verify.NotRun) > 0:
+	case rep.Incomplete() > 0:
+		// Only required checks count: hardware-only and manual checks are expected not to run
+		// in a VM, and the report still lists them with their reasons (D-035).
 		return exitcode.VerifyIncomplete
 	}
 	return exitcode.OK
@@ -432,7 +434,16 @@ func ReportCode(rep verify.Report) int {
 
 // ReportSummary is the one-line result.
 func ReportSummary(rep verify.Report) string {
-	return fmt.Sprintf("Verification: %d passed, %d failed, %d not run.", rep.Count(verify.Passed), rep.Count(verify.Failed), rep.Count(verify.NotRun))
+	out := fmt.Sprintf("Verification: %d passed, %d failed, %d not run", rep.Count(verify.Passed), rep.Count(verify.Failed), rep.Count(verify.NotRun))
+	if n := rep.Count(verify.NotReady); n > 0 {
+		out += fmt.Sprintf(", %d not ready", n)
+	}
+	if n := rep.Incomplete(); n > 0 {
+		out += fmt.Sprintf(" (%d required)", n)
+	} else if rep.Count(verify.NotRun) > 0 {
+		out += " (hardware-only or manual)"
+	}
+	return out + "."
 }
 
 // FetchBundles downloads the selected GitHub apps on the host (section 6).

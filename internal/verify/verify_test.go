@@ -21,6 +21,9 @@ func rec(t *testing.T) recipe.Recipe {
 }
 
 const goodSerial = `noise
+ISOBUILDER-CHECK|begin|2026-12-21T12:00:00Z
+ISOBUILDER-CHECK|ready|yes
+ISOBUILDER-CHECK|ready-at|2026-12-21T12:01:10Z
 ISOBUILDER-CHECK|gdm|active
 ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
@@ -49,6 +52,13 @@ ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
 ISOBUILDER-CHECK|yabridgectl|present
 ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12 exit=0
 ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto>  libyabridge-vst2.so: /usr/lib/libyabridge-vst2.so (64-bit) exit=0
+ISOBUILDER-CHECK|login-wine-prefix|absent
+ISOBUILDER-CHECK|ext-state:ubuntu-dock@ubuntu.com|ACTIVE
+ISOBUILDER-CHECK|ext-state:user-theme@gnome-shell-extensions.gcampax.github.com|ACTIVE
+ISOBUILDER-CHECK|exe-default-app|wine-run.desktop
+ISOBUILDER-CHECK|binfmt-windows-exe|enabled
+ISOBUILDER-CHECK|exe-binfmt|7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
+ISOBUILDER-CHECK|msix-install|install-exit=0 7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
 ISOBUILDER-CHECK|end|now
 `
 
@@ -178,6 +188,65 @@ func TestWineChecks(t *testing.T) {
 	}
 }
 
+// TestPolicy (U5): hardware-only and manual checks may stay not run; a required one may not.
+func TestPolicy(t *testing.T) {
+	for id, want := range map[string]Policy{
+		"bios:governor": HardwareOnly, "uefi-floor:pipewire-quantum": HardwareOnly, "bios:latency": HardwareOnly,
+		"install": Manual, "uefi:ilok": Manual, "bios:ilok-yabridge-loader": Required, "bios:boot": Required, "bios:ready": Required, "iso-structure": Required, "bios:wine-version": Required,
+	} {
+		if got := PolicyOf(id); got != want {
+			t.Errorf("%s: %s, want %s", id, got, want)
+		}
+	}
+	var r Report
+	r.Add(Check{ID: "bios:governor", Status: NotRun})
+	r.Add(Check{ID: "install", Status: NotRun})
+	r.Add(Check{ID: "bios:gtk-theme", Status: Passed})
+	if r.Incomplete() != 0 || r.Checks[0].Policy != HardwareOnly {
+		t.Fatalf("only hardware-only and manual checks not run must be complete: %+v", r)
+	}
+	r.Add(Check{ID: "uefi:ready", Status: NotReady})
+	if r.Incomplete() != 1 {
+		t.Fatal("a required check that is not ready leaves the verification incomplete")
+	}
+	r.Add(Check{ID: "uefi:boot", Status: NotRun})
+	if r.Incomplete() != 2 {
+		t.Fatal("a required check that did not run leaves the verification incomplete")
+	}
+}
+
+// TestNotReady (U5): a readiness gate that timed out gives "not ready", never "failed", for the
+// checks that need the session; checks that do not need it are still judged.
+func TestNotReady(t *testing.T) {
+	r := rec(t)
+	slow := strings.Replace(goodSerial, "ready|yes", "ready|not ready: org.gnome.Shell did not appear on the session bus", 1)
+	slow = strings.Replace(slow, "2026-02-12 exit=0", "exit=124", 1)
+	slow = strings.Replace(slow, "'WhiteSur-Dark'\n", "'Yaru'\n", 1)
+	status := map[string]Status{}
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(slow), r) {
+		status[c.ID] = c.Status
+	}
+	if status["bios:ready"] != NotReady || status["bios:sample-exe"] != NotReady {
+		t.Fatalf("%v", status)
+	}
+	if status["bios:gtk-theme"] != Failed {
+		t.Fatalf("a check that does not need the session is still judged: %v", status)
+	}
+	good := map[string]Status{}
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(goodSerial), r) {
+		good[c.ID] = c.Status
+	}
+	if good["bios:ready"] != Passed {
+		t.Fatalf("%v", good)
+	}
+	none := strings.Replace(goodSerial, "ISOBUILDER-CHECK|ready|yes\n", "", 1)
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(none), r) {
+		if c.ID == "bios:ready" && c.Status != NotRun {
+			t.Fatalf("no gate result must be not run: %v", c)
+		}
+	}
+}
+
 // TestILokYabridgeChecks: the session's WINELOADER is the selector, and it runs Wine 9.4 only in
 // the iLok prefix.
 func TestILokYabridgeChecks(t *testing.T) {
@@ -199,5 +268,116 @@ func TestILokYabridgeChecks(t *testing.T) {
 	bad = strings.Replace(bad, "wineloader-session|/usr/libexec/studio-desk/wine-select", "wineloader-session|", 1)
 	if s := status(bad); s["bios:ilok-yabridge-loader"] != Failed || s["bios:ilok-yabridge-wine"] != Failed {
 		t.Fatalf("%v", s)
+	}
+}
+
+// TestWindowsAppsChecks (D-032 booted): default handler, binfmt_misc and msix-install.
+func TestWindowsAppsChecks(t *testing.T) {
+	r := rec(t)
+	if !r.Wine.Options.WindowsApps {
+		t.Skip("the test recipe has Windows apps off")
+	}
+	status := func(serial string) map[string]Status {
+		m := map[string]Status{}
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			m[c.ID] = c.Status
+		}
+		return m
+	}
+	if s := status(goodSerial); s["bios:exe-default-app"] != Passed || s["bios:binfmt-windows-exe"] != Passed || s["bios:exe-binfmt"] != Passed || s["bios:msix-install"] != Passed {
+		t.Fatalf("%v", s)
+	}
+	bad := strings.Replace(goodSerial, "exe-default-app|wine-run.desktop", "exe-default-app|org.gnome.FileRoller.desktop", 1)
+	bad = strings.Replace(bad, "msix-install|install-exit=0", "msix-install|install-exit=1", 1)
+	if s := status(bad); s["bios:exe-default-app"] != Failed || s["bios:msix-install"] != Failed {
+		t.Fatalf("%v", s)
+	}
+}
+
+// TestRtcqsSwappinessNote: with zram, rtcqs's swappiness warning is explained, not hidden.
+func TestRtcqsSwappinessNote(t *testing.T) {
+	r := rec(t)
+	serial := strings.Replace(strings.Replace(goodSerial, "zram|0", "zram|1", 1), "rtcqs|Root User [ OK ]",
+		"rtcqs|Swappiness ========== [ \x1b[31mWARNING\x1b[00m ] vm.swappiness is set to 100 which is too high.", 1)
+	for _, c := range Evaluate("bios-floor", &BootResult{Result: "finished", MemoryMiB: 4096}, ParseSerial(serial), r) {
+		if c.ID == "bios-floor:rtcqs" {
+			if c.Status != Passed || !strings.Contains(c.Detail, "expected with zram") || strings.Contains(c.Detail, "\x1b") {
+				t.Fatalf("%+v", c)
+			}
+			return
+		}
+	}
+	t.Fatal("no rtcqs check")
+}
+
+// TestExtensionStates (V7): an extension in ERROR fails the check.
+func TestExtensionStates(t *testing.T) {
+	r := rec(t)
+	for serial, want := range map[string]Status{
+		goodSerial: Passed,
+		strings.Replace(goodSerial, "ubuntu-dock@ubuntu.com|ACTIVE", "ubuntu-dock@ubuntu.com|ERROR", 1): Failed,
+	} {
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:extensions-active" && c.Status != want {
+				t.Errorf("%s: %s (%s)", want, c.Status, c.Detail)
+			}
+		}
+	}
+}
+
+// TestExtensionsLoaded: an enabled extension that is not loaded passes only when the live user
+// disabled it on purpose (ding in Ubuntu's installer session, V7).
+func TestExtensionsLoaded(t *testing.T) {
+	r := rec(t)
+	base := goodSerial + "ISOBUILDER-CHECK|ext-not-loaded:ding@rastersoft.com|No INITIALIZED\n"
+	for serial, want := range map[string]Status{
+		base + "ISOBUILDER-CHECK|user-disabled-extensions|['ding@rastersoft.com']\n": Passed,
+		base + "ISOBUILDER-CHECK|user-disabled-extensions|@as []\n":                  Failed,
+	} {
+		found := false
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:extensions-loaded" {
+				found = true
+				if c.Status != want {
+					t.Errorf("want %s, got %s (%s)", want, c.Status, c.Detail)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("no extensions-loaded check")
+		}
+	}
+}
+
+// TestEmptyExtensionList: an empty answer from the Shell is not run, never a failed dock check.
+func TestEmptyExtensionList(t *testing.T) {
+	r := rec(t)
+	serial := strings.Replace(goodSerial, "|user-enabled-extensions|ding@rastersoft.com ubuntu-dock@ubuntu.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx", "|user-enabled-extensions|", 1)
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+		if c.ID == "bios:one-dock" && c.Status != NotRun {
+			t.Errorf("one-dock: %s (%s)", c.Status, c.Detail)
+		}
+	}
+}
+
+// TestNoWineAtLogin: a default Wine prefix created at login fails (D-037).
+func TestNoWineAtLogin(t *testing.T) {
+	r := rec(t)
+	for serial, want := range map[string]Status{
+		goodSerial: Passed,
+		strings.Replace(goodSerial, "|login-wine-prefix|absent", "|login-wine-prefix|created", 1): Failed,
+	} {
+		found := false
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:no-wine-at-login" {
+				found = true
+				if c.Status != want {
+					t.Errorf("want %s, got %s (%s)", want, c.Status, c.Detail)
+				}
+			}
+		}
+		if !found {
+			t.Error("no no-wine-at-login check")
+		}
 	}
 }

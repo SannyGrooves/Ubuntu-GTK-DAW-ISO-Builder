@@ -4,8 +4,56 @@
 # GSETTINGS_BACKEND=memory reads the compiled defaults (overrides included) without a session;
 # XDG_CURRENT_DESKTOP=ubuntu:GNOME selects the ':ubuntu' sections the way the Ubuntu session does.
 c() { printf 'ISOBUILDER-CHECK|%s|%s\n' "$1" "$2"; }
-sleep "${ISOBUILDER_CHECK_DELAY:-150}"
 c begin "$(date -u +%FT%TZ)"
+# Readiness gate (U5, D-035): the checks run only once the live session is up, instead of after a
+# fixed delay. A gate that times out reports "ready|not ready: <why>", which the verifier keeps
+# apart from failed checks. isobuilder.ready_timeout=<s> on the kernel command line shortens the
+# gate (used to test the not-ready path).
+gate=$(sed -n 's/.*isobuilder\.ready_timeout=\([0-9]*\).*/\1/p' /proc/cmdline)
+deadline=$(( $(date +%s) + ${gate:-900} ))
+left() { l=$(( deadline - $(date +%s) )); [ "${l}" -gt 0 ] && echo "${l}" || echo 0; }
+ready=""
+until systemctl is-active -q graphical.target; do
+  [ "$(left)" -gt 0 ] || { ready="not ready: graphical.target not reached"; break; }; sleep 2
+done
+live=$(getent passwd 1000 | cut -d: -f1)
+uid=""; bus=""
+if [ -z "${ready}" ]; then
+  if [ -z "${live}" ]; then ready="not ready: no live user"; else uid=$(id -u "${live}"); bus="/run/user/${uid}/bus"; fi
+fi
+as_live() { su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=${bus} XDG_RUNTIME_DIR=/run/user/${uid} $1" 2>&1; }
+if [ -z "${ready}" ]; then
+  until [ -S "${bus}" ]; do [ "$(left)" -gt 0 ] || { ready="not ready: no session bus for ${live}"; break; }; sleep 2; done
+fi
+if [ -z "${ready}" ]; then
+  t=$(left); [ "${t}" -gt 0 ] || t=1
+  as_live "gdbus wait --session --timeout ${t} org.gnome.Shell" >/dev/null || ready="not ready: org.gnome.Shell did not appear on the session bus"
+fi
+if [ -z "${ready}" ]; then
+  # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
+  # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
+  # At the floor it first answers with an empty list for up to a minute (U5), so the gate waits
+  # until the list names an extension (every Ubuntu session loads Ubuntu Dock).
+  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q '@'; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell listed no loaded extension"; break; }; sleep 2
+  done
+fi
+if [ -z "${ready}" ]; then
+  # The session manager says the session is running once the autostart phase is over.
+  until as_live "gdbus call --session --dest org.gnome.SessionManager --object-path /org/gnome/SessionManager --method org.gnome.SessionManager.IsSessionRunning" | grep -q true; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: the GNOME session did not reach the running phase"; break; }; sleep 2
+  done
+fi
+if [ -z "${ready}" ]; then
+  # The per-user adaptive-effects unit writes its stamp before the Shell starts.
+  if ls /usr/lib/systemd/user/*adaptive-effects.service >/dev/null 2>&1; then
+    until ls "/home/${live}/.config/"*/adaptive-effects.done >/dev/null 2>&1; do
+      [ "$(left)" -gt 0 ] || { ready="not ready: the adaptive-effects unit wrote no stamp"; break; }; sleep 2
+    done
+  fi
+fi
+c ready "${ready:-yes}"
+c ready-at "$(date -u +%FT%TZ)"
 c gdm "$(systemctl is-active gdm 2>&1)"
 c cmdline "$(cat /proc/cmdline)"
 for kv in "org.gnome.desktop.interface gtk-theme" "org.gnome.desktop.interface icon-theme" \
@@ -25,7 +73,6 @@ for e in /usr/share/gnome-shell/extensions/*/metadata.json; do
 done
 c gnome-shell "$(gnome-shell --version 2>/dev/null)"
 c skel-gtk4 "$(test -f /etc/skel/.config/gtk-4.0/gtk.css && echo present || echo missing)"
-live=$(getent passwd 1000 | cut -d: -f1)
 c live-user "${live}"
 if [ -n "${live}" ]; then
   c live-user-groups "$(id -nG "${live}")"
@@ -33,14 +80,35 @@ if [ -n "${live}" ]; then
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
   if [ -S "/run/user/${uid}/bus" ]; then
-    # On a slow machine (2 vCPU without KVM) GNOME Shell may not answer on the bus yet when the
-    # session starts; wait up to 5 minutes before asking for the extension list.
-    for _ in $(seq 1 30); do
-      exts=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')
-      case "${exts}" in *"Failed to connect"*) sleep 10 ;; *) break ;; esac
+    # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
+    # under software rendering the Shell can be too busy to answer one call in time, so a failed
+    # call is repeated and the attempts are recorded. At the floor (2 vCPU, two boots side by side)
+    # the call can also return nothing at all, so an answer without one extension is repeated too.
+    for try in 1 2 3 4 5; do
+      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1)
+      case "${details}" in *"Failed to connect"*) ;; *@*) break ;; esac
+      sleep 10
     done
-    c user-enabled-extensions "${exts}"
-    c user-extension-errors "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1 | grep -ci 'error' )"
+    c extension-list-attempts "${try}"
+    case "${details}" in *@*) ;; *) c extension-list-error "$(printf '%s' "${details}" | head -c 300 | tr '\n' ' ')" ;; esac
+    c user-enabled-extensions "$(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ')"
+    printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
+      c "ext-state:${u}" "${st}"
+    done
+    c user-disabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.shell disabled-extensions" 2>&1)"
+    # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
+    # Only with an answer from the Shell: an empty list would mark every extension as not loaded.
+    case "${details}" in *@*) compiled=$(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'") ;; *) compiled="" ;; esac
+    for u in ${compiled}; do
+      case " $(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ') " in *" ${u} "*) continue ;; esac
+      for t in 1 2 3; do
+        info=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')
+        [ -n "${info}" ] && break
+        sleep 5
+      done
+      c "ext-not-loaded:${u}" "${info:-no answer}"
+    done
+    c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-force-quantum-floor "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.min-quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
@@ -49,6 +117,12 @@ if [ -n "${live}" ]; then
   else
     c user-session "no session bus for ${live}"
   fi
+fi
+# Diagnostics for the floor observations (U5): who holds the package lock, and whether the
+# desktop portals that tell apps the colour scheme are up. Recorded, not judged.
+c package-lock-holders "$(pgrep -a -x 'apt|apt-get|dpkg|unattended-upgr|packagekitd|aptd|update-notifier' | cut -c1-160 | tr '\n' ';')"
+if [ -n "${uid}" ]; then
+  c portals "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus systemctl --user is-active xdg-desktop-portal.service xdg-desktop-portal-gnome.service" 2>&1 | tr '\n' ' ')"
 fi
 c swappiness "$(cat /proc/sys/vm/swappiness)"
 c governor "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo 'no cpufreq')"
@@ -59,15 +133,22 @@ for u in /etc/systemd/system/*-audio-group.service; do [ -e "$u" ] && c audio-gr
 c rtcqs "$(command -v rtcqs >/dev/null && su -s /bin/sh "${live}" -c rtcqs 2>&1 | tr '\n' ' ' | cut -c1-1500 || echo absent)"
 c wine "$(command -v wine >/dev/null && wine --version 2>&1 || echo absent)"
 c yabridgectl "$(command -v yabridgectl >/dev/null && echo present || echo absent)"
-# Wine checks (U4) run as the live user in a throw-away prefix. The sample .exe exists only in
-# the test copy. mscoree and mshtml are switched off so wineboot does not ask for Mono or Gecko.
+# Before any Wine check: nothing at login may start Wine in the default prefix (D-037).
+[ -n "${live}" ] && c login-wine-prefix "$(if [ -e "$(getent passwd "${live}" | cut -d: -f6)/.wine" ]; then echo created; else echo absent; fi)"
+# Wine checks (U4, D-032) run as the live user in one throw-away prefix, shared by the sample run,
+# the binfmt run and msix-install: under TCG each new prefix costs minutes of wineboot (U5). The
+# sample .exe exists only in the test copy. mscoree and mshtml are switched off so wineboot does
+# not ask for Mono or Gecko.
 sample=/usr/local/share/isobuilder-boot-check/sample.exe
+wine_t0=$(date +%s)
+wdir=""
+[ -n "${live}" ] && command -v wine >/dev/null && wdir=$(su -s /bin/sh "${live}" -c 'mktemp -d' 2>/dev/null)
 # shellcheck disable=SC2016 # expanded by the live user's shell
 wine_as_live() {
-  su -s /bin/sh "${live}" -c 'p=$(mktemp -d); export WINEPREFIX="$p/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
-    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"; rm -rf "$p"' sh "$@" | tr -d '\r'
+  su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
+    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"' "${wdir}" "$@" | tr -d '\r'
 }
-if [ -n "${live}" ] && [ -f "${sample}" ] && command -v wine >/dev/null; then
+if [ -n "${wdir}" ] && [ -f "${sample}" ]; then
   out=$(wine_as_live wine "${sample}" i)
   c wine-sample "$(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
 fi
@@ -76,6 +157,30 @@ if [ -n "${live}" ] && command -v yabridgectl >/dev/null; then
   c yabridgectl-status "$(su -s /bin/sh "${live}" -c 'yabridgectl status 2>&1; echo "exit=$?"' 2>&1 | tr '\n' ' ' | cut -c1-1500)"
 fi
 [ -x /opt/wine-9.4/bin/wine ] && c wine-ilok "$(/opt/wine-9.4/bin/wine --version 2>&1)"
+# Windows apps (D-032): the .exe default handler, binfmt_misc, and msix-install on a small
+# package made around the sample program (test copy only), in the shared prefix.
+if [ -n "${wdir}" ] && command -v wine-run >/dev/null; then
+  c exe-default-app "$(su -s /bin/sh "${live}" -c 'XDG_CURRENT_DESKTOP=GNOME xdg-mime query default application/x-msdownload' 2>&1)"
+  c binfmt-windows-exe "$(head -n 1 /proc/sys/fs/binfmt_misc/windows-exe 2>&1)"
+  if [ -f "${sample}" ]; then
+    # shellcheck disable=SC2016 # expanded by the live user's shell
+    out=$(su -s /bin/sh "${live}" -c 'mkdir -p "$0/bin" && cp "$1" "$0/bin/7zr.exe" && chmod +x "$0/bin/7zr.exe" && cd "$0/bin" || exit 1
+      export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+      timeout 900 ./7zr.exe i </dev/null 2>&1; echo "exit=$?"' "${wdir}" "${sample}" | tr -d '\r')
+    c exe-binfmt "$(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
+  fi
+  if [ -f "${sample%.exe}.msix" ]; then
+    # shellcheck disable=SC2016 # expanded by the live user's shell
+    out=$(su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+      timeout 900 wineboot -i </dev/null >/dev/null 2>&1
+      msix-install "$1" </dev/null 2>&1; echo "install-exit=$?"
+      timeout 600 wine "$WINEPREFIX/drive_c/Program Files/WindowsApps/ISOBuilder.BootCheck_1.0.0.0_x86/VFS/ProgramFilesX86/BootCheck/7zr.exe" i </dev/null 2>&1; echo "exit=$?"
+      msix-install --remove ISOBuilder.BootCheck >/dev/null 2>&1' "${wdir}" "${sample%.exe}.msix" | tr -d '\r')
+    c msix-install "$(printf '%s\n' "${out}" | grep -m1 '^install-exit=') $(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
+  fi
+fi
+[ -n "${wdir}" ] && rm -rf "${wdir}"
+c wine-checks-seconds "$(( $(date +%s) - wine_t0 ))"
 # yabridge with iLok: the session has yabridge's WINELOADER, and it picks Wine by prefix.
 for sel in /usr/libexec/*/wine-select; do
   if [ ! -x "${sel}" ] || [ -z "${live}" ]; then continue; fi
@@ -90,4 +195,5 @@ c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
 c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
 c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"
 journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'JS ERROR|segfault|dumped core|extension.*error' | tail -n 30 | sed 's/^/ISOBUILDER-CHECK|journal|/'
+journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'ding@|desktop-icons|rastersoft' | tail -n 20 | sed 's/^/ISOBUILDER-CHECK|journal|/'
 c end "$(date -u +%FT%TZ)"

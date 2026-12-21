@@ -1,0 +1,29 @@
+ISOBUILDER_BOOT_READY_TIMEOUT=30 ISOBUILDER_BOOT_PLANT_SLOW_SHELL=420 build --floor-boot=false, then isobuilder-cli verify:
+
+Verification: 174 passed, 0 failed, 15 not run, 10 not ready (8 required).
+  [not ready] bios:ready                           not ready: org.gnome.Shell did not appear on the session bus
+  [not ready] bios:extensions-active               session not ready; the boot check listed no extension states (no user session bus)
+  [not ready] bios:extensions-loaded               session not ready; the Shell did not list its extensions: 
+  [not ready] bios:one-dock                        session not ready; the Shell did not list its extensions: 
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not ready] bios:pipewire-quantum                session not ready; in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not ready] uefi:ready                           not ready: org.gnome.Shell did not appear on the session bus
+  [not ready] uefi:extensions-active               session not ready; the boot check listed no extension states (no user session bus)
+  [not ready] uefi:extensions-loaded               session not ready; the Shell did not list its extensions: 
+  [not ready] uefi:one-dock                        session not ready; the Shell did not list its extensions: 
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not ready] uefi:pipewire-quantum                session not ready; in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] bios-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] uefi-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result
+exit=22
