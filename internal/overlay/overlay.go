@@ -1,5 +1,5 @@
 // Package overlay is the list of files the build writes into the image. The recipe generator
-// collects them from the feature packages, the confirmation gate shows them (page 9), and the
+// collects them from the feature packages, the confirmation gate shows them (page 10), and the
 // engine installs them; nothing else writes configuration into the image.
 package overlay
 

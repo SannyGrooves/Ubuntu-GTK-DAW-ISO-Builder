@@ -89,7 +89,7 @@ async function run(scheme) {
   await shot("05-included-and-options");
 
   await next();
-  await page.getByText("Audio", { exact: true }).click();
+  await page.getByText("Theme", { exact: true }).click();
   await shot("06-customize");
 
   await next();
@@ -100,24 +100,30 @@ async function run(scheme) {
   await shot("07-theme-addon");
 
   await next();
+  await page.getByRole("heading", { name: "8. Kernel adjustments" }).waitFor();
+  await page.getByText("Kernel boot parameters", { exact: true }).click();
+  await page.getByText("CPU, interrupts and devices", { exact: true }).click();
+  await shot("08-kernel-adjustments");
+
+  await next();
   await page.getByText("CMP-ESTIMATE").waitFor();
-  await shot("08-review");
+  await shot("09-review");
 
   await next();
   await page.getByLabel("Recipe").getByText("schema: isobuilder/recipe/v1").waitFor();
   await page.getByLabel("I have checked this recipe").check();
   await page.getByRole("button", { name: "Write build-recipe.yml" }).click();
   await page.getByText(/Wrote \/projects\/studio\/studio-desk\/build-recipe.yml/).waitFor();
-  await shot("09-confirm-recipe");
+  await shot("10-confirm-recipe");
 
   await next();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await page.getByText("[passed] verify: ok").waitFor();
-  await shot("10-build");
+  await shot("11-build");
 
   await page.getByRole("button", { name: "See result" }).click();
   await page.getByRole("cell", { name: "manual checklist (U14)" }).waitFor();
-  await shot("11-result");
+  await shot("12-result");
 
   await ctx.close();
 }

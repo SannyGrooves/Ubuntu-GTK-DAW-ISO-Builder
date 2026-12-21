@@ -74,7 +74,7 @@ func (r Report) Incomplete() int {
 	return n
 }
 
-// Check is one result for page 10 and the test report.
+// Check is one result for page 12 and the test report.
 type Check struct {
 	ID     string `json:"id"`
 	Group  string `json:"group"` // iso, boot, theme, audio, legacy, wine, install

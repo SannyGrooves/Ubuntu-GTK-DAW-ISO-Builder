@@ -224,7 +224,7 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 	// 9. Audio.
 	if p.Audio.Enabled {
 		if err := p.Audio.Validate(); err != nil {
-			add(Finding{ID: "CMP-AUDIO-OPTION", Check: 9, Severity: Error, Message: err.Error(), Fixes: []string{"Correct the audio option on page 6."}})
+			add(Finding{ID: "CMP-AUDIO-OPTION", Check: 9, Severity: Error, Message: err.Error(), Fixes: []string{"Correct the option on page 8, Kernel adjustments."}})
 		}
 		if p.Audio.PreemptFull && !p.Source.PreemptDynamic {
 			add(Finding{ID: "CMP-PREEMPT", Check: 9, Severity: Warning, Message: "The ISO's kernel has no CONFIG_PREEMPT_DYNAMIC, so preempt=full is left out (U4).",
@@ -237,6 +237,10 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 		if p.Audio.CStateLimit {
 			add(Finding{ID: "CMP-CSTATE", Check: 9, Severity: Warning, Message: "The C-state limit keeps the CPU out of deep idle: lower latency, but more power use and heat, and shorter battery life on laptops (S58).",
 				Fixes: []string{"Switch the C-state limit off on laptops.", "Keep it on a desktop or studio machine that shows xruns."}, FixAction: "cstate-off"})
+		}
+		if p.Audio.SMTOff {
+			add(Finding{ID: "CMP-SMT", Check: 9, Severity: Warning, Message: "nosmt turns off hyper-threading: steadier DSP load at high load, but fewer CPU threads for everything else (rtcqs, S49).",
+				Fixes: []string{"Switch nosmt off unless you see DSP-load spikes.", "Keep it on a machine that shows spikes at high DSP load."}, FixAction: "smt-on"})
 		}
 		if p.Legacy.Lean && p.Audio.Quantum < 256 {
 			add(Finding{ID: "CMP-INTERPLAY-QUANTUM", Check: 9, Severity: Warning, Items: []string{"audio.quantum", "legacy.lean"},
@@ -342,6 +346,8 @@ func Apply(p *project.Project, action string) error {
 		p.PenguinsEggs = false
 	case action == "mitigations-on":
 		p.Audio.MitigationsOff = false
+	case action == "smt-on":
+		p.Audio.SMTOff = false
 	case action == "cstate-off":
 		p.Audio.CStateLimit = false
 	case action == "quantum-256":

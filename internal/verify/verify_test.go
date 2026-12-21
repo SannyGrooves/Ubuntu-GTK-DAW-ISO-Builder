@@ -25,7 +25,7 @@ ISOBUILDER-CHECK|begin|2026-12-21T12:00:00Z
 ISOBUILDER-CHECK|ready|yes
 ISOBUILDER-CHECK|ready-at|2026-12-21T12:01:10Z
 ISOBUILDER-CHECK|gdm|active
-ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full usbcore.autosuspend=-1 --- console=ttyS0
+ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:icon-theme|'t-os-icons27'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:cursor-theme|'WhiteSur-cursors'

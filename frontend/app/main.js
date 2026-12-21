@@ -27,11 +27,14 @@ const pages = [
   { n: 5, title: "Included and options", render: pageOptions },
   { n: 6, title: "Customize", render: pageCustomize },
   { n: 7, title: "Theme addon", render: pageThemeAddon },
-  { n: 8, title: "Review", render: pageReview },
-  { n: 9, title: "Confirm recipe", render: pageGate },
-  { n: 10, title: "Build", render: pageBuild },
-  { n: 11, title: "Result", render: pageResult },
+  { n: 8, title: "Kernel adjustments", render: pageKernel },
+  { n: 9, title: "Review", render: pageReview },
+  { n: 10, title: "Confirm recipe", render: pageGate },
+  { n: 11, title: "Build", render: pageBuild },
+  { n: 12, title: "Result", render: pageResult },
 ];
+// Pages that load data from the engine when opened.
+const P = { options: 5, customize: 6, kernel: 8, review: 9, gate: 10, build: 11, result: 12 };
 
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
@@ -122,15 +125,15 @@ async function save() {
 }
 
 async function go(page) {
-  if (state.project && state.page >= 1 && state.page <= 7) {
+  if (state.project && state.page >= 1 && state.page <= P.kernel) {
     try { await save(); } catch { return; }
   }
   state.page = page;
   if (state.project && page >= 1) { state.project.page = page; try { await call("SaveProject", state.dir, state.project); } catch { /* shown */ } }
-  if (page === 5 || page === 8) state.findings = await call("Check", state.dir).catch(() => []);
-  if (page === 5 || page === 6) await loadWineVersions();
-  if (page === 9) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
-  if (page === 11) state.result = await withWindowsPath(await call("LastResult", state.dir).catch(() => null));
+  if (page === P.options || page === P.kernel || page === P.review) state.findings = await call("Check", state.dir).catch(() => []);
+  if (page === P.options || page === P.customize) await loadWineVersions();
+  if (page === P.gate) { state.gate = await call("Gate", state.dir).catch(() => null); state.ticked = false; }
+  if (page === P.result) state.result = await withWindowsPath(await call("LastResult", state.dir).catch(() => null));
   render();
   document.getElementById("page").focus();
 }
@@ -161,7 +164,7 @@ function alertInline(msg) { state.notice = msg; render(); }
 function nav(canNext = true, nextLabel = "Next") {
   return el("div", { class: "nav" },
     state.page > 1 ? el("button", { type: "button", onclick: () => go(state.page - 1) }, "Back") : el("span"),
-    state.page < 11 ? el("button", { type: "button", class: "primary", disabled: !canNext, onclick: () => go(state.page + 1) }, nextLabel) : null);
+    state.page < P.result ? el("button", { type: "button", class: "primary", disabled: !canNext, onclick: () => go(state.page + 1) }, nextLabel) : null);
 }
 
 function render() {
@@ -494,7 +497,7 @@ let themeChoices = null;
 function pageCustomize() {
   const p = state.project;
   if (!themeChoices) { call("ThemeOptions").then((c) => { themeChoices = c; render(); }); return el("p", {}, "Loading…"); }
-  const t = p.theme, a = p.audio, l = p.legacy, w = p.wine;
+  const t = p.theme, l = p.legacy, w = p.wine;
   const preview = el("div", { class: `preview ${t.color} accent-${t.accent}`, "aria-label": "Theme preview" },
     el("div", { class: "bar" }), el("div", { class: "win" }, el("div", { class: "btn" }, "Button")), el("div", { class: `dock ${t.dockPosition.toLowerCase()}` }));
   const set = (obj, k) => (v) => { obj[k] = v; render(); };
@@ -516,18 +519,6 @@ function pageCustomize() {
       t.dockMagnify ? el("p", { class: "muted small" }, "Dock magnification is on (page 7): Dash2Dock Lite replaces Ubuntu Dock, so the dock settings here do not apply.") : null,
       el("p", { class: "muted small" }, "Blur, the login screen and the other add-ons are on the next page, Theme addon."),
       preview),
-    section("Audio",
-      check("threadirqs", a.threadirqs, set(a, "threadirqs")),
-      check(p.source.preemptDynamic ? "preempt=full" : "preempt=full (kernel lacks PREEMPT_DYNAMIC)", a.preemptFull, set(a, "preemptFull"), { disabled: !p.source.preemptDynamic }),
-      check("Performance CPU governor", a.performanceGovernor, set(a, "performanceGovernor")),
-      check("USB autosuspend off", a.usbAutosuspendOff, set(a, "usbAutosuspendOff")),
-      check("rtirq", a.rtirq, set(a, "rtirq")),
-      field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
-      field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); })),
-      check("Limit CPU C-states (lower latency, more power and heat)", a.cstateLimit, set(a, "cstateLimit")),
-      a.cstateLimit ? el("p", { class: "warn" }, "Adds processor.max_cstate=1 intel_idle.max_cstate=1: the CPU never sleeps deeply. Best on desktops; on laptops it shortens battery life.") : null,
-      check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set(a, "mitigationsOff")),
-      a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
     section("Legacy hardware",
       check("zram swap", l.zram, set(l, "zram")),
       field("zram only below host RAM (MiB)", num(l.zramHostMemoryLimitMiB, set(l, "zramHostMemoryLimitMiB"))),
@@ -583,28 +574,78 @@ function findingList(fs) {
     el("ul", {}, (f.fixes || []).map((x) => el("li", { class: "muted" }, x))),
     f.fixAction ? el("button", { type: "button", onclick: async () => { state.project = await call("ApplyFix", state.dir, f.fixAction); state.findings = await call("Check", state.dir); render(); } }, "Apply fix") : null)));
 }
+// ---------- page 8 ----------
+// Kernel adjustments: the audio profile's kernel, CPU, device and PipeWire settings, tuned and
+// checked on Ubuntu 24.04 (docs/audio-tuning.md has the source of every item).
+function kernelCmdline(a, dyn) {
+  if (!a.enabled) return [];
+  const k = [];
+  if (a.threadirqs) k.push("threadirqs");
+  if (a.preemptFull && dyn) { k.push("preempt=full"); if (a.rcuNocbs) k.push("rcu_nocbs=all"); }
+  if (a.usbAutosuspendOff) k.push("usbcore.autosuspend=-1");
+  if (a.cstateLimit) k.push("processor.max_cstate=1", "intel_idle.max_cstate=1");
+  if (a.smtOff) k.push("nosmt");
+  if (a.mitigationsOff) k.push("mitigations=off");
+  return k;
+}
+
+function pageKernel() {
+  const p = state.project, a = p.audio, dyn = !!p.source.preemptDynamic;
+  const set = (k) => (v) => { a[k] = v; render(); };
+  const off = { disabled: !a.enabled };
+  const params = kernelCmdline(a, dyn);
+  const warnings = state.findings.filter((f) => ["CMP-CSTATE", "CMP-SMT", "CMP-MITIGATIONS", "CMP-AUDIO-OPTION", "CMP-PREEMPT"].includes(f.id));
+  return el("section", {},
+    el("h2", {}, "8. Kernel adjustments"),
+    el("p", { class: "muted" }, "Audio stability and low latency for the finished system, set for Ubuntu 24.04. Every item is shown again on page 10 before anything is written."),
+    a.enabled ? null : el("p", { class: "warn" }, "The audio workstation profile is off on page 5, so none of these settings are applied."),
+    el("div", { class: "field" }, el("span", { class: "muted small" }, "Kernel command line additions"),
+      el("pre", { class: "cmdline", "aria-label": "Kernel command line additions" }, params.length ? params.join(" ") : "(none)")),
+    section("Kernel boot parameters",
+      check("threadirqs (interrupt handlers run as threads that rtirq can prioritise)", a.threadirqs, set("threadirqs"), off),
+      check(dyn ? "preempt=full (fully preemptible kernel)" : "preempt=full (kernel lacks PREEMPT_DYNAMIC)", a.preemptFull, set("preemptFull"), { disabled: !a.enabled || !dyn }),
+      check("rcu_nocbs=all (with preempt=full: Ubuntu's own lowlatency configuration)", a.rcuNocbs, set("rcuNocbs"), { disabled: !a.enabled || !dyn || !a.preemptFull }),
+      check("usbcore.autosuspend=-1 (no USB audio interface dropouts)", a.usbAutosuspendOff, set("usbAutosuspendOff"), off),
+      check("Limit CPU C-states (lower latency, more power and heat)", a.cstateLimit, set("cstateLimit"), off),
+      a.cstateLimit ? el("p", { class: "warn" }, "Adds processor.max_cstate=1 intel_idle.max_cstate=1: the CPU never sleeps deeply. Best on desktops; on laptops it shortens battery life. The CPU DMA latency access below does this only while a DAW runs.") : null,
+      check("nosmt (hyper-threading off: steadier DSP load, fewer CPU threads)", a.smtOff, set("smtOff"), off),
+      check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set("mitigationsOff"), off),
+      a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
+    section("CPU, interrupts and devices",
+      check("Performance CPU governor", a.performanceGovernor, set("performanceGovernor"), off),
+      check("rtirq (sound and USB interrupts get real-time priority)", a.rtirq, set("rtirq"), { disabled: !a.enabled || !a.threadirqs }),
+      check("CPU DMA latency for the audio group (Ardour and Reaper keep the CPU awake while they run)", a.cpuDmaLatency, set("cpuDmaLatency"), off),
+      check("HD-audio power saving off (no clicks when the sound chip powers down)", a.hdaPowerSaveOff, set("hdaPowerSaveOff"), off)),
+    section("PipeWire",
+      field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
+      field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); }))),
+    warnings.length ? findingList(warnings) : null,
+    el("p", { class: "muted small" }, "Always applied with the profile: real-time limits for the audio group (rtprio 95, memlock unlimited, nice -19), swappiness, rtcqs and a cyclictest latency test in the app menu."),
+    nav());
+}
+
 function pageReview() {
   const blocked = state.findings.some((f) => f.severity === "error");
   return el("section", {},
-    el("h2", {}, "8. Review and compatibility check"),
+    el("h2", {}, "9. Review and compatibility check"),
     findingList(state.findings),
     el("button", { type: "button", onclick: async () => { const s = await call("Simulate", state.dir); state.findings = state.findings.concat(s); render(); } }, "Simulate with apt (takes a few minutes)"),
     progressList(),
     nav(!blocked, blocked ? "Fix the errors first" : "Next"));
 }
 
-// ---------- page 9 ----------
+// ---------- page 10 ----------
 function pageGate() {
   const g = state.gate;
-  if (!g) return el("section", {}, el("h2", {}, "9. Confirm recipe"), el("p", {}, "Could not generate the recipe."), nav(false));
-  if (g.problems?.length) return el("section", {}, el("h2", {}, "9. Confirm recipe"), el("ul", { class: "findings" }, g.problems.map((x) => el("li", { class: "error" }, x))), nav(false));
+  if (!g) return el("section", {}, el("h2", {}, "10. Confirm recipe"), el("p", {}, "Could not generate the recipe."), nav(false));
+  if (g.problems?.length) return el("section", {}, el("h2", {}, "10. Confirm recipe"), el("ul", { class: "findings" }, g.problems.map((x) => el("li", { class: "error" }, x))), nav(false));
   const write = async () => {
     const path = await call("ConfirmRecipe", state.dir, g.token, state.ticked);
     state.gate.written = true;
     alertInline(`Wrote ${path}`);
   };
   return el("section", {},
-    el("h2", {}, "9. Confirm recipe"),
+    el("h2", {}, "10. Confirm recipe"),
     g.written ? el("p", { class: "notice" }, "build-recipe.yml is written and matches this recipe.") : null,
     el("h3", {}, "build-recipe.yml"), el("pre", { class: "recipe", tabindex: "0", "aria-label": "Recipe" }, g.recipe),
     el("h3", {}, `Generated files (${g.overlay.length})`),
@@ -646,7 +687,7 @@ function progressBar() {
 let resume = true, bootTest = true;
 function pageBuild() {
   return el("section", {},
-    el("h2", {}, "10. Build"),
+    el("h2", {}, "11. Build"),
     check("Resume (skip stages that finished with the same inputs)", resume, (v) => { resume = v; }),
     check("Boot test in QEMU (SeaBIOS and OVMF)", bootTest, (v) => { bootTest = v; }),
     el("div", { class: "row" },
@@ -666,12 +707,12 @@ async function startBuild() {
 // ---------- page 11 ----------
 function pageResult() {
   const r = state.result;
-  if (!r) return el("section", {}, el("h2", {}, "11. Result"), el("p", {}, "No build yet."), nav());
-  if (!r.iso) return el("section", {}, el("h2", {}, "11. Result"),
+  if (!r) return el("section", {}, el("h2", {}, "12. Result"), el("p", {}, "No build yet."), nav());
+  if (!r.iso) return el("section", {}, el("h2", {}, "12. Result"),
     el("p", {}, "No ISO: the last build did not finish, so nothing was written. Go back to Build and start it again; finished stages are kept."), nav());
   const checks = r.report?.checks || [];
   return el("section", {},
-    el("h2", {}, "11. Result"),
+    el("h2", {}, "12. Result"),
     el("dl", { class: "facts" },
       el("dt", {}, "ISO"), el("dd", {}, r.iso),
       r.winPath ? el("dt", {}, "In Windows") : null, r.winPath ? el("dd", {}, r.winPath) : null,
@@ -692,7 +733,7 @@ function wireEvents() {
     else { state.stages[ev.stage] = { status: ev.status, message: ev.message }; state.log.push(`[${ev.status}] ${ev.stage}: ${ev.message}`); }
     if (ev.total) state.progress = { step: ev.step, total: ev.total, stage: ev.stage, done: ev.status === "skipped" ? ev.step : ev.step - 1 };
     else if (ev.status === "passed" && state.progress?.stage === ev.stage) state.progress.done = state.progress.step;
-    if ([1, 8, 10].includes(state.page)) render();
+    if ([1, P.review, P.build].includes(state.page)) render();
   });
   rt.EventsOn("build-done", (d) => {
     state.building = false;
@@ -710,10 +751,10 @@ async function boot() {
   if (state.dir) {
     try { state.project = await api().OpenProject(state.dir); state.page = Math.max(1, state.project.page || 1); } catch { state.project = null; }
   }
-  if (state.page === 5 || state.page === 8) state.findings = await api().Check(state.dir).catch(() => []);
-  if (state.page === 5 || state.page === 6) await loadWineVersions();
-  if (state.page === 9) state.gate = await api().Gate(state.dir).catch(() => null);
-  if (state.page === 11) state.result = await withWindowsPath(await api().LastResult(state.dir).catch(() => null));
+  if ([P.options, P.kernel, P.review].includes(state.page)) state.findings = await api().Check(state.dir).catch(() => []);
+  if (state.page === P.options || state.page === P.customize) await loadWineVersions();
+  if (state.page === P.gate) state.gate = await api().Gate(state.dir).catch(() => null);
+  if (state.page === P.result) state.result = await withWindowsPath(await api().LastResult(state.dir).catch(() => null));
   render();
 }
 

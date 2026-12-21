@@ -576,3 +576,12 @@ The owner asked to add the audio optimizations from S58 (oneuptime.com, "How to 
 - C-state limit `processor.max_cstate=1 intel_idle.max_cstate=1` as a new option, **off** by default with a gate warning (`CMP-CSTATE`, fix `cstate-off`), because it raises power use and heat. S58 gives `idle=nomwait` for AMD; it was not used because `processor.max_cstate` already limits acpi_idle, which AMD uses, and one vendor-neutral line fits an ISO that boots on any machine.
 - `rt-tests` and a cyclictest launcher with S58's command (on).
 Left out, with reasons in docs/audio-tuning.md: the lowlatency kernel (SC9, C1-3), JACK2/QjackCtl, IRQ pinning, PipeWire min/max quantum. Nothing here was booted yet.
+
+### D-036 Kernel adjustments page and 24.04 audio stability (2026-12-21)
+The owner asked to focus on system audio stability for Ubuntu 24.04 and to put the audio optimizations on a new wizard page named "Kernel adjustments". The audio options moved from page 6 to a new page 8; Review, Confirm recipe, Build and Result are now pages 9 to 12. A project saved on old page 8 or later reopens one page earlier in the flow (no data is lost). Added, each with its source in docs/audio-tuning.md:
+- `rcu_nocbs=all` with `preempt=full` (on): Ubuntu's own lowlatency boot configuration for the 24.04 generic kernel (S42), so no separate kernel is needed.
+- `/dev/cpu_dma_latency` for the audio group (on): rtcqs's Power Management check; Ardour's udev rule.
+- HD-audio power saving off (on): docs.kernel.org HD-Audio notes (S59).
+- `nosmt` (off, warned `CMP-SMT`): rtcqs's SMT check.
+Older saved projects get the three new on-by-default options switched on when opened. Nothing here was booted yet.
+
