@@ -422,6 +422,22 @@ Asked by the owner: "add yarnbridge by default in the iso builder to support ilo
 
 **Not run:** iLok License Manager itself and an iLok-protected plugin (PACE's installer and the plugins are not redistributable, SC7).
 
+### D-035 Trustworthy, faster boot tests: readiness gate, boot scheduler, verification policy (v2 U5, 2026-12-21)
+Closes P5 (O5), P6 (O6) and P14 (O14).
+
+**Readiness gate.** `boot-check.sh` no longer sleeps 150 s and retries "Failed to connect". It waits, against one deadline (900 s, or `isobuilder.ready_timeout=<s>` on the test copy's kernel command line), for `graphical.target`, the live user's session bus, the `org.gnome.Shell` bus name (`gdbus wait`), an answer from the Shell's `org.gnome.Shell.Extensions` interface, `IsSessionRunning` from the session manager, and the adaptive-effects stamp. Then it reports `ready|yes`. Otherwise it reports `ready|not ready: <step>`, and the checks that need the session are marked **not ready**, never failed. Deviation found on the first real boot (rule 14): `org.gnome.Shell.Extensions` is also a D-Bus-activated service name (the extension preferences app), so `gdbus wait` for it never returns. The gate timed out and correctly reported "not ready". It now calls the interface on `org.gnome.Shell` instead.
+
+**Boot scheduler.** One `boot-test` stage builds the test copy once and runs every boot. A boot starts while the running boots plus this one leave 2 GiB of the memory free at the start, and their vCPUs fit the host's CPUs. Under TCG, boots that share cores only slow each other down. With 4 CPUs and 15 GiB, the two 4-vCPU boots run one after the other and the two 2-vCPU floor boots run together. KVM is used when `/dev/kvm` is writable. `boot-<id>.json` records the accelerator, vCPUs and how many boots ran at once; `boot-matrix.json` records the wall time. The test copy is rebuilt when the ISO, the check script, the boot script or the Wine choices change. Before, a stale copy was reused when only the check script changed.
+
+**Verification policy.** Each check is `required`, `hardware-only` (governor, PipeWire quantum, latency) or `manual` (the installer test, until U6). Exit 22 only when a required check did not run or was not ready. Hardware-only and manual checks are still listed with their reasons. The summary line says which kind the not-run checks are.
+
+**V7: the stock extensions.** The boot journal showed `ubuntu-dock`, `ubuntu-appindicators` and `tiling-assistant` throwing in `disable()` about a minute after login, ending in state ERROR. The cause was the adaptive-effects autostart: it ran `gnome-extensions disable` after the Shell had loaded its extensions, and GNOME Shell then disables and re-enables every extension enabled after the one it turns off. The script now runs as a user unit before `graphical-session-pre.target`, and writes `org.gnome.shell disabled-extensions` before the Shell starts. Units named `user:<unit>` are enabled with `systemctl --global`. New check `extensions-active`: every enabled extension must be ACTIVE.
+
+**Also in U5:**
+- Booted checks for D-032: the `.exe` default handler, `binfmt_misc`, `./7zr.exe` through binfmt, and `msix-install` on a small package built around the sample program in the test copy.
+- rtcqs's swappiness warning under zram is explained next to the check (D-010).
+- Diagnostics: which processes hold the package lock, and whether the desktop portals are up.
+
 ## Hypotheses from section 2
 
 ### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)
