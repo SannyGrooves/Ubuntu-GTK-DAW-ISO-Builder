@@ -90,6 +90,12 @@ if [ -n "${live}" ]; then
     printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
       c "ext-state:${u}" "${st}"
     done
+    c user-disabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.shell disabled-extensions" 2>&1)"
+    # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
+    for u in $(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'"); do
+      case " $(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ') " in *" ${u} "*) continue ;; esac
+      c "ext-not-loaded:${u}" "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')"
+    done
     c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
