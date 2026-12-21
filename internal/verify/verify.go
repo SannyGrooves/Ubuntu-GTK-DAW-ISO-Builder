@@ -27,7 +27,7 @@ const (
 	NotReady Status = "not ready"
 )
 
-// Policy says whether a check that could not run leaves the verification incomplete (U5, D-033).
+// Policy says whether a check that could not run leaves the verification incomplete (U5, D-035).
 type Policy string
 
 const (

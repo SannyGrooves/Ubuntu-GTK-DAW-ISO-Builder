@@ -183,7 +183,7 @@ func contains(l []string, s string) bool {
 	return false
 }
 
-// TestReportCodePolicy (U5, D-033): exit 0 when only hardware-only and manual checks did not run
+// TestReportCodePolicy (U5, D-035): exit 0 when only hardware-only and manual checks did not run
 // in a VM; 22 when a required check did not run or was not ready; 21 on any failure.
 func TestReportCodePolicy(t *testing.T) {
 	var rep verify.Report

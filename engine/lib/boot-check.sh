@@ -5,7 +5,7 @@
 # XDG_CURRENT_DESKTOP=ubuntu:GNOME selects the ':ubuntu' sections the way the Ubuntu session does.
 c() { printf 'ISOBUILDER-CHECK|%s|%s\n' "$1" "$2"; }
 c begin "$(date -u +%FT%TZ)"
-# Readiness gate (U5, D-033): the checks run only once the live session is up, instead of after a
+# Readiness gate (U5, D-035): the checks run only once the live session is up, instead of after a
 # fixed delay. A gate that times out reports "ready|not ready: <why>", which the verifier keeps
 # apart from failed checks. isobuilder.ready_timeout=<s> on the kernel command line shortens the
 # gate (used to test the not-ready path).

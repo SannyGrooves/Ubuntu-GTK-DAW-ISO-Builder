@@ -76,7 +76,7 @@ func Stages(bootTest, floor bool) []Stage {
 	}
 	if bootTest {
 		// One stage builds the test copy once and runs the boots, side by side when memory allows
-		// (U5, D-033). Progress lines name each boot (boot-bios, boot-uefi, ...).
+		// (U5, D-035). Progress lines name each boot (boot-bios, boot-uefi, ...).
 		boots := []string{"bios", "uefi"}
 		if floor {
 			boots = append(boots, "bios-floor", "uefi-floor")

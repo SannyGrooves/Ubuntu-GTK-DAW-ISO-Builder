@@ -402,7 +402,7 @@ func ReportCode(rep verify.Report) int {
 		return exitcode.VerifyFailed
 	case rep.Incomplete() > 0:
 		// Only required checks count: hardware-only and manual checks are expected not to run
-		// in a VM, and the report still lists them with their reasons (D-033).
+		// in a VM, and the report still lists them with their reasons (D-035).
 		return exitcode.VerifyIncomplete
 	}
 	return exitcode.OK
