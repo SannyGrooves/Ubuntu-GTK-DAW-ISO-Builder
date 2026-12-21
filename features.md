@@ -13,12 +13,12 @@ status words above.
 ## Status summary
 
 <!-- generated:summary (isobuilder-cli report; do not edit by hand) -->
-141 features, counted from the tables below by `isobuilder-cli report`.
+142 features, counted from the tables below by `isobuilder-cli report`.
 
 | Status | Features |
 |---|---:|
 | done, unverified | 27 |
-| done | 107 |
+| done | 108 |
 | planned | 4 |
 | not run | 1 |
 | not offered | 1 |
