@@ -4,8 +4,50 @@
 # GSETTINGS_BACKEND=memory reads the compiled defaults (overrides included) without a session;
 # XDG_CURRENT_DESKTOP=ubuntu:GNOME selects the ':ubuntu' sections the way the Ubuntu session does.
 c() { printf 'ISOBUILDER-CHECK|%s|%s\n' "$1" "$2"; }
-sleep "${ISOBUILDER_CHECK_DELAY:-150}"
 c begin "$(date -u +%FT%TZ)"
+# Readiness gate (U5, D-032): the checks run only once the live session is up, instead of after a
+# fixed delay. A gate that times out reports "ready|not ready: <why>", which the verifier keeps
+# apart from failed checks. isobuilder.ready_timeout=<s> on the kernel command line shortens the
+# gate (used to test the not-ready path).
+gate=$(sed -n 's/.*isobuilder\.ready_timeout=\([0-9]*\).*/\1/p' /proc/cmdline)
+deadline=$(( $(date +%s) + ${gate:-900} ))
+left() { l=$(( deadline - $(date +%s) )); [ "${l}" -gt 0 ] && echo "${l}" || echo 0; }
+ready=""
+until systemctl is-active -q graphical.target; do
+  [ "$(left)" -gt 0 ] || { ready="not ready: graphical.target not reached"; break; }; sleep 2
+done
+live=$(getent passwd 1000 | cut -d: -f1)
+uid=""; bus=""
+if [ -z "${ready}" ]; then
+  if [ -z "${live}" ]; then ready="not ready: no live user"; else uid=$(id -u "${live}"); bus="/run/user/${uid}/bus"; fi
+fi
+as_live() { su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=${bus} XDG_RUNTIME_DIR=/run/user/${uid} $1" 2>&1; }
+if [ -z "${ready}" ]; then
+  until [ -S "${bus}" ]; do [ "$(left)" -gt 0 ] || { ready="not ready: no session bus for ${live}"; break; }; sleep 2; done
+fi
+if [ -z "${ready}" ]; then
+  # GNOME Shell owns both names once it is up; the extension tools talk to the second one.
+  for name in org.gnome.Shell org.gnome.Shell.Extensions; do
+    t=$(left); [ "${t}" -gt 0 ] || t=1
+    as_live "gdbus wait --session --timeout ${t} ${name}" >/dev/null || { ready="not ready: ${name} did not appear on the session bus"; break; }
+  done
+fi
+if [ -z "${ready}" ]; then
+  # The session manager says the session is running once the autostart phase is over.
+  until as_live "gdbus call --session --dest org.gnome.SessionManager --object-path /org/gnome/SessionManager --method org.gnome.SessionManager.IsSessionRunning" | grep -q true; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: the GNOME session did not reach the running phase"; break; }; sleep 2
+  done
+fi
+if [ -z "${ready}" ]; then
+  # The per-user adaptive-effects autostart writes its stamp shortly after login.
+  if ls /etc/xdg/autostart/*adaptive-effects*.desktop >/dev/null 2>&1; then
+    until ls "/home/${live}/.config/"*/adaptive-effects.done >/dev/null 2>&1; do
+      [ "$(left)" -gt 0 ] || { ready="not ready: the adaptive-effects autostart wrote no stamp"; break; }; sleep 2
+    done
+  fi
+fi
+c ready "${ready:-yes}"
+c ready-at "$(date -u +%FT%TZ)"
 c gdm "$(systemctl is-active gdm 2>&1)"
 c cmdline "$(cat /proc/cmdline)"
 for kv in "org.gnome.desktop.interface gtk-theme" "org.gnome.desktop.interface icon-theme" \
@@ -25,7 +67,6 @@ for e in /usr/share/gnome-shell/extensions/*/metadata.json; do
 done
 c gnome-shell "$(gnome-shell --version 2>/dev/null)"
 c skel-gtk4 "$(test -f /etc/skel/.config/gtk-4.0/gtk.css && echo present || echo missing)"
-live=$(getent passwd 1000 | cut -d: -f1)
 c live-user "${live}"
 if [ -n "${live}" ]; then
   c live-user-groups "$(id -nG "${live}")"
@@ -33,13 +74,11 @@ if [ -n "${live}" ]; then
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
   if [ -S "/run/user/${uid}/bus" ]; then
-    # On a slow machine (2 vCPU without KVM) GNOME Shell may not answer on the bus yet when the
-    # session starts; wait up to 5 minutes before asking for the extension list.
-    for _ in $(seq 1 30); do
-      exts=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')
-      case "${exts}" in *"Failed to connect"*) sleep 10 ;; *) break ;; esac
+    c user-enabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')"
+    # Each enabled extension's state (ENABLED/ACTIVE, ERROR, INITIALIZED...), for V7.
+    for u in $(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>/dev/null); do
+      c "ext-state:${u}" "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *State: *//p')"
     done
-    c user-enabled-extensions "${exts}"
     c user-extension-errors "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1 | grep -ci 'error' )"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
@@ -49,6 +88,12 @@ if [ -n "${live}" ]; then
   else
     c user-session "no session bus for ${live}"
   fi
+fi
+# Diagnostics for the floor observations (U5): who holds the package lock, and whether the
+# desktop portals that tell apps the colour scheme are up. Recorded, not judged.
+c package-lock-holders "$(pgrep -a -x 'apt|apt-get|dpkg|unattended-upgr|packagekitd|aptd|update-notifier' | cut -c1-160 | tr '\n' ';')"
+if [ -n "${uid}" ]; then
+  c portals "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus systemctl --user is-active xdg-desktop-portal.service xdg-desktop-portal-gnome.service" 2>&1 | tr '\n' ' ')"
 fi
 c swappiness "$(cat /proc/sys/vm/swappiness)"
 c governor "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo 'no cpufreq')"
@@ -80,4 +125,5 @@ c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
 c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
 c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"
 journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'JS ERROR|segfault|dumped core|extension.*error' | tail -n 30 | sed 's/^/ISOBUILDER-CHECK|journal|/'
+journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'ding@|desktop-icons|rastersoft' | tail -n 20 | sed 's/^/ISOBUILDER-CHECK|journal|/'
 c end "$(date -u +%FT%TZ)"

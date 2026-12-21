@@ -22,7 +22,52 @@ const (
 	Failed Status = "failed"
 	NotRun Status = "not run"
 	Info   Status = "info"
+	// NotReady: the live session did not become ready within the readiness gate, so the checks
+	// that need it say nothing either way (U5). Never counted as failed.
+	NotReady Status = "not ready"
 )
+
+// Policy says whether a check that could not run leaves the verification incomplete (U5, D-032).
+type Policy string
+
+const (
+	// Required: a required check that is not run (or not ready) gives exit 22.
+	Required Policy = "required"
+	// HardwareOnly: the check needs real hardware (CPU frequency scaling, audio hardware, or a
+	// machine where PipeWire does not raise its quantum floor). Not run in a VM is expected.
+	HardwareOnly Policy = "hardware-only"
+	// Manual: a person runs the check (the installer, until U6 drives it). Not run is expected.
+	Manual Policy = "manual"
+)
+
+// hardwareOnly lists the check names (after the "<firmware>:" prefix) that need real hardware.
+var hardwareOnly = map[string]bool{"governor": true, "pipewire-quantum": true, "latency": true}
+
+// PolicyOf returns the policy of a check ID.
+func PolicyOf(id string) Policy {
+	if id == "install" {
+		return Manual
+	}
+	name := id
+	if i := strings.Index(id, ":"); i >= 0 {
+		name = id[i+1:]
+	}
+	if hardwareOnly[name] {
+		return HardwareOnly
+	}
+	return Required
+}
+
+// Incomplete counts the required checks that did not run or were not ready.
+func (r Report) Incomplete() int {
+	n := 0
+	for _, c := range r.Checks {
+		if (c.Status == NotRun || c.Status == NotReady) && PolicyOf(c.ID) == Required {
+			n++
+		}
+	}
+	return n
+}
 
 // Check is one result for page 10 and the test report.
 type Check struct {
@@ -30,6 +75,7 @@ type Check struct {
 	Group  string `json:"group"` // iso, boot, theme, audio, legacy, wine, install
 	Status Status `json:"status"`
 	Detail string `json:"detail"`
+	Policy Policy `json:"policy,omitempty"` // set by Report.Add
 }
 
 // Report is the full verification result.
@@ -38,7 +84,10 @@ type Report struct {
 }
 
 // Add appends a check.
-func (r *Report) Add(c Check) { r.Checks = append(r.Checks, c) }
+func (r *Report) Add(c Check) {
+	c.Policy = PolicyOf(c.ID)
+	r.Checks = append(r.Checks, c)
+}
 
 // Count returns how many checks have status s.
 func (r Report) Count(s Status) int {
@@ -77,6 +126,8 @@ type BootResult struct {
 	MemoryMiB int    `json:"memory_mib"`
 	Seconds   int    `json:"seconds"`
 	Result    string `json:"result"`
+	VCPUs     int    `json:"vcpus,omitempty"`
+	Parallel  int    `json:"parallel,omitempty"` // boots that ran side by side (U5)
 }
 
 // Serial holds ISOBUILDER-CHECK lines from a boot-test serial log.
@@ -143,7 +194,11 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		return out
 	}
-	g("boot", "boot", s.Values["end"] != "", fmt.Sprintf("live session reached in %ds (%s, %s, %d MiB)", boot.Seconds, boot.Accel, boot.CPU, boot.MemoryMiB))
+	side := ""
+	if boot.Parallel > 1 {
+		side = fmt.Sprintf(", %d boots side by side", boot.Parallel)
+	}
+	g("boot", "boot", s.Values["end"] != "", fmt.Sprintf("live session reached in %ds (%s, %s, %d MiB%s)", boot.Seconds, boot.Accel, boot.CPU, boot.MemoryMiB, side))
 	g("boot", "display-manager", s.Values["gdm"] == "active", "gdm "+s.Values["gdm"])
 	crashes, _ := strconv.Atoi(s.Values["shell-crashes"])
 	g("boot", "no-shell-crash", crashes == 0, fmt.Sprintf("%d GNOME Shell crash lines in the journal", crashes))
@@ -263,7 +318,43 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested")
 		}
 	}
-	return out
+	return gateSession(fw, s, out)
+}
+
+// sessionChecks need the live user's running session; when the readiness gate timed out, a
+// failure of one of them says nothing about the image, so it is reported as not ready (U5).
+var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
+	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true}
+
+// gateSession adds the readiness result and turns session-check failures into "not ready" when
+// the gate timed out.
+func gateSession(fw string, s Serial, out []Check) []Check {
+	v, ok := s.Values["ready"]
+	gate := Check{ID: fw + ":ready", Group: "boot"}
+	switch {
+	case !ok:
+		gate.Status, gate.Detail = NotRun, "the boot check reported no readiness result"
+	case v == "yes":
+		gate.Status, gate.Detail = Passed, "live session ready at "+s.Values["ready-at"]+" (check started "+s.Values["begin"]+")"
+	default:
+		gate.Status, gate.Detail = NotReady, v
+		for i, c := range out {
+			name := strings.TrimPrefix(c.ID, fw+":")
+			if sessionChecks[name] && c.Status != Passed {
+				out[i].Status = NotReady
+				out[i].Detail = "session not ready; " + c.Detail
+			}
+		}
+	}
+	// The gate goes right after the boot check itself.
+	res := make([]Check, 0, len(out)+1)
+	for i, c := range out {
+		res = append(res, c)
+		if i == 0 {
+			res = append(res, gate)
+		}
+	}
+	return res
 }
 
 func truncate(s string, n int) string {

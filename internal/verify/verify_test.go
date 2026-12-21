@@ -21,6 +21,9 @@ func rec(t *testing.T) recipe.Recipe {
 }
 
 const goodSerial = `noise
+ISOBUILDER-CHECK|begin|2026-12-21T12:00:00Z
+ISOBUILDER-CHECK|ready|yes
+ISOBUILDER-CHECK|ready-at|2026-12-21T12:01:10Z
 ISOBUILDER-CHECK|gdm|active
 ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full usbcore.autosuspend=-1 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
@@ -175,5 +178,64 @@ func TestWineChecks(t *testing.T) {
 	r.Wine.Options.ILok = true
 	if s := status(goodSerial); s["bios:ilok-wine"] != Failed || s["bios:ilok"] != NotRun {
 		t.Fatalf("iLok without /opt/wine-9.4 must fail, and the licence manager stays not run: %v", s)
+	}
+}
+
+// TestPolicy (U5): hardware-only and manual checks may stay not run; a required one may not.
+func TestPolicy(t *testing.T) {
+	for id, want := range map[string]Policy{
+		"bios:governor": HardwareOnly, "uefi-floor:pipewire-quantum": HardwareOnly, "bios:latency": HardwareOnly,
+		"install": Manual, "bios:boot": Required, "bios:ready": Required, "iso-structure": Required, "bios:wine-version": Required,
+	} {
+		if got := PolicyOf(id); got != want {
+			t.Errorf("%s: %s, want %s", id, got, want)
+		}
+	}
+	var r Report
+	r.Add(Check{ID: "bios:governor", Status: NotRun})
+	r.Add(Check{ID: "install", Status: NotRun})
+	r.Add(Check{ID: "bios:gtk-theme", Status: Passed})
+	if r.Incomplete() != 0 || r.Checks[0].Policy != HardwareOnly {
+		t.Fatalf("only hardware-only and manual checks not run must be complete: %+v", r)
+	}
+	r.Add(Check{ID: "uefi:ready", Status: NotReady})
+	if r.Incomplete() != 1 {
+		t.Fatal("a required check that is not ready leaves the verification incomplete")
+	}
+	r.Add(Check{ID: "uefi:boot", Status: NotRun})
+	if r.Incomplete() != 2 {
+		t.Fatal("a required check that did not run leaves the verification incomplete")
+	}
+}
+
+// TestNotReady (U5): a readiness gate that timed out gives "not ready", never "failed", for the
+// checks that need the session; checks that do not need it are still judged.
+func TestNotReady(t *testing.T) {
+	r := rec(t)
+	slow := strings.Replace(goodSerial, "ready|yes", "ready|not ready: org.gnome.Shell did not appear on the session bus", 1)
+	slow = strings.Replace(slow, "2026-02-12 exit=0", "exit=124", 1)
+	slow = strings.Replace(slow, "'WhiteSur-Dark'\n", "'Yaru'\n", 1)
+	status := map[string]Status{}
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(slow), r) {
+		status[c.ID] = c.Status
+	}
+	if status["bios:ready"] != NotReady || status["bios:sample-exe"] != NotReady {
+		t.Fatalf("%v", status)
+	}
+	if status["bios:gtk-theme"] != Failed {
+		t.Fatalf("a check that does not need the session is still judged: %v", status)
+	}
+	good := map[string]Status{}
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(goodSerial), r) {
+		good[c.ID] = c.Status
+	}
+	if good["bios:ready"] != Passed {
+		t.Fatalf("%v", good)
+	}
+	none := strings.Replace(goodSerial, "ISOBUILDER-CHECK|ready|yes\n", "", 1)
+	for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(none), r) {
+		if c.ID == "bios:ready" && c.Status != NotRun {
+			t.Fatalf("no gate result must be not run: %v", c)
+		}
 	}
 }

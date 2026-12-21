@@ -672,7 +672,7 @@ function pageResult() {
     api()?.Reveal ? el("p", {}, el("button", { type: "button", onclick: () => call("Reveal", r.iso) },
       state.env?.wsl2 && state.env.interop ? "Show in Windows Explorer" : "Show in folder")) : null,
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),
-      el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status)), el("td", {}, c.detail))))),
+      el("tbody", {}, checks.map((c) => el("tr", {}, el("td", {}, c.id), el("td", {}, badge(c.status.replace(" ", "-"), c.status), c.status === "not run" && c.policy && c.policy !== "required" ? el("div", { class: "muted small" }, c.policy === "manual" ? "manual check" : "needs real hardware") : null), el("td", {}, c.detail))))),
     nav());
 }
 

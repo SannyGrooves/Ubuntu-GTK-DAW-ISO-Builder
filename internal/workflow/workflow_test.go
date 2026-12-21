@@ -13,6 +13,7 @@ import (
 	"isobuilder/internal/exitcode"
 	"isobuilder/internal/host/hosttest"
 	"isobuilder/internal/project"
+	"isobuilder/internal/verify"
 )
 
 const analysis = `{"volume_id":"Ubuntu 24.04.5 LTS amd64","release":"24.04","suite":"noble","gnome_shell_major":"46",
@@ -180,4 +181,34 @@ func contains(l []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// TestReportCodePolicy (U5, D-032): exit 0 when only hardware-only and manual checks did not run
+// in a VM; 22 when a required check did not run or was not ready; 21 on any failure.
+func TestReportCodePolicy(t *testing.T) {
+	var rep verify.Report
+	rep.Add(verify.Check{ID: "bios:boot", Status: verify.Passed})
+	rep.Add(verify.Check{ID: "bios:governor", Status: verify.NotRun})
+	rep.Add(verify.Check{ID: "bios:latency", Status: verify.NotRun})
+	rep.Add(verify.Check{ID: "install", Status: verify.NotRun})
+	if c := ReportCode(rep); c != exitcode.OK {
+		t.Fatalf("hardware-only and manual not-run checks: exit %d, want 0", c)
+	}
+	if s := ReportSummary(rep); !strings.Contains(s, "3 not run (hardware-only or manual)") {
+		t.Fatalf("the summary must still name the not-run checks: %s", s)
+	}
+	ready := rep
+	ready.Checks = append([]verify.Check(nil), rep.Checks...)
+	ready.Add(verify.Check{ID: "uefi:ready", Status: verify.NotReady})
+	if c := ReportCode(ready); c != exitcode.VerifyIncomplete {
+		t.Fatalf("not ready: exit %d, want 22", c)
+	}
+	rep.Add(verify.Check{ID: "uefi:boot", Status: verify.NotRun})
+	if c := ReportCode(rep); c != exitcode.VerifyIncomplete {
+		t.Fatalf("required not run: exit %d, want 22", c)
+	}
+	rep.Add(verify.Check{ID: "uefi:gtk-theme", Status: verify.Failed})
+	if c := ReportCode(rep); c != exitcode.VerifyFailed {
+		t.Fatalf("failed: exit %d, want %d", c, exitcode.VerifyFailed)
+	}
 }

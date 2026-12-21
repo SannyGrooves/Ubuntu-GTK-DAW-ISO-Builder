@@ -50,12 +50,8 @@ type Stage struct {
 }
 
 // Stages returns the stage graph in order (Phase 11). bootTest adds the QEMU boot tests; floor
-// adds a second pair at the legacy hardware floor (memory from the recipe, 2 vCPU, section 9).
+// adds a second pair of boots at the legacy hardware floor (memory from the recipe, 2 vCPU, section 9).
 func Stages(bootTest, floor bool) []Stage {
-	boot := func(id string, args ...string) Stage {
-		return Stage{ID: id, Script: "97-boot-test.sh", Args: args, Uses: []string{"lib/boot-check.sh"},
-			Reads: []string{"output_iso", "legacy.floor_ram_mib", "wine.options"}}
-	}
 	s := []Stage{
 		{ID: "verify-source", Script: "05-verify.sh", Reads: []string{"source.sums"}},
 		{ID: "analyze", Script: "00-analyze.sh", Uses: []string{"lib/analyze.py"}},
@@ -78,10 +74,14 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "verify", Script: "95-verify.sh", Reads: []string{"os.iso_label", "output_iso"}},
 	}
 	if bootTest {
-		s = append(s, boot("boot-bios", "bios"), boot("boot-uefi", "uefi"))
+		// One stage builds the test copy once and runs the boots, side by side when memory allows
+		// (U5, D-032). Progress lines name each boot (boot-bios, boot-uefi, ...).
+		boots := []string{"bios", "uefi"}
 		if floor {
-			s = append(s, boot("boot-bios-floor", "bios", "floor"), boot("boot-uefi-floor", "uefi", "floor"))
+			boots = append(boots, "bios-floor", "uefi-floor")
 		}
+		s = append(s, Stage{ID: "boot-test", Script: "97-boot-test.sh", Args: boots, Uses: []string{"lib/boot-check.sh"},
+			Reads: []string{"output_iso", "legacy.floor_ram_mib", "wine.options"}})
 	}
 	return s
 }
