@@ -11,6 +11,9 @@
 //   - S47 (Arch wiki) could not be read from this session (bot wall); recorded in decisions.
 //   - S48: default.clock.rate / default.clock.quantum from the shipped pipewire.conf (1.0.5).
 //   - S50 and the image's kernel config: CONFIG_PREEMPT_DYNAMIC=y, CONFIG_IRQ_FORCED_THREADING=y.
+//   - S58 oneuptime.com "How to Tune Ubuntu for Audio Production Workloads" (2026-03-02, read
+//     2026-12-21): "@audio - nice -19", processor.max_cstate=1 intel_idle.max_cstate=1, rt-tests
+//     (cyclictest -t1 -p80 -i1000 -n -l 10000, max under 200 µs).
 package audio
 
 import (
@@ -31,6 +34,7 @@ type Options struct {
 	Quantum           int  `yaml:"quantum" json:"quantum"`
 	Rate              int  `yaml:"rate" json:"rate"`
 	MitigationsOff    bool `yaml:"mitigations_off" json:"mitigationsOff"` // rule 11: off by default
+	CStateLimit       bool `yaml:"cstate_limit" json:"cstateLimit"`       // off by default: more power and heat
 	Rtcqs             bool `yaml:"rtcqs" json:"rtcqs"`
 }
 
@@ -88,18 +92,27 @@ func (o Options) KernelParams(preemptDynamic bool) []string {
 	if o.USBAutosuspendOff {
 		p = append(p, "usbcore.autosuspend=-1")
 	}
+	if o.CStateLimit {
+		// processor.max_cstate covers acpi_idle (AMD and older Intel), intel_idle.max_cstate the
+		// intel_idle driver; each is ignored where its driver is not used, so one line fits any CPU.
+		p = append(p, CStateParams...)
+	}
 	if o.MitigationsOff {
 		p = append(p, "mitigations=off")
 	}
 	return p
 }
 
+// CStateParams keep the CPU out of deep idle states, whose wake-up time causes xruns (S58).
+var CStateParams = []string{"processor.max_cstate=1", "intel_idle.max_cstate=1"}
+
 // Packages the profile installs from the locked Ubuntu suites.
 func (o Options) Packages() []string {
 	if !o.Enabled {
 		return nil
 	}
-	pk := []string{"pipewire-jack"}
+	// rt-tests ships cyclictest, the scheduling-latency measurement S58 uses.
+	pk := []string{"pipewire-jack", "rt-tests"}
 	if o.RTIRQ {
 		pk = append(pk, "rtirq-init")
 	}
@@ -114,7 +127,7 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 	}
 	s.Add(overlay.File{Path: "/etc/security/limits.d/95-" + osID + "-audio.conf", Feature: "AUD-LIMITS", Source: "S46, S49, linuxaudio wiki",
 		Content: "# ISO Builder audio profile: real-time limits for the audio group.\n" +
-			"@audio - rtprio 95\n@audio - memlock unlimited"})
+			"@audio - rtprio 95\n@audio - memlock unlimited\n@audio - nice -19"})
 	s.Add(overlay.File{Path: "/etc/sysctl.d/95-" + osID + "-audio.conf", Feature: "AUD-SYSCTL", Source: "S46 (linuxaudio wiki), S49",
 		Content: fmt.Sprintf("# ISO Builder audio profile.\nvm.swappiness = %d", swappiness)})
 	if params := o.KernelParams(preemptDynamic); len(params) > 0 {
@@ -153,6 +166,12 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 			Content: "[Desktop Entry]\nType=Application\nName=Real-time configuration check (rtcqs)\nComment=Checks the system for low-latency audio\n" +
 				"Exec=sh -c \"rtcqs; echo; read -p 'Press Enter to close.' x\"\nTerminal=true\nCategories=AudioVideo;Audio;Settings;"})
 	}
+	// S58's measurement. The audio group's limits (rtprio 95, memlock unlimited) let the user run
+	// it at priority 80 without sudo; -q prints only the summary after the 10,000 loops (~10 s).
+	s.Add(overlay.File{Path: "/usr/share/applications/" + osID + "-cyclictest.desktop", Feature: "AUD-LATENCY", Source: "S58",
+		Content: "[Desktop Entry]\nType=Application\nName=Audio latency test (cyclictest)\nComment=Measures scheduling latency for about 10 seconds; Max under 200 µs is good\n" +
+			"Exec=sh -c \"echo 'Measuring for about 10 seconds...'; cyclictest -t1 -p80 -i1000 -n -l 10000 -q; echo; echo 'Max under 200 us is good for low-latency audio.'; read -p 'Press Enter to close.' x\"\n" +
+			"Terminal=true\nCategories=AudioVideo;Audio;Settings;"})
 	return s
 }
 

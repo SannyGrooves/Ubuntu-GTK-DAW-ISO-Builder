@@ -125,6 +125,7 @@ audio:
     quantum: 128
     rate: 48000
     mitigations_off: false
+    cstate_limit: false
     rtcqs: true
   kernel_params: []
   packages: []

@@ -21,6 +21,14 @@ func TestKernelParams(t *testing.T) {
 	if !strings.Contains(fmt.Sprint(o.KernelParams(true)), "mitigations=off") {
 		t.Fatal("opt-in mitigations=off missing")
 	}
+	o.MitigationsOff = false
+	if o.CStateLimit {
+		t.Fatal("the C-state limit must be off by default (power and heat)")
+	}
+	o.CStateLimit = true
+	if got := fmt.Sprint(o.KernelParams(true)); !strings.HasSuffix(got, "processor.max_cstate=1 intel_idle.max_cstate=1]") {
+		t.Fatalf("cstate: %s", got)
+	}
 	o.Enabled = false
 	if len(o.KernelParams(true)) != 0 || len(o.Packages()) != 0 || len(o.Files("x", true, 10)) != 0 {
 		t.Fatal("disabled profile still adds things")
@@ -41,14 +49,17 @@ func TestValidateAndFiles(t *testing.T) {
 	var paths []string
 	for _, f := range fs {
 		paths = append(paths, f.Path)
-		if f.Path == "/etc/security/limits.d/95-studio-audio.conf" && !strings.Contains(f.Content, "@audio - rtprio 95") {
+		if f.Path == "/etc/security/limits.d/95-studio-audio.conf" && (!strings.Contains(f.Content, "@audio - rtprio 95") || !strings.Contains(f.Content, "@audio - nice -19")) {
 			t.Fatalf("limits: %q", f.Content)
 		}
 		if strings.HasSuffix(f.Path, "-rtcqs.desktop") && (strings.Contains(f.Content, "rtcqs_gui") || !strings.Contains(f.Content, "Terminal=true")) {
 			t.Fatalf("rtcqs launcher must run the CLI in a terminal: %q", f.Content)
 		}
 	}
-	for _, want := range []string{"/etc/default/grub.d/95-studio-audio.cfg", "/etc/pipewire/pipewire.conf.d/95-studio-lowlatency.conf"} {
+	if !strings.Contains(strings.Join(o.Packages(), " "), "rt-tests") {
+		t.Fatalf("rt-tests (cyclictest) missing: %v", o.Packages())
+	}
+	for _, want := range []string{"/etc/default/grub.d/95-studio-audio.cfg", "/etc/pipewire/pipewire.conf.d/95-studio-lowlatency.conf", "/usr/share/applications/studio-cyclictest.desktop"} {
 		if !strings.Contains(strings.Join(paths, " "), want) {
 			t.Fatalf("missing %s in %v", want, paths)
 		}

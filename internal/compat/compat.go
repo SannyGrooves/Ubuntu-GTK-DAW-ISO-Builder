@@ -234,6 +234,10 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 			add(Finding{ID: "CMP-MITIGATIONS", Check: 9, Severity: Warning, Message: "mitigations=off disables CPU security mitigations; the system becomes easier to attack (rule 11).",
 				Fixes: []string{"Switch mitigations=off off (recommended).", "Keep it only on a machine that runs no untrusted code."}, FixAction: "mitigations-on"})
 		}
+		if p.Audio.CStateLimit {
+			add(Finding{ID: "CMP-CSTATE", Check: 9, Severity: Warning, Message: "The C-state limit keeps the CPU out of deep idle: lower latency, but more power use and heat, and shorter battery life on laptops (S58).",
+				Fixes: []string{"Switch the C-state limit off on laptops.", "Keep it on a desktop or studio machine that shows xruns."}, FixAction: "cstate-off"})
+		}
 		if p.Legacy.Lean && p.Audio.Quantum < 256 {
 			add(Finding{ID: "CMP-INTERPLAY-QUANTUM", Check: 9, Severity: Warning, Items: []string{"audio.quantum", "legacy.lean"},
 				Message: fmt.Sprintf("A lean legacy build targets weak CPUs, which often cannot sustain a %d-sample quantum (section 9).", p.Audio.Quantum),
@@ -338,6 +342,8 @@ func Apply(p *project.Project, action string) error {
 		p.PenguinsEggs = false
 	case action == "mitigations-on":
 		p.Audio.MitigationsOff = false
+	case action == "cstate-off":
+		p.Audio.CStateLimit = false
 	case action == "quantum-256":
 		p.Audio.Quantum = 256
 	case action == "wine-proposal":

@@ -553,3 +553,10 @@ Defaults for all users (decided, spike verification open):
 ## Source link changes
 - S6: the useful repositories are `custom-image`, `desktop-image`, `core-image`, `pico-image`, `installer-image` and `live-iso` under https://github.com/Vanilla-OS.
 - S31: penguins-eggs.net/docs/gui is in Italian with machine-translation links; the GUI is a separate Go/Fyne app (`penguins-gui`) that drives the `eggs` CLI.
+
+### D-033 Audio tuning additions from S58 (2026-12-21)
+The owner asked to add the audio optimizations from S58 (oneuptime.com, "How to Tune Ubuntu for Audio Production Workloads", 2026-03-02, read 2026-12-21). Most of its steps were already in the profile (rtprio 95, memlock, audio group, performance governor, PipeWire JACK, 48 kHz). Added:
+- `@audio - nice -19` in the limits file (on).
+- C-state limit `processor.max_cstate=1 intel_idle.max_cstate=1` as a new option, **off** by default with a gate warning (`CMP-CSTATE`, fix `cstate-off`), because it raises power use and heat. S58 gives `idle=nomwait` for AMD; it was not used because `processor.max_cstate` already limits acpi_idle, which AMD uses, and one vendor-neutral line fits an ISO that boots on any machine.
+- `rt-tests` and a cyclictest launcher with S58's command (on).
+Left out, with reasons in docs/audio-tuning.md: the lowlatency kernel (SC9, C1-3), JACK2/QjackCtl, IRQ pinning, PipeWire min/max quantum. Nothing here was booted yet.
