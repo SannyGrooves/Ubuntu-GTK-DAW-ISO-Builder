@@ -39,6 +39,15 @@ STATE="${WORK}/state"
 mkdir -p "${WORK}" "${OUT}" "${REPORT}" "${CACHE}" "${STATE}"
 export WORK ISO OS_ID ISO_TREE ROOT LIVE OUT REPORT CACHE STATE INPUT_DIR
 
+# The release profile (v2 U3, D-030): stages read layer names and release differences from the
+# layout that 00-analyze.sh and lib/analyze.py wrote, never from the release number. Call
+# need_layout once, then lget KEY (dotted, under "layout"; lists print one item per line).
+need_layout() {
+  python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" layout.shape --required > /dev/null 2>&1 \
+    || die "analysis.json has no release profile (layout); run the analyze stage again"
+}
+lget() { python3 -I "${ENGINE_DIR}/lib/jget.py" "${REPORT}/analysis.json" "layout.$1"; }
+
 # Packages the build never changes (SC11): kernel, boot loader, casper, installer.
 HELD_PATTERN='^(linux-(image|modules|headers|generic|hwe|signed)|grub-|shim-|casper|subiquity|ubuntu-desktop-(bootstrap|provision|init)|snapd$)'
 

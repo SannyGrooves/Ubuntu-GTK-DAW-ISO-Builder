@@ -5,6 +5,8 @@ STAGE=verify
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 out=$(jget output_iso --required)
+need_layout
+base=$(lget layers.base); standard=$(lget layers.standard); live=$(lget layers.live)
 [ -f "${out}" ] || die "no ISO at ${out}"
 res="${REPORT}/verify-structure.txt"; : > "${res}"
 check() { printf '%s|%s|%s\n' "$1" "$2" "$3" >> "${res}"; }
@@ -20,12 +22,15 @@ if [ "${src}" = "${new}" ]; then check boot-structure passed "El Torito and syst
 label=$(xorriso -indev "${out}" -pvd_info 2>/dev/null | sed -n 's/^Volume Id\s*:\s*//p')
 expect volume-label "${label}" "label is '${label}'" test "${label}" = "$(jget os.iso_label)"
 listing=$(xorriso -indev "${out}" -find /casper -type f 2>/dev/null; xorriso -indev "${out}" -find /casper -type l 2>/dev/null)
-for f in vmlinuz initrd minimal.squashfs minimal.standard.squashfs minimal.standard.live.squashfs install-sources.yaml; do
+for f in vmlinuz initrd "${base}.squashfs" "${standard}.squashfs" "${live}.squashfs" install-sources.yaml; do
   expect "file-${f}" present missing grep -q "/casper/${f}'" <<< "${listing}"
 done
 nosig() { ! grep -q 'SHA256SUMS.gpg' <<< "${listing}"; }
 expect no-stale-signature "signature removed (ISO no longer Canonical-signed)" "SHA256SUMS.gpg still present" nosig
-expect install-sources "one source, merged layer" "unexpected install-sources.yaml" python3 -I -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); s=d if isinstance(d,list) else d["sources"]; sys.exit(0 if len(s)==1 and s[0]["path"]=="minimal.standard.squashfs" else 1)' "${ISO_TREE}/casper/install-sources.yaml"
+expect install-sources "one source, merged layer, no variants" "unexpected install-sources.yaml" python3 -I -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); s=d if isinstance(d,list) else d["sources"]; sys.exit(0 if len(s)==1 and s[0]["path"]==sys.argv[2] and not s[0].get("variations") else 1)' "${ISO_TREE}/casper/install-sources.yaml" "${standard}.squashfs"
+# No language or variant layer of the source may ship: the installer would copy it unchanged.
+stale=$(lget drop_files | while IFS= read -r f; do [ -n "${f}" ] && grep -q "/casper/${f}'" <<< "${listing}" && printf '%s ' "${f}"; done || true)
+expect no-stale-layers "no language or variant layers of the source left" "source layers still on the ISO: ${stale}" test -z "${stale}"
 md5ok() { (cd "${ISO_TREE}" && md5sum -c --quiet md5sum.txt >/dev/null 2>&1); }
 expect md5sum "md5sum.txt matches the tree" "md5sum.txt mismatch" md5ok
 size=$(stat -c %s "${out}")

@@ -19,3 +19,4 @@ spike-report.txt
 /build/appicon.png
 /build/windows/
 /frontend/app/wailsjs/
+__pycache__/

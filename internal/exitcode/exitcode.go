@@ -13,6 +13,7 @@ const (
 	SourceIntegrity  = 14 // signature or hash check failed on fetched data
 	NetworkFailed    = 15 // network error after all retries, and no usable cache
 	Busy             = 16 // another build holds the project's work dir (D-023)
+	UnknownLayout    = 17 // the source ISO matches no known release profile (D-030)
 	BuildFailed      = 20 // a build stage failed
 	VerifyFailed     = 21 // the ISO was built but a verification check failed
 	VerifyIncomplete = 22 // the ISO was built, a check could not run, none failed
@@ -43,6 +44,8 @@ func Describe(code int) string {
 		return "network failed and no usable cache"
 	case Busy:
 		return "another build is using this project"
+	case UnknownLayout:
+		return "the source ISO's layout matches no known release profile"
 	case BuildFailed:
 		return "a build stage failed"
 	case VerifyFailed:
@@ -60,5 +63,5 @@ func Describe(code int) string {
 // All lists every defined code in ascending order.
 func All() []int {
 	return []int{OK, Failure, Usage, PreflightFailed, ValidationFailed, CompatErrors, NotConfirmed,
-		SourceIntegrity, NetworkFailed, Busy, BuildFailed, VerifyFailed, VerifyIncomplete, Cancelled, Internal}
+		SourceIntegrity, NetworkFailed, Busy, UnknownLayout, BuildFailed, VerifyFailed, VerifyIncomplete, Cancelled, Internal}
 }

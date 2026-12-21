@@ -249,10 +249,10 @@ The lean option previously changed nothing. It now keeps only the `minimal` laye
 ### D-020 Boot test at the legacy hardware floor (2026-12-14)
 Section 15 asks for a boot "in a constrained QEMU machine under both firmwares". `build` now adds `boot-bios-floor` and `boot-uefi-floor` (on by default, `--floor-boot=false` to skip): memory from the recipe's hardware floor (4096 MiB), 2 vCPU. Verification expects zram active and effects reduced there, and zram off in the 6144 MiB runs.
 
-### D-021 Ubuntu 26.04 layout differences (2026-12-14)
+### D-021 Ubuntu 26.04 layout differences (2026-12-14) — **superseded by the release profile (D-030)**
 On 26.04.1 the kernel and its config are in the `minimal` layer (24.04: live layer), and the casper `*.manifest` files are unified diffs (`+name<TAB>version`). `00-analyze.sh` looks for the config in the live layer, then in `minimal`, and keeps both layers for `10-extract.sh`; `analyze.py` reads both manifest styles. Found by the first 26.04 product run, which reported an empty GNOME Shell version.
 
-### D-022 Installer cdrom apt source parked during the build (2026-12-14)
+### D-022 Installer cdrom apt source parked during the build (2026-12-14) — **superseded by the release profile (D-030)**
 The 26.04.1 root ships `/etc/apt/sources.list.d/cdrom.sources` (`file:///cdrom`, signed by the ISO's one-time key) for the installer. The ISO is not mounted inside the build chroot, so `apt-get update` failed on it. `20-chroot-up.sh` renames any source naming `file:/cdrom` or `cdrom:` to `*.isobuilder-parked`, and `59-chroot-down.sh` puts it back unchanged, so the shipped image keeps Ubuntu's own file. 24.04.5.1 has no such file and is unaffected.
 
 ### D-023 Build sandbox and project lock (v2 U1, 2026-12-14)
@@ -364,6 +364,24 @@ Closes P1 (O1). The single hash over every engine file is replaced by one hash p
 **State.** When a stage runs, the checkpoints of it and every later stage are dropped first, so a crash cannot leave a stale later checkpoint that matches by accident. The old `InputHash` field now holds the format marker `v2`; a state written by v1 has no matching per-stage hashes, so its first v2 resume reruns everything once.
 
 **Checked** on a real 24.04.5.1 work dir: a boot-script change, a `lib.sh` change and audio changes, plus a full build with four boots (112 passed, 0 failed, 13 not run). Timings are in `docs/phases/v2-u2-stage-hash.md`.
+
+### D-030 Release profile: one place for release differences (v2 U3, 2026-12-20)
+Closes P4 (O4). `00-analyze.sh` and `lib/analyze.py` write a `layout` block into `analysis.json`; the stages read it through `need_layout` and `lget` in `lib.sh` instead of knowing layer names or releases.
+
+**What the layout holds:** the shape (`layered-minimal-standard-live`), the base, standard and live layer names and their order, the layer with the kernel config, the manifest format (`diff` or `plain`) and whether `.manifest.full` lists exist, the `install-sources.yaml` form (`list` or `dict`), the language layers, the extra layer families (`enhanced-secureboot`), the exact casper files to drop, the apt sources to park during the build (added by `analyze.py root` after extract) and the GNOME Shell major version.
+
+**Readers:** `10-extract.sh`, `20-chroot-up.sh`, `60-manifest.sh`, `80-squash.sh` (with `lib/install_sources.py`), `95-verify.sh` and `97-boot-test.sh`. `59-chroot-down.sh` and `65-live-layer.sh` had no release branches; chroot-down restores whatever chroot-up parked. The accepted release list moved from `00-analyze.sh` into `analyze.py` (`SUPPORTED`); `internal/release` stays the source and its test now reads `analyze.py`.
+
+**Unknown layouts stop.** A layer stack no shape matches, an unknown layer family, a missing kernel config, an unknown `install-sources.yaml` form or an unsupported release stops `analyze` with "unknown ISO layout: …". The error catalogue maps it to SRC-LAYOUT and the new exit code **17**. Nothing is guessed.
+
+**Fixtures** (`testdata/layouts/`): `analyze.py facts` turns a real ISO's file names and a few header lines into a facts file (no ISO content); `24.04.5.1` and `26.04.1` are checked against recorded layouts, and two unknown fixtures (a single `filesystem.squashfs`, an unknown `nvidia` family) must stop. `TestNoReleaseBranchesOutsideTheProfile` fails if any engine script other than `analyze.py` names a release, code name or layer name outside a comment.
+
+**Bugs found and fixed on 26.04 (rule 14, recorded deviations from what v1 did):**
+- The `enhanced-secureboot` layers and every language layer's `.manifest.full` stayed on the ISO, because `80-squash.sh` deleted by a pattern that did not match them. SC10 said to drop them. They are now dropped from the layout's list.
+- `install_sources.py` removed a top-level `variations` key, but 26.04 keeps `variations` inside each source. The kept `ubuntu-desktop` source still offered `enhanced-secureboot`, pointing at Ubuntu's unchanged layer, so choosing TPM-backed encryption in the installer would have installed stock Ubuntu. The source's `variations` are now removed. Subiquity then uses the source's own `path` and `size` (`subiquity/models/source.py`, `CatalogEntry.__attrs_post_init__`, read 2026-12-20). A new structure check, `no-stale-layers`, and the stricter `install-sources` check guard both.
+- **Correction to D-021:** 24.04.5.1's layer manifests are diffs too; only 26.04.1 has `.manifest.full` lists beside them. `60-manifest.sh` now writes the manifests in the source's own format (diffs, plus full lists where the source has them) instead of full lists everywhere. Subiquity does not read these files (no reference in its source, 2026-12-20).
+
+**Checked** with real builds of 24.04.5.1 and 26.04.1 with boot tests; results in `docs/phases/v2-u3-release-profile.md`.
 
 ## Hypotheses from section 2
 

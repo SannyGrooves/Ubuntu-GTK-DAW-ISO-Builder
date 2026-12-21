@@ -1,0 +1,62 @@
+10:44:34 [passed ] sandbox        project locked, build namespace 7482
+10:44:34 [skipped] verify-source  finished earlier with the same inputs
+10:44:34 [skipped] analyze        finished earlier with the same inputs
+10:44:34 [running] extract        stage 3 of 20
+10:45:41 [passed ] extract        root 6.3G, live 1.8G
+10:45:41 [running] fetch-pinned   stage 4 of 20
+10:46:06 [passed ] fetch-pinned   10 pinned inputs checked
+10:46:06 [running] chroot-up      stage 5 of 20
+10:46:15 [passed ] chroot-up      binds up
+10:46:15 [running] theme          stage 6 of 20
+10:46:34 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']
+10:46:34 [running] audio          stage 7 of 20
+10:46:39 [passed ] audio          audio packages installed
+10:46:39 [running] legacy         stage 8 of 20
+10:46:44 [passed ] legacy         legacy profile packages installed
+10:46:44 [running] wine           stage 9 of 20
+10:46:44 [passed ] wine           Wine off
+10:46:44 [running] yabridge-ilok  stage 10 of 20
+10:46:44 [passed ] yabridge-ilok  done
+10:46:44 [running] apps           stage 11 of 20
+10:46:55 [passed ] apps           apps, overlay files and 1 shell steps done
+10:46:55 [running] chroot-down    stage 12 of 20
+10:46:55 [passed ] chroot-down    binds released
+10:46:55 [running] manifest       stage 13 of 20
+10:46:56 [passed ] live-layer     dpkg status: 1757 root + 113 live-only stanzas
+10:46:57 [passed ] manifest       root 6848020480 bytes, live 1860595712 bytes
+10:46:57 [running] live-layer     stage 14 of 20
+10:46:57 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+10:46:57 [running] boot           stage 15 of 20
+10:46:57 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+10:46:57 [running] squash         stage 16 of 20
+10:49:59 [passed ] squash         layers written; 54 language and variant files dropped; one source, list form kept, size 6848020480
+10:49:59 [running] iso            stage 17 of 20
+10:50:28 [passed ] iso            6225108992 bytes, sha256 b3681bdb0e0c62fd09493c49b13c9f3e85087d3d3883b603c97b3991bf84c4c2
+10:50:28 [running] verify         stage 18 of 20
+10:50:41 [passed ] verify         13 structure checks passed
+10:50:41 [running] boot-bios      stage 19 of 20
+14:24:09 [passed ] sandbox        project locked, build namespace 592
+14:24:11 [skipped] verify-source  finished earlier with the same inputs
+14:24:11 [skipped] analyze        finished earlier with the same inputs
+14:24:11 [skipped] extract        finished earlier with the same inputs
+14:24:11 [skipped] fetch-pinned   finished earlier with the same inputs
+14:24:11 [skipped] chroot-up      finished earlier with the same inputs
+14:24:11 [skipped] theme          finished earlier with the same inputs
+14:24:11 [skipped] audio          finished earlier with the same inputs
+14:24:11 [skipped] legacy         finished earlier with the same inputs
+14:24:11 [skipped] wine           finished earlier with the same inputs
+14:24:11 [skipped] yabridge-ilok  finished earlier with the same inputs
+14:24:11 [skipped] apps           finished earlier with the same inputs
+14:24:11 [skipped] chroot-down    finished earlier with the same inputs
+14:24:11 [skipped] manifest       finished earlier with the same inputs
+14:24:11 [skipped] live-layer     finished earlier with the same inputs
+14:24:11 [skipped] boot           finished earlier with the same inputs
+14:24:11 [skipped] squash         finished earlier with the same inputs
+14:24:11 [skipped] iso            finished earlier with the same inputs
+14:24:11 [skipped] verify         finished earlier with the same inputs
+14:24:11 [running] boot-bios      stage 19 of 20
+14:36:07 [passed ] boot-bios      booted in 711s (tcg)
+14:36:07 [running] boot-uefi      stage 20 of 20
+14:47:43 [passed ] boot-uefi      booted in 690s (tcg)
+Verification: 63 passed, 0 failed, 7 not run.
+exit 22

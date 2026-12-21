@@ -16,6 +16,8 @@ test_iso="${WORK}/boot-test.iso"
 if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ]; then
   progress running "build the test copy"
   C="${ISO_TREE}/casper"
+  need_layout
+  live=$(lget layers.live)
   t="${WORK}/boot-test"; rm -rf "${t}"; mkdir -p "${t}"
   install -D -m 0755 "${ENGINE_DIR}/lib/boot-check.sh" "${LIVE}/usr/local/sbin/isobuilder-boot-check"
   mkdir -p "${LIVE}/etc/systemd/system/graphical.target.wants"
@@ -32,8 +34,8 @@ TTYPath=/dev/ttyS0
 WantedBy=graphical.target
 UNIT
   ln -sf ../isobuilder-boot-check.service "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
-  mv "${C}/minimal.standard.live.squashfs" "${t}/live.product"
-  mksquashfs "${LIVE}" "${C}/minimal.standard.live.squashfs" -comp zstd -xattrs -noappend -no-progress -quiet
+  mv "${C}/${live}.squashfs" "${t}/live.product"
+  mksquashfs "${LIVE}" "${C}/${live}.squashfs" -comp zstd -xattrs -noappend -no-progress -quiet
   rm -f "${LIVE}/usr/local/sbin/isobuilder-boot-check" "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" \
         "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
   for f in grub.cfg loopback.cfg; do
@@ -43,7 +45,7 @@ UNIT
   sed "s|-o '$(jget output_iso)'|-o '${test_iso}'|" "${WORK}/xorriso-cmd.sh" > "${t}/cmd.sh"
   mv "${ISO_TREE}/md5sum.txt" "${t}/md5sum.txt"
   bash "${t}/cmd.sh" 2> "${REPORT}/xorriso-test.log" || die "test-copy xorriso failed"
-  mv "${t}/live.product" "${C}/minimal.standard.live.squashfs"
+  mv "${t}/live.product" "${C}/${live}.squashfs"
   mv "${t}/md5sum.txt" "${ISO_TREE}/md5sum.txt"
   for f in grub.cfg loopback.cfg; do cp -p "${t}/${f}" "${ISO_TREE}/boot/grub/${f}"; done
 fi

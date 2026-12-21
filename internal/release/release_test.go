@@ -90,23 +90,26 @@ func TestEOL(t *testing.T) {
 	}
 }
 
-// engine/00-analyze.sh keeps its own case list; it must name exactly the table's releases.
+// engine/lib/analyze.py keeps its own list (SUPPORTED, D-030); it must name exactly the table's releases.
 func TestEngineListMatches(t *testing.T) {
-	b, err := os.ReadFile("../../engine/00-analyze.sh")
+	b, err := os.ReadFile("../../engine/lib/analyze.py")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`(?m)^\s+((?:\d\d\.\d\d\|)+\d\d\.\d\d\)) ;;`).FindSubmatch(b)
+	m := regexp.MustCompile(`(?m)^SUPPORTED = \[(.*)\]$`).FindSubmatch(b)
 	if m == nil {
-		t.Fatal("no release case list in engine/00-analyze.sh")
+		t.Fatal("no SUPPORTED list in engine/lib/analyze.py")
 	}
-	got := strings.Split(strings.TrimSuffix(string(m[1]), ")"), "|")
+	var got []string
+	for _, v := range regexp.MustCompile(`"(\d\d\.\d\d)"`).FindAllSubmatch(m[1], -1) {
+		got = append(got, string(v[1]))
+	}
 	var want []string
 	for _, r := range All() {
 		want = append(want, r.Version)
 	}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
-		t.Fatalf("engine/00-analyze.sh accepts %v; internal/release has %v", got, want)
+		t.Fatalf("engine/lib/analyze.py accepts %v; internal/release has %v", got, want)
 	}
 }
 

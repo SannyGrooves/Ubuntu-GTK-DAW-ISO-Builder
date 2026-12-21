@@ -38,7 +38,7 @@ var Catalogue = []Entry{
 	{"SRC-SIG", "integrity", "A signature did not verify, so the data was not used.", []string{"Do not use this download. Fetch it again from the official mirror.", "If it keeps failing, your network may be altering downloads."}, RetryNone, exitcode.SourceIntegrity},
 	{"SRC-HASH", "integrity", "A file did not match its expected SHA-256, so it was not used.", []string{"Download the file again.", "For a pinned component, the upstream tag may have moved: pick the pin again on page 4/6."}, RetryNone, exitcode.SourceIntegrity},
 	{"SRC-ISO", "integrity", "The source ISO is not listed in the signed SHA256SUMS, or is incomplete.", []string{"Download the ISO again from releases.ubuntu.com and check its size.", "Only stock Ubuntu Desktop ISOs from 24.04 to 26.10 are supported (LTS and interim; the interim ones are experimental)."}, RetryNone, exitcode.SourceIntegrity},
-	{"SRC-LAYOUT", "integrity", "The ISO's layer layout or install-sources.yaml is not the expected form.", []string{"Use an unmodified Ubuntu Desktop ISO; remastered ISOs cannot be used as a source."}, RetryNone, exitcode.SourceIntegrity},
+	{"SRC-LAYOUT", "integrity", "The ISO's layer layout or install-sources.yaml matches no known release profile, so the build stopped instead of guessing.", []string{"Use an unmodified Ubuntu Desktop ISO from 24.04 to 26.10; remastered ISOs cannot be used as a source.", "The message names what did not match; a new Ubuntu layout needs a new profile in engine/lib/analyze.py."}, RetryNone, exitcode.UnknownLayout},
 	{"SRC-INDEX-STALE", "integrity", "The package index could not be refreshed; the cached copy is used and marked stale.", []string{"Search still works offline. Refresh when you are online."}, RetryStale, exitcode.OK},
 	{"APT-UNMET", "resolver", "apt cannot install the selection.", []string{"Read the apt lines above the failure: the last ones name the packages that conflict. Remove those from the Ubuntu apps.", "Run check --simulate to see the exact packages."}, RetryNone, exitcode.CompatErrors},
 	{"APT-HELD", "resolver", "The selection would change a package the image depends on (kernel, GNOME Shell, installer).", []string{"Remove the app that pulls in the change."}, RetryNone, exitcode.BuildFailed},
@@ -87,6 +87,7 @@ type rule struct {
 
 // Order matters: the first match wins, specific causes before stage defaults.
 var rules = []rule{
+	{"analyze", regexp.MustCompile(`(?i)unknown ISO layout`), "SRC-LAYOUT"},
 	{"", regexp.MustCompile(`(?i)no space left on device`), "ENV-DISK"},
 	{"", regexp.MustCompile(`(?i)temporary failure (in )?resolving|could not resolve host|name resolution`), "NET-DNS"},
 	{"", regexp.MustCompile(`(?i)binds are still mounted|still mounted under|target is busy`), "BLD-MOUNTS"},

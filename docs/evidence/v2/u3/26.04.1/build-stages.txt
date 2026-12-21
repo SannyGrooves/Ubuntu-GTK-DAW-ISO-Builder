@@ -1,0 +1,44 @@
+10:11:06 [passed ] sandbox        project locked, build namespace 2129
+10:11:06 [running] verify-source  stage 1 of 20
+10:12:03 [passed ] verify-source  sha256 ok, signature passed
+10:12:03 [running] analyze        stage 2 of 20
+10:12:06 [passed ] analyze        Ubuntu 26.04, GNOME Shell 50, layout layered-minimal-standard-live
+10:12:06 [running] extract        stage 3 of 20
+10:13:03 [passed ] extract        root 8.0G, live 854M
+10:13:03 [running] fetch-pinned   stage 4 of 20
+10:13:29 [passed ] fetch-pinned   10 pinned inputs checked
+10:13:29 [running] chroot-up      stage 5 of 20
+10:13:41 [passed ] chroot-up      binds up
+10:13:41 [running] theme          stage 6 of 20
+10:14:09 [passed ] theme          WhiteSur WhiteSur-Dark, extensions ['ubuntu-dock@ubuntu.com', 'ubuntu-appindicators@ubuntu.com', 'ding@rastersoft.com', 'tiling-assistant@ubuntu.com', 'snapd-prompting@canonical.com', 'snapd-search-provider@canonical.com', 'web-search-provider@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'logomenu@aryan_k', 'search-light@icedman.github.com', 'rounded-window-corners@fxgn']
+10:14:09 [running] audio          stage 7 of 20
+10:14:21 [passed ] audio          audio packages installed
+10:14:21 [running] legacy         stage 8 of 20
+10:14:30 [passed ] legacy         legacy profile packages installed
+10:14:30 [running] wine           stage 9 of 20
+10:14:30 [passed ] wine           Wine off
+10:14:30 [running] yabridge-ilok  stage 10 of 20
+10:14:30 [passed ] yabridge-ilok  done
+10:14:30 [running] apps           stage 11 of 20
+10:14:43 [passed ] apps           apps, overlay files and 0 shell steps done
+10:14:43 [running] chroot-down    stage 12 of 20
+10:14:44 [passed ] chroot-down    binds released
+10:14:44 [running] manifest       stage 13 of 20
+10:14:44 [passed ] live-layer     dpkg status: 1821 root + 51 live-only stanzas
+10:14:44 [passed ] manifest       root 8650866688 bytes, live 895250432 bytes
+10:14:44 [running] live-layer     stage 14 of 20
+10:14:45 [passed ] live-layer     live layer schemas and dpkg status rebuilt
+10:14:45 [running] boot           stage 15 of 20
+10:14:45 [passed ] boot           kernel parameters: threadirqs preempt=full usbcore.autosuspend=-1
+10:14:45 [running] squash         stage 16 of 20
+10:17:54 [passed ] squash         layers written; 152 language and variant files dropped; one source, dict form kept, size 8650866688
+10:17:54 [running] iso            stage 17 of 20
+10:18:24 [passed ] iso            6402398208 bytes, sha256 294f4b303287b1bd0bac78f21110a85f2c03f042deb1ab9fe1fd3ce85e2cedf1
+10:18:24 [running] verify         stage 18 of 20
+10:18:39 [passed ] verify         13 structure checks passed
+10:18:39 [running] boot-bios      stage 19 of 20
+10:30:08 [passed ] boot-bios      booted in 661s (tcg)
+10:30:08 [running] boot-uefi      stage 20 of 20
+10:40:53 [passed ] boot-uefi      booted in 641s (tcg)
+Verification: 63 passed, 0 failed, 7 not run.
+exit 22
