@@ -248,7 +248,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	// on purpose: Ubuntu's live layer (livecd-rootfs override) disables ding for the installer-only
 	// session and its installer unit re-enables it on close; the adaptive effects unit disables
 	// the effect extensions on weak hardware.
-	if dis, present := s.Values["user-disabled-extensions"]; present {
+	if dis, present := s.Values["user-disabled-extensions"]; present && strings.Contains(s.Values["user-enabled-extensions"], "@") {
 		var off, unexplained []string
 		for k := range s.Values {
 			if u, ok := strings.CutPrefix(k, "ext-not-loaded:"); ok {
@@ -271,6 +271,8 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			detail = "enabled but not loaded and not disabled: " + strings.Join(unexplained, ", ")
 		}
 		g("theme", "extensions-loaded", len(unexplained) == 0, detail)
+	} else if present {
+		nr("theme", "extensions-loaded", "the Shell did not list its extensions: "+s.Values["extension-list-error"])
 	}
 	if ue, present := s.Values["user-enabled-extensions"]; present {
 		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).

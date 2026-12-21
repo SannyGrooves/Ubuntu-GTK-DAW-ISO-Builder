@@ -331,7 +331,7 @@ func TestExtensionsLoaded(t *testing.T) {
 	base := goodSerial + "ISOBUILDER-CHECK|ext-not-loaded:ding@rastersoft.com|No INITIALIZED\n"
 	for serial, want := range map[string]Status{
 		base + "ISOBUILDER-CHECK|user-disabled-extensions|['ding@rastersoft.com']\n": Passed,
-		base + "ISOBUILDER-CHECK|user-disabled-extensions|@as []\n":                   Failed,
+		base + "ISOBUILDER-CHECK|user-disabled-extensions|@as []\n":                  Failed,
 	} {
 		found := false
 		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {

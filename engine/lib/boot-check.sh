@@ -80,21 +80,31 @@ if [ -n "${live}" ]; then
   if [ -S "/run/user/${uid}/bus" ]; then
     # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
     # under software rendering the Shell can be too busy to answer one call in time, so a failed
-    # call is repeated up to twice and the attempts are recorded.
-    for try in 1 2 3; do
+    # call is repeated and the attempts are recorded. At the floor (2 vCPU, two boots side by side)
+    # the call can also return nothing at all, so an answer without one extension is repeated too.
+    for try in 1 2 3 4 5; do
       details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1)
-      case "${details}" in *"Failed to connect"*) sleep 5 ;; *) break ;; esac
+      case "${details}" in *"Failed to connect"*) ;; *@*) break ;; esac
+      sleep 10
     done
     c extension-list-attempts "${try}"
+    case "${details}" in *@*) ;; *) c extension-list-error "$(printf '%s' "${details}" | head -c 300 | tr '\n' ' ')" ;; esac
     c user-enabled-extensions "$(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ')"
     printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
       c "ext-state:${u}" "${st}"
     done
     c user-disabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.shell disabled-extensions" 2>&1)"
     # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
-    for u in $(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'"); do
+    # Only with an answer from the Shell: an empty list would mark every extension as not loaded.
+    case "${details}" in *@*) compiled=$(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'") ;; *) compiled="" ;; esac
+    for u in ${compiled}; do
       case " $(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ') " in *" ${u} "*) continue ;; esac
-      c "ext-not-loaded:${u}" "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')"
+      for t in 1 2 3; do
+        info=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')
+        [ -n "${info}" ] && break
+        sleep 5
+      done
+      c "ext-not-loaded:${u}" "${info:-no answer}"
     done
     c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
