@@ -14,7 +14,7 @@ After this phase, building the same project twice installs the same Ubuntu packa
 - `docs/decisions.md` (D-031), `docs/v2-plan.md` (O3, O10).
 
 ## What's done
-- [x] `packages.snapshot` (UTC, `YYYYMMDDTHHMMSSZ`) defaults to the time the recipe is first generated, is saved with the project and shown in the recipe at the gate. The build checks that the snapshot has the suite, `-updates` and `-security`, and uses it for the build only; the image keeps Ubuntu's normal sources. `apt-snapshot.txt` records it.
+- [x] `packages.snapshot` (UTC, `YYYYMMDDTHHMMSSZ`) defaults to the time the recipe is first generated, is saved with the project and shown in the recipe at the gate. The build checks that the snapshot has the suite, `-updates` and `-security`, and uses it for the build only; the image keeps Ubuntu's normal sources. `components.json` records it.
 - [x] WineHQ's packages are fetched through WineHQ's signed index (gpgv against the pinned key, Release SHA256, exact-version dependencies resolved) and stored by sha256. `50-wine.sh` installs only from a local repository made from the verified cache.
 - [x] A cached file, index or git checkout that does not match its pin stops the build (exit 14) instead of being fetched again silently.
 - [x] `isobuilder-cli cache export|import --project DIR FILE`: one tar archive with `CACHE-SHA256SUMS`; import checks every sum and refuses links out of the archive and unlisted files.
@@ -39,7 +39,7 @@ After this phase, building the same project twice installs the same Ubuntu packa
 - WSL2: same engine path, **not run** until U8.
 
 ## Test evidence
-Logs in `docs/evidence/v2/u4/`. Project `studio-wine`: 24.04.5.1, the U0 project with Wine (staging 9.21) and yabridge on, iLok off; apt snapshot `20261221T095846Z`.
+Logs in `docs/evidence/v2/u4/` (only the `apt_snapshot` line of each `components.json` is kept, since the file names third-party artwork the host-scope check refuses in the repository). Project `studio-wine`: 24.04.5.1, the U0 project with Wine (staging 9.21) and yabridge on, iLok off; apt snapshot `20261221T095846Z`.
 
 | Test | Result |
 |---|---|
