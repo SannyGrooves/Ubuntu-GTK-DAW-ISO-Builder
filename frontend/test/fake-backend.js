@@ -24,9 +24,9 @@
   const token = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "t" + h; };
   const findings = (p) => p.audio.mitigationsOff
     ? [{ id: "CMP-MITIGATIONS", check: 9, severity: "error", message: "mitigations=off needs explicit opt-in", fixes: ["Switch it off."], fixAction: "mitigations-on" }]
-    : [...(p.wine.enabled && p.wine.win32Subsystem && p.wine.version === "9.21" ? [{ id: "CMP-WIN32-NTSYNC", check: 7, severity: "info",
-        message: "Win32 subsystem: Wine 9.21 does not use the kernel's NT synchronisation driver; Wine 10.16 or later does. Windows programs still run.",
-        fixes: ["Keep Wine 9.21 if you use Windows audio plug-ins: yabridge needs it.", "Apply the fix for Wine Stable 11.0.0.0: the kernel part is used, and yabridge is switched off."], fixAction: "win32-ntsync" }] : []),
+    : [...(p.wine.enabled && p.wine.win32Subsystem ? [{ id: "CMP-WIN32-NTSYNC", check: 7, severity: "info",
+        message: "Win32 subsystem: WineHQ builds Wine for Ubuntu 24.04 without support for the kernel's NT synchronisation driver, so Wine does that work itself. Windows programs still run.",
+        fixes: ["No change needed.", "Start a project from an Ubuntu 26.04 ISO to get the kernel part. yabridge is not offered there."] }] : []),
       { id: "CMP-ESTIMATE", check: 12, severity: "info", message: "about 7.1 GB", fixes: [] }];
   const api = {
     Info: async () => ({ name: "ISO Builder", version: "test", commit: "x" }),
@@ -85,7 +85,7 @@
       ilok: release >= "24.04" && release <= "25.04",
       ilokNotice: "Only Ubuntu 24.04 to 25.04 supports this: their Universe repository has Wine 9.0~repack-4build3. Higher versions of Ubuntu (newer than 25.04) won't work.",
     }),
-    ApplyFix: async (dir, action) => { const p = store.project; if (action === "mitigations-on") p.audio.mitigationsOff = false; if (action === "win32-ntsync") Object.assign(p.wine, { branch: "stable", version: "11.0.0.0", yabridge: false }); store.project = p; return p; },
+    ApplyFix: async (dir, action) => { const p = store.project; if (action === "mitigations-on") p.audio.mitigationsOff = false; store.project = p; return p; },
     Simulate: async () => [{ id: "CMP-APT-OK", check: 2, severity: "info", message: "apt can install the selection", fixes: [] }],
     Gate: async () => {
       const p = store.project; const r = recipeFor(p); const f = findings(p);

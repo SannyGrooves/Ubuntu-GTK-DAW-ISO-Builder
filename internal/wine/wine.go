@@ -89,9 +89,16 @@ func Defaults(release string) Options {
 // notes, read 2026-12-21). Older versions run the same programs through wineserver instead.
 const NTSyncMinWine = "10.16"
 
-// UsesNTSync reports whether a Wine version uses /dev/ntsync. WineHQ writes stable releases as
-// 11.0.0.0 and candidates as 11.0~rc1; only the first two numbers matter here.
-func UsesNTSync(version string) bool {
+// UsesNTSync reports whether WineHQ's build of a Wine version for a release uses /dev/ntsync.
+// The version alone does not decide it: Wine must also be built against kernel headers that know
+// the driver. WineHQ's noble builds are not (no /dev/ntsync in the wineserver of 10.16, 11.0.0.0,
+// 11.23 and 12.0~rc2); its plucky, questing, resolute and stonking builds are (packages read
+// 2026-12-21, docs/win32-subsystem.md). WineHQ writes stable releases as 11.0.0.0 and candidates
+// as 11.0~rc1; only the first two numbers matter here.
+func UsesNTSync(release, version string) bool {
+	if s, ok := Suites[release]; !ok || s.Codename == "noble" {
+		return false
+	}
 	var major, minor int
 	base, _, _ := strings.Cut(version, "~")
 	if n, _ := fmt.Sscanf(base, "%d.%d", &major, &minor); n != 2 {
@@ -106,7 +113,7 @@ func UsesNTSync(version string) bool {
 func NTSyncProposal(release string, o Options) (Options, bool) {
 	stable := Suites[release].Stable
 	for i := len(stable) - 1; i >= 0; i-- {
-		if UsesNTSync(stable[i]) {
+		if UsesNTSync(release, stable[i]) {
 			o.Branch, o.Version, o.Source, o.Yabridge = "stable", stable[i], "winehq", false
 			return o, true
 		}

@@ -119,6 +119,24 @@ sys.exit(m.main(sys.argv[2:]))`
 	if out, code := run("status"); code != 1 || !strings.Contains(out, "native-api: ntdll.so=missing") {
 		t.Fatalf("no native API: exit %d\n%s", code, out)
 	}
+	// A stand-in for Wine: it answers as cmd does, and saves the file when told to.
+	fake := func(save string) {
+		script := "#!/bin/sh\necho 'Microsoft Windows 10.0.19045'\necho SYSTEM32-FOUND\necho '    ProgramFilesDir    REG_SZ    C:'\n" + save + "\necho TEST-DONE\n"
+		if err := os.WriteFile(filepath.Join(root, "bin", "wine"), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "bin", "wineserver"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fake(`echo SAVED > "$(dirname "$(printf %s "${4#Z:}" | tr '\\' /)")/from-windows.txt"`)
+	if out, code := run("test"); code != 0 || !strings.Contains(out, "windows-program: ran, Microsoft Windows") || !strings.Contains(out, "kernel-sync: unknown") {
+		t.Fatalf("program test: exit %d\n%s", code, out)
+	}
+	fake("")
+	if out, code := run("test"); code != 1 || !strings.Contains(out, "files: not saved") {
+		t.Fatalf("the program saved nothing: exit %d\n%s", code, out)
+	}
 	if _, code := run("nonsense"); code != 2 {
 		t.Fatalf("bad argument: exit %d", code)
 	}

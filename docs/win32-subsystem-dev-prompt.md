@@ -25,7 +25,7 @@ Read these first, in this order:
 | ID | Requirement |
 |---|---|
 | R1 | Page 5 has the option "Win32 subsystem". It is on for new projects, needs Wine, and stays off in projects saved without it. |
-| R2 | The wizard explains which Wine versions use `ntsync` and offers the switch. It never blocks a build for it. |
+| R2 | The wizard explains which Wine builds use `ntsync` and offers a switch only where it helps (D-044: no WineHQ build for 24.04 uses it). It never blocks a build for it. |
 | R3 | `engine/50-wine.sh` installs the parts and stops with a clear error when a layer or core DLL is missing. |
 | R4 | `win32-subsystem` works for an ordinary user and uses only Python's standard library. |
 | R5 | The boot test proves each layer on the finished ISO. |
@@ -77,7 +77,7 @@ Read these first, in this order:
 - Boot each in BIOS and UEFI mode. Fix what fails in `engine/50-wine.sh`, `engine/lib/boot-check.sh` and `internal/verify`.
 - Confirm that the WineHQ packages have `wineserver`, `ntdll.so` and `win32u.so` where the tool looks for them.
 
-**Done when:** on all three, `sample-exe`, `win32-dlls` and `win32-ntsync-driver` pass. On the two with Wine 11, `win32-ntsync-used` passes. The `verify.json` files are in the evidence folder.
+**Done when:** on all three, `sample-exe`, `win32-dlls` and `win32-ntsync-driver` pass. `win32-program` passes on all three. On 26.04, `win32-ntsync-used` passes; on 24.04 that check does not exist, because WineHQ builds Wine there without the driver (D-044). The `verify.json` files are in the evidence folder.
 
 ### W2. Behaviour tests with Impossible SDK programs
 
@@ -124,9 +124,10 @@ Read these first, in this order:
 
 **Goal:** know what the kernel driver brings, and end the choice between it and yabridge when that is possible.
 
+- Work on 26.04: WineHQ's 24.04 packages do not use the driver (D-044).
 - Write a small Windows test program that measures waits on events, mutexes and semaphores between threads. Run it with the same Wine 11, with and without `/dev/ntsync`, at least five times each. Report the median and the spread.
 - Measure on a real computer or with KVM. Software emulation gives no useful numbers.
-- Check yabridge's releases. If one supports Wine 10.16 or later, make that pair the 24.04 default, remove the trade-off from page 5 and test a real plug-in. If none does, change nothing and record the date you checked.
+- Check yabridge's releases. If one supports the Wine of 26.04, offer yabridge there and test a real plug-in. If none does, change nothing and record the date you checked.
 
 **Done when:** the numbers and the method are in the evidence folder, and the yabridge answer is a recorded decision.
 

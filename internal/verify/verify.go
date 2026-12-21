@@ -385,7 +385,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			}
 		}
 		if r.Wine.Options.Win32Subsystem {
-			win32Checks(r.Wine.Options.Version, s, g, nr)
+			win32Checks(r.Source.Release, r.Wine.Options.Version, s, g, nr)
 		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
@@ -426,9 +426,10 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 }
 
 // win32Checks judges the Win32 subsystem on a booted ISO (D-043): the DLLs, the kernel's NT sync
-// driver, and whether Wine uses it. Wine before 10.16 cannot use it, so that check is then left
-// out: a check marked not run would make the whole verification incomplete.
-func win32Checks(version string, s Serial, g func(group, id string, ok bool, detail string), nr func(group, id, detail string)) {
+// driver, a Windows program's way down to Ubuntu, and whether Wine uses the driver. A Wine build
+// that cannot use it leaves that check out: a check marked not run would make the whole
+// verification incomplete.
+func win32Checks(release, version string, s Serial, g func(group, id string, ok bool, detail string), nr func(group, id, detail string)) {
 	dev, ok := s.Values["win32-kernel-ntsync"]
 	if !ok {
 		nr("wine", "win32-dlls", "the boot check did not run win32-subsystem (no live user or the tool is missing)")
@@ -439,7 +440,12 @@ func win32Checks(version string, s Serial, g func(group, id string, ok bool, det
 		"wineserver "+s.Values["win32-object-manager"]+"; "+s.Values["win32-native-api"]+"; "+dlls+"; Impossible SDK functions present: "+s.Values["win32-sdk-functions"])
 	noDriver := strings.HasPrefix(dev, "not in this kernel")
 	g("wine", "win32-ntsync-driver", noDriver || strings.HasPrefix(dev, "ready"), "/dev/ntsync: "+dev)
-	if used := s.Values["win32-ntsync-used"]; wine.UsesNTSync(version) && !noDriver {
+	if v, ok := s.Values["win32-test"]; ok {
+		g("wine", "win32-program", strings.HasSuffix(strings.TrimSpace(v), "exit=0"), "win32-subsystem test: "+truncate(v, 400))
+	} else {
+		nr("wine", "win32-program", "the boot check did not run win32-subsystem test")
+	}
+	if used := s.Values["win32-ntsync-used"]; wine.UsesNTSync(release, version) && !noDriver {
 		g("wine", "win32-ntsync-used", used == "yes", "wineserver holds /dev/ntsync while a Windows program runs: "+used)
 	}
 }
@@ -448,7 +454,7 @@ func win32Checks(version string, s Serial, g func(group, id string, ok bool, det
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true, "win32-ntsync-used": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true, "win32-ntsync-used": true, "win32-program": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.

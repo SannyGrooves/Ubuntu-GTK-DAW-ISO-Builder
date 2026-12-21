@@ -1,0 +1,37 @@
+Ubuntu 26.04 LTS minimal with systemd in QEMU (TCG), Ubuntu's kernel 7.0.0-44-generic, WineHQ stable 11.0.0.0
+(amd64 and i386 packages for 26.04), 2026-12-21. The files of engine/win32 were installed as engine/50-wine.sh
+does. It is a test system, not an ISO made by the builder. First number: seconds since boot.
+
+14 Ubuntu 26.04 LTS, kernel 7.0.0-44-generic
+14 crw-rw-rw- 1 root root 10, 263 Dec 21 22:17 /dev/ntsync
+14 == win32-subsystem status
+15 kernel: Linux 7.0.0-44-generic
+15 kernel-ntsync: ready
+15 exe-loader: enabled
+15 object-manager: /opt/wine-stable/bin/wineserver
+15 native-api: ntdll.so=present win32u.so=present
+15 win32-dlls: ntdll=1461 kernel32=1357 kernelbase=1426 user32=831 gdi32=531 win32u=1540 advapi32=587
+15 sdk-functions: 232 of 234
+15 desktop: x11 wayland
+15 dll-folder: /opt/wine-stable/lib/wine/x86_64-windows
+17 == win32-subsystem test (ordinary user)
+62 Ss   ntsync_schedule.isra C:\windows\system32\wineboot.exe --init
+62 Ssl  ntsync_schedule.isra C:\windows\system32\services.exe
+62 Ssl  ntsync_schedule.isra C:\windows\system32\explorer.exe /desktop
+62 Ssl  ntsync_schedule.isra C:\windows\system32\winedevice.exe
+62 Ssl  ntsync_schedule.isra C:\windows\system32\svchost.exe -k LocalServiceNetworkRestricted
+62 Ssl  ntsync_schedule.isra C:\windows\system32\plugplay.exe
+88 windows-program: ran, Microsoft Windows 10.0.19045
+88 system32: C:\Windows\System32\kernel32.dll is there
+88 registry: read
+88 files: a file saved by Windows is there in Ubuntu
+88 kernel-sync: yes, waits run in the Linux kernel
+88 exit=0
+88 == the same with the driver unloaded
+90 windows-program: ran, Microsoft Windows 10.0.19045
+90 system32: C:\Windows\System32\kernel32.dll is there
+90 registry: read
+90 files: a file saved by Windows is there in Ubuntu
+90 kernel-sync: no, wineserver does it
+90 exit=0
+152 END oops=0

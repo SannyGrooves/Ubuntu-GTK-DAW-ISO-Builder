@@ -211,7 +211,8 @@ default; with updates off, run `sudo apt update && sudo apt upgrade` yourself fo
 
 **Win32 subsystem** is on by default for new projects. It loads the Linux kernel's NT synchronisation driver at boot,
 checks Wine's kernel32, user32 and other Windows DLLs during the build, and adds the `win32-subsystem` command, which
-shows each layer between the Linux kernel and a Windows program. How it maps to Impossible OS's architecture is in
+shows each layer between the Linux kernel and a Windows program and can test them with one. Wine uses the kernel driver
+on 26.04; WineHQ's packages for 24.04 are built without it, and Windows programs run there without the kernel part. How it maps to Impossible OS's architecture is in
 [`docs/win32-subsystem.md`](docs/win32-subsystem.md).
 
 <picture>

@@ -43,9 +43,10 @@ Only classic Windows desktop programs can run. Microsoft Store (UWP) apps, ARM-o
 "Win32 subsystem" on page 5 is on for new projects; a project saved before it existed keeps it off until you tick it. In the built system:
 
 - `win32-subsystem status` shows every layer: the Linux kernel, its NT sync driver, wineserver (objects and registry), the native API, the Win32 DLLs and the window drivers.
+- `win32-subsystem test` starts a small Windows program and checks that it reaches System32, the registry and Ubuntu's files, and whether waits run in the Linux kernel. It uses a temporary Wine prefix and leaves yours alone.
 - `win32-subsystem check` lists which functions of Impossible SDK's list the installed DLLs have. It shows that a function exists, not that it behaves as on Windows.
 
-Wine uses the kernel's NT sync driver from version 10.16. The 24.04 default is Wine 9.21, because yabridge needs it, so page 5 then offers a choice: keep 9.21 with yabridge, or press **Apply fix** for Wine Stable 11.0.0.0 without yabridge. Windows programs run either way. Windows drivers (`.sys`) cannot run.
+Whether Wine uses the kernel's NT sync driver depends on the Ubuntu release. On 26.04 the default Wine uses it. On 24.04 none of the WineHQ versions we checked does, so page 5 only says so and there is nothing to switch. Windows programs run either way. Windows drivers (`.sys`) cannot run.
 
 ## Command line
 `isobuilder-cli new|generate|check|dry-run|build|verify|diag --project <folder>`; on Windows `Build-Iso.ps1 -Project <folder> [-Confirm]`. `build` boots the ISO four times by default (BIOS, UEFI, and both again at the legacy RAM floor); `--floor-boot=false` skips the floor pair and `--boot-test=false` skips all boots. The build first checks free disk against a plan computed from the source ISO (shown on the build page and by `isobuilder-cli preflight --project <folder>`) and stops with exit code 10 when it does not fit; afterwards it deletes the boot test's copy of the ISO unless `--keep-work` is given (D-042). Only one build of a project runs at a time; a second one stops with exit code 16 and says which process holds it. Builds run in a private namespace, so a crash or a killed builder leaves no mounts behind (D-023). Exit codes: `docs/exit-codes.md`. Errors and their fixes: `docs/errors.md`.
