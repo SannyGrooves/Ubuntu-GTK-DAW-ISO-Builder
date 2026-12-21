@@ -32,8 +32,10 @@ fi
 if [ -z "${ready}" ]; then
   # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
   # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
-  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" >/dev/null; do
-    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell's extension interface did not answer"; break; }; sleep 2
+  # At the floor it first answers with an empty list for up to a minute (U5), so the gate waits
+  # until the list names an extension (every Ubuntu session loads Ubuntu Dock).
+  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q '@'; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell listed no loaded extension"; break; }; sleep 2
   done
 fi
 if [ -z "${ready}" ]; then
