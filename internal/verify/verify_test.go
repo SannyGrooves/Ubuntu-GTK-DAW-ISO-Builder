@@ -52,6 +52,8 @@ ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
 ISOBUILDER-CHECK|yabridgectl|present
 ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12 exit=0
 ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto>  libyabridge-vst2.so: /usr/lib/libyabridge-vst2.so (64-bit) exit=0
+ISOBUILDER-CHECK|ext-state:ubuntu-dock@ubuntu.com|ACTIVE
+ISOBUILDER-CHECK|ext-state:user-theme@gnome-shell-extensions.gcampax.github.com|ACTIVE
 ISOBUILDER-CHECK|exe-default-app|wine-run.desktop
 ISOBUILDER-CHECK|binfmt-windows-exe|enabled
 ISOBUILDER-CHECK|exe-binfmt|7-Zip (r) 26.00 (x86) : Igor Pavlov exit=0
@@ -305,4 +307,19 @@ func TestRtcqsSwappinessNote(t *testing.T) {
 		}
 	}
 	t.Fatal("no rtcqs check")
+}
+
+// TestExtensionStates (V7): an extension in ERROR fails the check.
+func TestExtensionStates(t *testing.T) {
+	r := rec(t)
+	for serial, want := range map[string]Status{
+		goodSerial: Passed,
+		strings.Replace(goodSerial, "ubuntu-dock@ubuntu.com|ACTIVE", "ubuntu-dock@ubuntu.com|ERROR", 1): Failed,
+	} {
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:extensions-active" && c.Status != want {
+				t.Errorf("%s: %s (%s)", want, c.Status, c.Detail)
+			}
+		}
+	}
 }

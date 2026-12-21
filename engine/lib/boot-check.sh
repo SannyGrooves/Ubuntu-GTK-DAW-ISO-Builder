@@ -43,10 +43,10 @@ if [ -z "${ready}" ]; then
   done
 fi
 if [ -z "${ready}" ]; then
-  # The per-user adaptive-effects autostart writes its stamp shortly after login.
-  if ls /etc/xdg/autostart/*adaptive-effects*.desktop >/dev/null 2>&1; then
+  # The per-user adaptive-effects unit writes its stamp before the Shell starts.
+  if ls /usr/lib/systemd/user/*adaptive-effects.service >/dev/null 2>&1; then
     until ls "/home/${live}/.config/"*/adaptive-effects.done >/dev/null 2>&1; do
-      [ "$(left)" -gt 0 ] || { ready="not ready: the adaptive-effects autostart wrote no stamp"; break; }; sleep 2
+      [ "$(left)" -gt 0 ] || { ready="not ready: the adaptive-effects unit wrote no stamp"; break; }; sleep 2
     done
   fi
 fi

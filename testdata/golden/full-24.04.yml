@@ -242,6 +242,7 @@ kernel_params:
 enable_units:
   - studio-desk-audio-group.service
   - studio-desk-cpu-performance.service
+  - user:studio-desk-adaptive-effects.service
   - studio-desk-zram-swappiness.service
   - studio-desk-snap-refresh-hold.service
 overlay_files:
@@ -335,12 +336,6 @@ overlay_files:
     feature: LEG-ZRAM
     source: S57
     sha256: 16e36e753f47d9b3c8d4c12012c9d33fdaf0ec9f82c553b617aafdc3ebe778fe
-  - path: /etc/xdg/autostart/studio-desk-adaptive-effects.desktop
-    mode: "0644"
-    layer: root
-    feature: LEG-ADAPTIVE
-    source: S30 (XDG autostart)
-    sha256: 1f7feeb0cb7db93c06a17dfeef5ef1d0678896d644269845671a5ad31a80f98e
   - path: /etc/xdg/autostart/studio-desk-desktop-bundles.desktop
     mode: "0644"
     layer: root
@@ -359,12 +354,18 @@ overlay_files:
     feature: WIN-ILOK
     source: SC7
     sha256: 928872a763c2158bf66877d468de5d4e8adecbb55a04ae539d90174afd7d993b
+  - path: /usr/lib/systemd/user/studio-desk-adaptive-effects.service
+    mode: "0644"
+    layer: root
+    feature: LEG-ADAPTIVE
+    source: systemd.special(7) graphical-session-pre.target
+    sha256: 691cbca1b4d2df88f6815fda3cc0871f8a63bc8df58151e2e01c3a96842fd67e
   - path: /usr/libexec/studio-desk/adaptive-effects
     mode: "0755"
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 94084ab25fe4de0eda428b9a3ee6b3e81d4dcc1e292c698cb0d0f5eee22ded3d
+    sha256: 57af3b4fd44f0ca18e6acbf84bffa37ba11d932fa21b1a7aeb112a58920d970d
   - path: /usr/libexec/studio-desk/audio-group
     mode: "0755"
     layer: root

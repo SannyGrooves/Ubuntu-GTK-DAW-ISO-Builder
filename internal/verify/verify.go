@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -225,6 +226,24 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		ok = ok && strings.Contains(en, "'"+w+"'")
 	}
 	g("theme", "enabled-extensions", ok && !strings.Contains(en, "dash-to-dock@micxgx.gmail.com"), "enabled-extensions="+en)
+	// Every extension the live user has enabled must be ACTIVE (V7, U5): ERROR means it failed
+	// to load or failed in a disable and re-enable cycle.
+	var states, bad []string
+	for k, v := range s.Values {
+		if u, ok := strings.CutPrefix(k, "ext-state:"); ok {
+			states = append(states, u+"="+v)
+			if v != "ACTIVE" && v != "ENABLED" {
+				bad = append(bad, u+"="+v)
+			}
+		}
+	}
+	sort.Strings(states)
+	sort.Strings(bad)
+	if len(states) > 0 {
+		g("theme", "extensions-active", len(bad) == 0, "not active: "+strings.Join(bad, ", ")+"; all: "+strings.Join(states, ", "))
+	} else {
+		nr("theme", "extensions-active", "the boot check listed no extension states (no user session bus)")
+	}
 	if ue, present := s.Values["user-enabled-extensions"]; present {
 		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).
 		docks := strings.Count(ue, theme.UbuntuDockUUID) + strings.Count(ue, "dash-to-dock@micxgx.gmail.com") +
@@ -365,7 +384,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.
