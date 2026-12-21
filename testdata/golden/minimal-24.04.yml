@@ -149,6 +149,7 @@ wine:
     source: winehq
     yabridge: false
     ilok: false
+    windows_apps: true
   packages: []
   hold: []
   i386: false

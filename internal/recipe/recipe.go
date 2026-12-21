@@ -490,6 +490,9 @@ func steps(p project.Project, pl theme.Plan) []Step {
 	s = append(s, Step{"legacy-profile", "45-legacy.sh", "adaptive effects, zram"})
 	if p.Wine.Enabled {
 		s = append(s, Step{"wine", "50-wine.sh", "WineHQ repository with the pinned key, exact versions, hold"})
+		if p.Wine.WindowsApps {
+			s = append(s, Step{"windows-apps", "50-wine.sh", ".exe/.msi/.lnk open with Wine, binfmt_misc for ./program.exe, msix-install for .msix/.appx (D-032)"})
+		}
 		if p.Wine.Yabridge || p.Wine.ILok {
 			what := "yabridge release, iLok first-login script"
 			if p.Wine.ILok {

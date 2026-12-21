@@ -136,7 +136,7 @@ func Save(dir string, p Project, now time.Time) error {
 // Load reads a project file.
 func Load(dir string) (Project, error) {
 	// Options added after a project was saved take their defaults; saved values still win.
-	p := Project{Theme: theme.DefaultOptions(), Updates: updates.Defaults()}
+	p := Project{Theme: theme.DefaultOptions(), Updates: updates.Defaults(), Wine: wine.Options{WindowsApps: true}}
 	b, err := os.ReadFile(filepath.Join(dir, FileName))
 	if err != nil {
 		return p, err

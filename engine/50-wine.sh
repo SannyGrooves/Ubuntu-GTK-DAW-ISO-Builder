@@ -50,3 +50,21 @@ mapfile -t hold < <(jget wine.hold)
 in_chroot apt-mark hold "${hold[@]}" > /dev/null
 in_chroot sh -c 'command -v wine >/dev/null || ls /opt/wine-*/bin/wine >/dev/null' || die "wine binary missing after install"
 progress passed "Wine $(jget wine.options.branch) $(jget wine.options.version) installed and held"
+
+# Windows apps by default (D-032): .exe, .msi, .lnk and .bat files open with Wine from the file
+# manager, "./setup.exe" runs through binfmt_misc, and .msix/.appx packages install into Wine
+# with msix-install. Nothing here needs the network.
+if [ "$(jget wine.options.windowsApps)" = true ]; then
+  wa="${ENGINE_DIR}/winapps"
+  install -m 0755 "${wa}/wine-run" "${wa}/msix-install" "${ROOT}/usr/bin/"
+  install -D -m 0644 "${wa}/windows-exe.conf" "${ROOT}/usr/lib/binfmt.d/windows-exe.conf"
+  install -m 0644 "${wa}/wine-run.desktop" "${wa}/msix-install.desktop" "${ROOT}/usr/share/applications/"
+  msg=$(python3 -I "${ENGINE_DIR}/lib/mimeapps.py" "${ROOT}/etc/xdg/mimeapps.list" "${wa}/mimeapps.list") \
+    || die "cannot write the Windows app associations"
+  progress running "${msg}"
+  in_chroot sh -c 'command -v python3 >/dev/null' || die "msix-install needs python3, which the image lacks"
+  if in_chroot sh -c 'command -v update-desktop-database >/dev/null'; then
+    in_chroot update-desktop-database -q /usr/share/applications || die "update-desktop-database failed"
+  fi
+  progress passed "Windows apps: .exe/.msi open with Wine, .msix/.appx install with msix-install"
+fi

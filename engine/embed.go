@@ -4,9 +4,10 @@ package engine
 
 import "embed"
 
-// Files holds the scripts, their helpers and the vendored builds and artwork (vendor/README.md).
+// Files holds the scripts, their helpers, the vendored builds and artwork (vendor/README.md) and
+// the Windows app integration installed into the image (winapps/, D-032).
 //
-//go:embed *.sh .shellcheckrc lib/*.py lib/*.sh vendor/*.zip vendor/*.jpg vendor/*.md
+//go:embed *.sh .shellcheckrc lib/*.py lib/*.sh vendor/*.zip vendor/*.jpg vendor/*.md winapps/*
 var Files embed.FS
 
 // Sandbox is run-sandboxed.sh, the build sandbox keeper (D-023). internal/build starts it with
