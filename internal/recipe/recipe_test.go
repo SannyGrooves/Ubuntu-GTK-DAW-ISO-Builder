@@ -5,7 +5,9 @@ import (
 	"errors"
 	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -277,5 +279,57 @@ func TestSnapshotInRecipe(t *testing.T) {
 	// The locked apt lines stay Ubuntu's own: the snapshot is for the build only.
 	if !strings.Contains(res.Recipe.Sources[0].Line, "http://archive.ubuntu.com/ubuntu/") {
 		t.Fatal("locked line changed")
+	}
+}
+
+// TestWineSelect: yabridge's WINELOADER picks Wine 9.4 for plugins in the iLok prefix only.
+func TestWineSelect(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs /bin/sh")
+	}
+	script := strings.Replace(WineSelectScript, `exec "$w" "$@"`, `echo "$w $* ${WINELOADER:-unset}"`, 1)
+	run := func(prefix string) string {
+		c := exec.Command("/bin/sh", "-c", script, "wine-select", "yabridge-host.exe")
+		c.Env = []string{"HOME=/home/u", "WINELOADER=/usr/libexec/x/wine-select"}
+		if prefix != "" {
+			c.Env = append(c.Env, "WINEPREFIX="+prefix)
+		}
+		out, err := c.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	for prefix, want := range map[string]string{
+		"/home/u/.wine-ilok":  "/opt/wine-9.4/bin/wine yabridge-host.exe unset",
+		"/home/u/.wine-ilok/": "/opt/wine-9.4/bin/wine yabridge-host.exe unset",
+		"/home/u/.wine":       "/usr/bin/wine yabridge-host.exe unset",
+		"":                    "/usr/bin/wine yabridge-host.exe unset",
+		"/home/u/.wine-ilok2": "/usr/bin/wine yabridge-host.exe unset",
+	} {
+		if got := run(prefix); got != want {
+			t.Errorf("WINEPREFIX=%q: %q, want %q", prefix, got, want)
+		}
+	}
+}
+
+// TestILokYabridgeFiles: with yabridge, iLok adds the selector and hands the iLok prefix's plugin
+// folders to yabridge; without it, only the iLok files.
+func TestILokYabridgeFiles(t *testing.T) {
+	paths := func(y bool) string {
+		var ps []string
+		for _, f := range ilokFiles("os", y) {
+			ps = append(ps, f.Path)
+		}
+		return strings.Join(ps, " ")
+	}
+	if p := paths(true); !strings.Contains(p, "/usr/libexec/os/wine-select") || !strings.Contains(p, "/etc/environment.d/90-os-yabridge-ilok.conf") {
+		t.Fatal(p)
+	}
+	if p := paths(false); strings.Contains(p, "wine-select") || !strings.Contains(p, "/usr/bin/wine-ilok") {
+		t.Fatal(p)
+	}
+	if !strings.Contains(ILokScript("os", true), "yabridgectl add") || strings.Contains(ILokScript("os", false), "yabridgectl") {
+		t.Fatal("only the yabridge variant registers the iLok plugin folders")
 	}
 }

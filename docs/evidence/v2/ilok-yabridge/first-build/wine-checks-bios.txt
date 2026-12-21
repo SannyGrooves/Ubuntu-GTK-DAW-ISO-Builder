@@ -1,0 +1,8 @@
+ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
+ISOBUILDER-CHECK|yabridgectl|present
+ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Igor Pavlov : Public domain : 2026-02-12 exit=0
+ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto> VST2 location: '/home/ubuntu/.vst/yabridge' VST3 location: '/home/ubuntu/.vst3/yabridge' CLAP location: '/home/ubuntu/.clap/yabridge'  libyabridge-chainloader-vst2.so: '/usr/lib/libyabridge-chainloader-vst2.so' (64-bit) libyabridge-chainloader-vst3.so: '/usr/lib/libyabridge-chainloader-vst3.so' (64-bit) libyabridge-chainloader-clap.so: '/usr/lib/libyabridge-chainloader-clap.so' (64-bit)  yabridge-host.exe: '/usr/bin/yabridge-host.exe' yabridge-host-32.exe: '/usr/bin/yabridge-host-32.exe' exit=0 
+ISOBUILDER-CHECK|wine-ilok|wine-9.4
+ISOBUILDER-CHECK|wineloader-session|/usr/libexec/studio-wine/wine-select
+ISOBUILDER-CHECK|wine-select-ilok|wine-9.4
+ISOBUILDER-CHECK|wine-select-default|wine-9.21 (Staging)

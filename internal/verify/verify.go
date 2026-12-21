@@ -260,6 +260,17 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			} else {
 				g("wine", "ilok-wine", false, "/opt/wine-"+wine.ILokWineVersion+"/bin/wine is missing from the booted image")
 			}
+			if r.Wine.Options.Yabridge {
+				// yabridge's WINELOADER is in the session and picks Wine 9.4 for the iLok prefix only.
+				ilokWine, sysWine := "wine-"+wine.ILokWineVersion, s.Values["wine"]
+				sel := s.Values["wineloader-session"]
+				g("wine", "ilok-yabridge-loader", strings.HasSuffix(sel, "/wine-select"), "WINELOADER in the live session: "+sel)
+				g("wine", "ilok-yabridge-wine", s.Values["wine-select-ilok"] == ilokWine && s.Values["wine-select-default"] == sysWine,
+					"iLok prefix: "+s.Values["wine-select-ilok"]+"; other prefixes: "+s.Values["wine-select-default"]+" (system "+sysWine+")")
+				st := s.Values["yabridgectl-status"]
+				g("wine", "ilok-yabridge-folders", strings.Contains(st, "/.wine-ilok/drive_c/Program Files/Common Files/VST3"),
+					"the iLok prefix's plugin folders in yabridgectl status: "+truncate(st, 600))
+			}
 			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested")
 		}
 	}
