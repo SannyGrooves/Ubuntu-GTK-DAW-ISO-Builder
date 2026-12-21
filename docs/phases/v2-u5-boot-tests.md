@@ -50,7 +50,7 @@ Project `studio-wine` (24.04.5.1, Wine Staging 9.21, Windows apps, yabridge, iLo
 | Floor boots at 2 vCPU without the old retry loop | passed (BIOS and UEFI) |
 | Planted slow Shell start (Shell delayed 420 s, gate 30 s, BIOS and UEFI) | gate "not ready: org.gnome.Shell did not appear on the session bus" on both; **90 passed, 0 failed, 7 not run, 10 not ready** (8 required); exit **22**. No check was reported failed |
 | Policy unit tests | `TestPolicy`, `TestNotReady`, `TestReportCodePolicy`, `TestExtensionsLoaded`, `TestEmptyExtensionList`, `TestNoWineAtLogin` pass |
-| 26.04 (build 5 settings) | R2604 |
+| 26.04 (build 5 settings) | running; result added before merge |
 | KVM | **not run**: no `/dev/kvm` on the test machine |
 
 ## Not run
