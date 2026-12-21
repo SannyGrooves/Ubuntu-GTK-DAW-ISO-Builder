@@ -323,3 +323,27 @@ func TestExtensionStates(t *testing.T) {
 		}
 	}
 }
+
+// TestExtensionsLoaded: an enabled extension that is not loaded passes only when the live user
+// disabled it on purpose (ding in Ubuntu's installer session, V7).
+func TestExtensionsLoaded(t *testing.T) {
+	r := rec(t)
+	base := goodSerial + "ISOBUILDER-CHECK|ext-not-loaded:ding@rastersoft.com|No INITIALIZED\n"
+	for serial, want := range map[string]Status{
+		base + "ISOBUILDER-CHECK|user-disabled-extensions|['ding@rastersoft.com']\n": Passed,
+		base + "ISOBUILDER-CHECK|user-disabled-extensions|@as []\n":                   Failed,
+	} {
+		found := false
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			if c.ID == "bios:extensions-loaded" {
+				found = true
+				if c.Status != want {
+					t.Errorf("want %s, got %s (%s)", want, c.Status, c.Detail)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("no extensions-loaded check")
+		}
+	}
+}

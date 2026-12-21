@@ -244,6 +244,34 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	} else {
 		nr("theme", "extensions-active", "the boot check listed no extension states (no user session bus)")
 	}
+	// Extensions compiled as enabled but not loaded (V7, U5) must be ones the live user disabled
+	// on purpose: Ubuntu's live layer (livecd-rootfs override) disables ding for the installer-only
+	// session and its installer unit re-enables it on close; the adaptive effects unit disables
+	// the effect extensions on weak hardware.
+	if dis, present := s.Values["user-disabled-extensions"]; present {
+		var off, unexplained []string
+		for k := range s.Values {
+			if u, ok := strings.CutPrefix(k, "ext-not-loaded:"); ok {
+				off = append(off, u)
+				if !strings.Contains(dis, "'"+u+"'") {
+					unexplained = append(unexplained, u)
+				}
+			}
+		}
+		sort.Strings(off)
+		sort.Strings(unexplained)
+		detail := "all enabled extensions loaded"
+		if len(off) > 0 {
+			detail = "not loaded, disabled for the live user: " + strings.Join(off, ", ")
+			if strings.Contains(dis, "'ding@rastersoft.com'") {
+				detail += " (ding: Ubuntu's live session disables desktop icons while the installer runs, and turns them back on when it closes)"
+			}
+		}
+		if len(unexplained) > 0 {
+			detail = "enabled but not loaded and not disabled: " + strings.Join(unexplained, ", ")
+		}
+		g("theme", "extensions-loaded", len(unexplained) == 0, detail)
+	}
 	if ue, present := s.Values["user-enabled-extensions"]; present {
 		// With dock magnification on, Dash2Dock Lite is the one dock (it replaces Ubuntu Dock).
 		docks := strings.Count(ue, theme.UbuntuDockUUID) + strings.Count(ue, "dash-to-dock@micxgx.gmail.com") +
@@ -384,7 +412,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.
