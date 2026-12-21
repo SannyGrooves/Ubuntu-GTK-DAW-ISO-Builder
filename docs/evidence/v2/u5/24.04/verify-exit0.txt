@@ -1,0 +1,20 @@
+
+Verification: 182 passed, 0 failed, 17 not run (hardware-only or manual).
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] bios-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] uefi-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi-floor:ilok                      iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result
+exit=0

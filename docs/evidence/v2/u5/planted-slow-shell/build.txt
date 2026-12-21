@@ -1,0 +1,28 @@
+19:40:03 [passed ] sandbox        project locked, build namespace 24167
+19:40:03 [running] boot-test      stage 19 of 19
+19:40:03 [running] boot-test      build the test copy
+19:40:45 [running] boot-test      2 boots, tcg; 14519 MiB free, 4 CPUs for side-by-side boots
+19:40:45 [running] boot-bios      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+19:53:30 [passed ] boot-bios      booted in 761s (tcg)
+19:53:30 [running] boot-uefi      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+20:05:55 [passed ] boot-uefi      booted in 741s (tcg)
+20:05:55 [passed ] boot-test      2 boots in 1510s (at most 1 side by side)
+
+Verification: 90 passed, 0 failed, 7 not run, 10 not ready (8 required).
+  [not ready] bios:ready                           not ready: org.gnome.Shell did not appear on the session bus
+  [not ready] bios:extensions-active               session not ready; the boot check listed no extension states (no user session bus)
+  [not ready] bios:extensions-loaded               session not ready; the Shell did not list its extensions: 
+  [not ready] bios:one-dock                        session not ready; the Shell did not list its extensions: 
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not ready] bios:pipewire-quantum                session not ready; in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not ready] uefi:ready                           not ready: org.gnome.Shell did not appear on the session bus
+  [not ready] uefi:extensions-active               session not ready; the boot check listed no extension states (no user session bus)
+  [not ready] uefi:extensions-loaded               session not ready; the Shell did not list its extensions: 
+  [not ready] uefi:one-dock                        session not ready; the Shell did not list its extensions: 
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not ready] uefi:pipewire-quantum                session not ready; in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:ilok                            iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result
