@@ -78,12 +78,19 @@ if [ -n "${live}" ]; then
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
   if [ -S "/run/user/${uid}/bus" ]; then
-    c user-enabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>&1 | tr '\n' ' ')"
-    # Each enabled extension's state (ENABLED/ACTIVE, ERROR, INITIALIZED...), for V7.
-    for u in $(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled" 2>/dev/null); do
-      c "ext-state:${u}" "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *State: *//p')"
+    # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
+    # under software rendering the Shell can be too busy to answer one call in time, so a failed
+    # call is repeated up to twice and the attempts are recorded.
+    for try in 1 2 3; do
+      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1)
+      case "${details}" in *"Failed to connect"*) sleep 5 ;; *) break ;; esac
     done
-    c user-extension-errors "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1 | grep -ci 'error' )"
+    c extension-list-attempts "${try}"
+    c user-enabled-extensions "$(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ')"
+    printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
+      c "ext-state:${u}" "${st}"
+    done
+    c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-rate "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.rate" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
     c pipewire-force-quantum-floor "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.min-quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"
