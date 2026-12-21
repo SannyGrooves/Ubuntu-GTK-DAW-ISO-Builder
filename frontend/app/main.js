@@ -325,7 +325,7 @@ function customSourceForm(p) {
 function lockedApps() {
   const p = state.project;
   const l = [];
-  if (p.audio?.enabled) l.push("pipewire-jack", "rtirq-init");
+  if (p.audio?.enabled) l.push("pipewire-jack", "rt-tests", "rtirq-init");
   if (p.legacy?.zram) l.push("systemd-zram-generator");
   l.push("gnome-shell-extensions (theme)");
   return l;
@@ -524,6 +524,8 @@ function pageCustomize() {
       check("rtirq", a.rtirq, set(a, "rtirq")),
       field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
       field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); })),
+      check("Limit CPU C-states (lower latency, more power and heat)", a.cstateLimit, set(a, "cstateLimit")),
+      a.cstateLimit ? el("p", { class: "warn" }, "Adds processor.max_cstate=1 intel_idle.max_cstate=1: the CPU never sleeps deeply. Best on desktops; on laptops it shortens battery life.") : null,
       check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set(a, "mitigationsOff")),
       a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
     section("Legacy hardware",
