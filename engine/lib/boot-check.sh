@@ -33,9 +33,9 @@ if [ -z "${ready}" ]; then
   # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
   # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
   # At the floor it first answers with an empty list for up to a minute (U5), so the gate waits
-  # until the list names an extension (every Ubuntu session loads Ubuntu Dock).
-  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q '@'; do
-    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell listed no loaded extension"; break; }; sleep 2
+  # until one extension is ACTIVE (every Ubuntu session loads Ubuntu Dock).
+  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q "'state': <1"; do
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell has no active extension"; break; }; sleep 2
   done
 fi
 if [ -z "${ready}" ]; then
@@ -92,7 +92,9 @@ for uuid, info in sorted(r.unpack()[0].items()):
         print(uuid + "|" + ("Yes" if enabled else "No") + " " + names.get(state, str(state)))
     elif enabled:
         print(uuid)
-        print("  State: " + names.get(state, str(state)))'
+        print("  State: " + names.get(state, str(state)))
+        if info.get("error"):
+            print("  Error: " + " ".join(str(info["error"]).split())[:300])'
   if [ -S "/run/user/${uid}/bus" ]; then
     # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
     # under software rendering the Shell can be too busy to answer one call in time, so a failed
@@ -103,7 +105,8 @@ for uuid, info in sorted(r.unpack()[0].items()):
     # itself kept failing with "Failed to connect to GNOME Shell" while this call answered (U5).
     for try in 1 2 3 4 5; do
       details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus python3 -I -c '${list_py}'" 2>&1)
-      case "${details}" in *"Failed to connect"*) ;; *@*) break ;; esac
+      # Retry while an extension is still being switched on or has no state yet (26.04: state 0).
+      case "${details}" in *"Failed to connect"*|*"State: 0"*|*ACTIVATING*) ;; *@*) break ;; esac
       sleep 10
     done
     c extension-list-attempts "${try}"
@@ -111,6 +114,9 @@ for uuid, info in sorted(r.unpack()[0].items()):
     c user-enabled-extensions "$(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ')"
     printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
       c "ext-state:${u}" "${st}"
+    done
+    printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+Error:/ {sub(/^[[:space:]]+Error: /, ""); print u "|" $0}' | while IFS='|' read -r u er; do
+      c "ext-error:${u}" "${er}"
     done
     c user-disabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.shell disabled-extensions" 2>&1)"
     # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
