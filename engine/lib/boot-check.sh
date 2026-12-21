@@ -29,13 +29,36 @@ if [ -z "${ready}" ]; then
   t=$(left); [ "${t}" -gt 0 ] || t=1
   as_live "gdbus wait --session --timeout ${t} org.gnome.Shell" >/dev/null || ready="not ready: org.gnome.Shell did not appear on the session bus"
 fi
+# GNOME Shell's ExtensionState numbers (js/misc/extensionUtils.js, Shell 46 to 50).
+list_py='import sys
+from gi.repository import Gio, GLib
+names = {1: "ACTIVE", 2: "INACTIVE", 3: "ERROR", 4: "OUT OF DATE", 5: "DOWNLOADING", 6: "INITIALIZED", 7: "DEACTIVATING", 8: "ACTIVATING", 99: "UNINSTALLED"}
+mode = sys.argv[1] if len(sys.argv) > 1 else "details"
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+r = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell", "org.gnome.Shell.Extensions", "ListExtensions", None, GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, 60000, None)
+for uuid, info in sorted(r.unpack()[0].items()):
+    state = int(info.get("state", 0))
+    enabled = bool(info.get("enabled", state == 1))
+    if mode == "states":
+        print(uuid + "=" + str(state))
+    elif mode == "all":
+        print(uuid + "|" + ("Yes" if enabled else "No") + " " + names.get(state, str(state)))
+    elif enabled:
+        print(uuid)
+        print("  State: " + names.get(state, str(state)))
+        if info.get("error"):
+            print("  Error: " + " ".join(str(info["error"]).split())[:300])'
 if [ -z "${ready}" ]; then
-  # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
-  # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
-  # At the floor it first answers with an empty list for up to a minute (U5), so the gate waits
-  # until one extension is ACTIVE (every Ubuntu session loads Ubuntu Dock).
-  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q "'state': <1"; do
-    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell has no active extension"; break; }; sleep 2
+  # The Shell loads its extensions one after another after it is on the bus; under TCG that takes
+  # minutes. GNOME Shell 50 marks the extension being loaded as ERROR until it succeeds, and the
+  # ones not reached yet have no state (U5). So the gate waits until every extension has a state,
+  # one is ACTIVE, and two answers 5 s apart are the same.
+  prev=""
+  while :; do
+    cur=$(as_live "python3 -I -c '${list_py}' states")
+    case "${cur}" in *=1*) if ! printf '%s\n' "${cur}" | grep -q '=0$' && [ "${cur}" = "${prev}" ]; then break; fi ;; esac
+    prev="${cur}"
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell's extensions did not finish loading"; break; }; sleep 5
   done
 fi
 if [ -z "${ready}" ]; then
@@ -79,22 +102,6 @@ if [ -n "${live}" ]; then
   c live-user-rtprio "$(su -s /bin/sh "${live}" -c 'ulimit -r' 2>&1)"
   c live-user-memlock "$(su -s /bin/sh "${live}" -c 'ulimit -l' 2>&1)"
   uid=$(id -u "${live}")
-  # GNOME Shell's ExtensionState numbers (js/misc/extensionUtils.js, Shell 46 to 50).
-  list_py='import sys
-from gi.repository import Gio, GLib
-names = {1: "ACTIVE", 2: "INACTIVE", 3: "ERROR", 4: "OUT OF DATE", 5: "DOWNLOADING", 6: "INITIALIZED", 7: "DEACTIVATING", 8: "ACTIVATING", 99: "UNINSTALLED"}
-bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-r = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell", "org.gnome.Shell.Extensions", "ListExtensions", None, GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, 60000, None)
-for uuid, info in sorted(r.unpack()[0].items()):
-    state = int(info.get("state", 0))
-    enabled = bool(info.get("enabled", state == 1))
-    if sys.argv[1:] == ["all"]:
-        print(uuid + "|" + ("Yes" if enabled else "No") + " " + names.get(state, str(state)))
-    elif enabled:
-        print(uuid)
-        print("  State: " + names.get(state, str(state)))
-        if info.get("error"):
-            print("  Error: " + " ".join(str(info["error"]).split())[:300])'
   if [ -S "/run/user/${uid}/bus" ]; then
     # One call gives the enabled extensions and their states (V7). The session is ready (gate), but
     # under software rendering the Shell can be too busy to answer one call in time, so a failed
