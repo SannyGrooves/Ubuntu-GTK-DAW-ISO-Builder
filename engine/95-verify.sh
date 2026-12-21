@@ -33,6 +33,16 @@ stale=$(lget drop_files | while IFS= read -r f; do [ -n "${f}" ] && grep -q "/ca
 expect no-stale-layers "no language or variant layers of the source left" "source layers still on the ISO: ${stale}" test -z "${stale}"
 md5ok() { (cd "${ISO_TREE}" && md5sum -c --quiet md5sum.txt >/dev/null 2>&1); }
 expect md5sum "md5sum.txt matches the tree" "md5sum.txt mismatch" md5ok
+# No other vendor's logo as the start-here icon (30-theme.sh replaces WhiteSur's).
+if [ ! -d "${ROOT}/usr/share/icons" ]; then
+  check neutral-start-here "not run" "the build root is not there to read"
+elif ! compgen -G "${ROOT}/usr/share/icons/WhiteSur*" >/dev/null; then
+  check neutral-start-here info "no WhiteSur icon theme in the image"
+else
+  vendor=$(find "${ROOT}/usr/share/icons" -path '*/WhiteSur*' \( -name start-here.svg -o -name start-here-symbolic.svg \) \
+    -exec grep -L isobuilder-neutral-start-here {} + 2>/dev/null | sed "s|^${ROOT}||" | head -5 | tr '\n' ' ')
+  expect neutral-start-here "start-here icons are the neutral grid" "start-here icons not replaced: ${vendor}" test -z "${vendor}"
+fi
 size=$(stat -c %s "${out}")
 check size info "${size} bytes; single-layer DVD 4700000000, dual-layer 8500000000"
 if grep -q '|failed|' "${res}"; then progress failed "$(grep -c '|failed|' "${res}") structure check(s) failed"; exit 1; fi
