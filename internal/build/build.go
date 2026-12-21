@@ -54,7 +54,7 @@ type Stage struct {
 func Stages(bootTest, floor bool) []Stage {
 	boot := func(id string, args ...string) Stage {
 		return Stage{ID: id, Script: "97-boot-test.sh", Args: args, Uses: []string{"lib/boot-check.sh"},
-			Reads: []string{"output_iso", "legacy.floor_ram_mib"}}
+			Reads: []string{"output_iso", "legacy.floor_ram_mib", "wine.options"}}
 	}
 	s := []Stage{
 		{ID: "verify-source", Script: "05-verify.sh", Reads: []string{"source.sums"}},

@@ -309,6 +309,9 @@ func Generate(p project.Project) (Result, error) {
 			r.Pins = append(r.Pins, Pin{ID: "winehq-packages", Kind: "aptrepo", URL: wine.RepoURL, Suite: p.Source.Suite,
 				Archs: archs, Packages: debs, Key: "winehq-key", Licence: "LGPL-2.1-or-later"})
 		}
+		// Fetched for the boot test only (97-boot-test.sh puts it in the test copy).
+		r.Pins = append(r.Pins, Pin{ID: "wine-sample-exe", URL: wine.SampleExeURL, Tag: wine.SampleExeVersion,
+			SHA256: wine.SampleExeSHA256, Licence: "LGPL-2.1-or-later (boot test only, not in the image)"})
 		if p.Wine.Yabridge {
 			r.Pins = append(r.Pins, Pin{ID: "yabridge", URL: "https://github.com/robbert-vdh/yabridge/releases/download/" + wine.YabridgeVersion + "/yabridge-" + wine.YabridgeVersion + ".tar.gz",
 				Tag: wine.YabridgeVersion, SHA256: wine.YabridgeSHA256, Licence: "GPL-3.0"})

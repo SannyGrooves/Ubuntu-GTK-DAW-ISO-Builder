@@ -42,7 +42,10 @@ while IFS= read -r pin; do
     file)
       ext="${url##*.}"; case "${url}" in *.tar.gz) ext=tar.gz ;; esac
       f="${CACHE}/${id}-${sha:0:16}.${ext}"
-      if [ -f "${f}" ] && [ "$(sha256_of "${f}")" = "${sha}" ]; then
+      if [ -f "${f}" ]; then
+        # A cached file that no longer matches its pin is never replaced silently (D-031).
+        [ "$(sha256_of "${f}")" = "${sha}" ] \
+          || die "${id}: sha256 mismatch: the cached ${f} differs from the pin ${sha}; remove it to fetch again"
         progress running "${id}: cached"
       else
         progress running "${id}: download"

@@ -47,6 +47,8 @@ ISOBUILDER-CHECK|shell-crashes|0
 ISOBUILDER-CHECK|js-errors|0
 ISOBUILDER-CHECK|wine|wine-9.21 (Staging)
 ISOBUILDER-CHECK|yabridgectl|present
+ISOBUILDER-CHECK|wine-sample|7-Zip (r) 26.00 (x86) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12 exit=0
+ISOBUILDER-CHECK|yabridgectl-status|yabridge path: <auto>  libyabridge-vst2.so: /usr/lib/libyabridge-vst2.so (64-bit) exit=0
 ISOBUILDER-CHECK|end|now
 `
 
@@ -142,5 +144,36 @@ func TestOneDock(t *testing.T) {
 				t.Errorf("docks %q: %s, want %s", c.docks, got.Status, c.want)
 			}
 		}
+	}
+}
+
+// TestWineChecks (U4): the sample .exe and yabridgectl status rest on what the booted image did.
+func TestWineChecks(t *testing.T) {
+	r := rec(t)
+	if !r.Wine.Options.Enabled || !r.Wine.Options.Yabridge {
+		t.Fatal("the test recipe must have Wine and yabridge on")
+	}
+	status := func(serial string) map[string]Status {
+		m := map[string]Status{}
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			m[c.ID] = c.Status
+		}
+		return m
+	}
+	if s := status(goodSerial); s["bios:sample-exe"] != Passed || s["bios:yabridgectl-status"] != Passed {
+		t.Fatalf("%v", s)
+	}
+	bad := strings.Replace(goodSerial, "2026-02-12 exit=0", "exit=124", 1)
+	bad = strings.Replace(bad, "(64-bit) exit=0", "exit=1", 1)
+	if s := status(bad); s["bios:sample-exe"] != Failed || s["bios:yabridgectl-status"] != Failed {
+		t.Fatalf("%v", s)
+	}
+	gone := strings.Replace(goodSerial, "ISOBUILDER-CHECK|wine-sample|", "x|", 1)
+	if s := status(gone); s["bios:sample-exe"] != NotRun {
+		t.Fatalf("a missing sample run must be not run: %v", s)
+	}
+	r.Wine.Options.ILok = true
+	if s := status(goodSerial); s["bios:ilok-wine"] != Failed || s["bios:ilok"] != NotRun {
+		t.Fatalf("iLok without /opt/wine-9.4 must fail, and the licence manager stays not run: %v", s)
 	}
 }

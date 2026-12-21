@@ -59,6 +59,23 @@ for u in /etc/systemd/system/*-audio-group.service; do [ -e "$u" ] && c audio-gr
 c rtcqs "$(command -v rtcqs >/dev/null && su -s /bin/sh "${live}" -c rtcqs 2>&1 | tr '\n' ' ' | cut -c1-1500 || echo absent)"
 c wine "$(command -v wine >/dev/null && wine --version 2>&1 || echo absent)"
 c yabridgectl "$(command -v yabridgectl >/dev/null && echo present || echo absent)"
+# Wine checks (U4) run as the live user in a throw-away prefix. The sample .exe exists only in
+# the test copy. mscoree and mshtml are switched off so wineboot does not ask for Mono or Gecko.
+sample=/usr/local/share/isobuilder-boot-check/sample.exe
+# shellcheck disable=SC2016 # expanded by the live user's shell
+wine_as_live() {
+  su -s /bin/sh "${live}" -c 'p=$(mktemp -d); export WINEPREFIX="$p/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
+    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"; rm -rf "$p"' sh "$@" | tr -d '\r'
+}
+if [ -n "${live}" ] && [ -f "${sample}" ] && command -v wine >/dev/null; then
+  out=$(wine_as_live wine "${sample}" i)
+  c wine-sample "$(printf '%s\n' "${out}" | grep -m1 '7-Zip') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
+fi
+if [ -n "${live}" ] && command -v yabridgectl >/dev/null; then
+  # shellcheck disable=SC2016 # expanded by the live user's shell
+  c yabridgectl-status "$(su -s /bin/sh "${live}" -c 'yabridgectl status 2>&1; echo "exit=$?"' 2>&1 | tr '\n' ' ' | cut -c1-1500)"
+fi
+[ -x /opt/wine-9.4/bin/wine ] && c wine-ilok "$(/opt/wine-9.4/bin/wine --version 2>&1)"
 c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
 c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
 c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"

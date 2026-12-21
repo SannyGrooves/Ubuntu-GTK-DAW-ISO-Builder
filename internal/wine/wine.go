@@ -42,6 +42,15 @@ const YabridgeVersion = "5.1.1"
 // YabridgeSHA256 is the release tarball's sha256 (yabridge-5.1.1.tar.gz, read 2026-12-13, U11).
 const YabridgeSHA256 = "d11f0307412b5566b09a75ed4aa191266db56d22f4de4d20e4fbde6296cd1a47"
 
+// The sample .exe the boot test runs under Wine (U4): 7-Zip's reduced standalone console
+// program, LGPL-2.1-or-later, a 32-bit console PE (read 2026-12-21). It goes only into the
+// boot-test copy of the ISO, never into the product image.
+const (
+	SampleExeVersion = "26.00"
+	SampleExeURL     = "https://github.com/ip7z/7zip/releases/download/" + SampleExeVersion + "/7zr.exe"
+	SampleExeSHA256  = "4bec0bc59836a890a11568b58bd12a3e7b23a683557340562da211b6088058ba"
+)
+
 // YabridgeTestedWine is the Wine yabridge 5.1.1's README names as tested (S54, master README).
 const YabridgeTestedWine = "9.21"
 

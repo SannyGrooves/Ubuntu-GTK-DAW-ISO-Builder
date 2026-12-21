@@ -11,6 +11,7 @@ import (
 
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/theme"
+	"isobuilder/internal/wine"
 )
 
 // Status of a check.
@@ -238,12 +239,28 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	}
 	if r.Wine.Options.Enabled {
 		g("wine", "wine-version", strings.HasPrefix(s.Values["wine"], "wine-"), "wine --version: "+s.Values["wine"])
-		nr("wine", "sample-exe", "no redistributable sample .exe is bundled; run one by hand")
+		// The boot-test copy carries a pinned 7-Zip console program (wine.SampleExeURL); it must
+		// print its banner and exit 0 (U4).
+		if v, ok := s.Values["wine-sample"]; ok {
+			g("wine", "sample-exe", strings.Contains(v, "7-Zip") && strings.HasSuffix(v, "exit=0"), "wine 7zr.exe i: "+truncate(v, 300))
+		} else {
+			nr("wine", "sample-exe", "the boot check did not run the sample .exe (no live user or no wine)")
+		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
+			if v, ok := s.Values["yabridgectl-status"]; ok {
+				g("wine", "yabridgectl-status", strings.HasSuffix(strings.TrimSpace(v), "exit=0"), "yabridgectl status: "+truncate(v, 600))
+			} else {
+				nr("wine", "yabridgectl-status", "the boot check did not run yabridgectl status (no live user)")
+			}
 		}
 		if r.Wine.Options.ILok {
-			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7)")
+			if v, ok := s.Values["wine-ilok"]; ok {
+				g("wine", "ilok-wine", v == "wine-"+wine.ILokWineVersion, "/opt/wine-"+wine.ILokWineVersion+"/bin/wine --version: "+v)
+			} else {
+				g("wine", "ilok-wine", false, "/opt/wine-"+wine.ILokWineVersion+"/bin/wine is missing from the booted image")
+			}
+			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested")
 		}
 	}
 	return out

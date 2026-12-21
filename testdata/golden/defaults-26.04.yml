@@ -79,6 +79,11 @@ pins:
       - winehq-stable=11.0.0.0~resolute-1
       - wine-stable=11.0.0.0~resolute-1
     key: winehq-key
+  - id: wine-sample-exe
+    url: https://github.com/ip7z/7zip/releases/download/26.00/7zr.exe
+    tag: "26.00"
+    sha256: 4bec0bc59836a890a11568b58bd12a3e7b23a683557340562da211b6088058ba
+    licence: LGPL-2.1-or-later (boot test only, not in the image)
   - id: rtcqs
     url: https://files.pythonhosted.org/packages/77/c9/9708271169d5b5a4f7ae1c8ed5ec37247208837df2873d17845c35588aba/rtcqs-0.6.7.tar.gz
     tag: 0.6.7
