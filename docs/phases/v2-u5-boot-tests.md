@@ -14,7 +14,7 @@ After this phase, a boot test waits for the live session instead of a fixed dela
 - `docs/decisions.md` (D-035), `docs/legacy-hardware.md`, `docs/v2-plan.md`.
 
 ## What's done
-- [x] Readiness gate: `graphical.target`, the live user's bus, `org.gnome.Shell` on the bus, the Shell's extension interface listing a loaded extension, `IsSessionRunning`, the adaptive-effects stamp. One deadline (900 s). The 150 s sleep and the "Failed to connect" retry loop are gone.
+- [x] Readiness gate: `graphical.target`, the live user's bus, `org.gnome.Shell` on the bus, the Shell's extensions finished loading (every extension has a state, one is ACTIVE, two answers 5 s apart match), `IsSessionRunning`, the adaptive-effects stamp. One deadline (900 s). The 150 s sleep and the "Failed to connect" retry loop are gone.
 - [x] `not ready` is its own status. When the gate times out, every check that needs the session is marked not ready.
 - [x] Boot scheduler: a boot starts when memory (plus 2 GiB) and vCPUs allow. KVM when `/dev/kvm` is writable. `boot-<id>.json` records accelerator, vCPUs and boots side by side; `boot-matrix.json` the wall time.
 - [x] Verification policy and exit codes: governor, PipeWire quantum and latency are hardware-only; the installer test and iLok License Manager are manual.
@@ -24,7 +24,7 @@ After this phase, a boot test waits for the live session instead of a fixed dela
 ## Investigations
 - **V7, the stock extensions in ERROR.** The adaptive-effects autostart disabled extensions after the Shell had loaded them; GNOME Shell 46 then disables and re-enables every later extension, and Ubuntu's extensions threw in `disable()`. Fixed: a user unit before `graphical-session-pre.target` writes `disabled-extensions`. All stock extensions are ACTIVE on every boot of the final run.
 - **V7, `ding` not loaded.** Ubuntu's design: the livecd-rootfs live layer ships `disabled-extensions=['ding@rastersoft.com']` for the installer-only session, and `ubuntu-desktop-installer.service` enables it again when the installer closes. The new `extensions-loaded` check accepts an enabled-but-not-loaded extension only when the live user disabled it.
-- **Empty extension list at the floor.** At 2 vCPU with two boots side by side, the Shell answered `gnome-extensions list` with nothing for up to about 40 s after the session was up (first run: `one-dock` failed on both floor boots). The query is now repeated (attempts recorded: 5 and 4 on the floor boots, 1 on the others), an empty answer gives "not run" instead of "failed", and the gate waits until the Shell lists a loaded extension.
+- **Extensions still loading when the checks ran.** GNOME Shell loads its extensions one after another after it is on the bus; under TCG this takes minutes. On 24.04 at the floor `gnome-extensions list` first answered with nothing (first run: `one-dock` failed on both floor boots). On 26.04 at the floor `gnome-extensions` kept failing with "Failed to connect to GNOME Shell" while a direct `ListExtensions` call answered; and with the direct call, GNOME Shell 50 showed the extension being loaded as ERROR ("Default to error, we set success as the last step" in its `extensionSystem.js`) and the ones not reached yet without a state. Fixed: the extension states come from the Shell's `ListExtensions` (Python and GIO, 60 s timeout); the gate waits until every extension has a state, one is ACTIVE and two answers 5 s apart match; the query is repeated while one is still switching on; an empty answer gives "not run", never "failed".
 - **"Unable to lock" at the 4096 MiB floor (build 4).** Not seen in U5's floor boots (two runs, four floor boots). At check time the only package-lock candidates were `unattended-upgrade-shutdown --wait-for-signal` (waits, holds no lock) and, on the 6144 MiB boots, `packagekitd`. The notice is most likely PackageKit's start-up refresh holding the lock for a moment; not reproduced, so not fixed.
 - **Light installer window at the floor.** The installer is light on the floor boots and dark on the others in the final run. The portals were active at check time on all four. Hypothesis, not verified: at the floor the installer starts before the settings portal answers and falls back to the light style. Cosmetic; left for U6, which drives the installer.
 - **Screenshots (PR 21, D-037).** The top-bar Logo Menu showed WhiteSur's `start-here` icon, another vendor's logo; and `yabridgectl sync`'s setup check opened Wine's Mono installer at login. Both fixed; checks `neutral-start-here` (structure) and `no-wine-at-login` (boot) added.
@@ -37,6 +37,8 @@ After this phase, a boot test waits for the live session instead of a fixed dela
 | Floor boots: `one-dock` failed | The Shell returned an empty list | Repeat, gate on a listed extension, empty = not run |
 | 6 required checks not run in the first run | iLok License Manager counted as required | iLok is a manual check (PACE's installer is not bundled, SC7) |
 | Main boots slower than build 4 (941 s against 562 s) | Three Wine prefixes created per boot under TCG | One shared prefix: Wine checks 160–200 s, boots 571 s and 581 s |
+| 26.04 floor boots: 3 required checks not run, exit 22 (first 26.04 run) | `gnome-extensions` could not connect to the busy Shell | Read `ListExtensions` directly (`docs/evidence/v2/u5/26.04-first/`) |
+| 26.04: `extensions-active` failed on all 4 boots (second run) | Shell 50 still loading; the extension being loaded shows ERROR | Gate on finished loading (`docs/evidence/v2/u5/26.04-second/`) |
 | A 5 s planted timeout gave "ready" | The session was already up when the check started | Plant a slow Shell start in the test copy |
 
 ## Test evidence
@@ -50,7 +52,7 @@ Project `studio-wine` (24.04.5.1, Wine Staging 9.21, Windows apps, yabridge, iLo
 | Floor boots at 2 vCPU without the old retry loop | passed (BIOS and UEFI) |
 | Planted slow Shell start (Shell delayed 420 s, gate 30 s, BIOS and UEFI) | gate "not ready: org.gnome.Shell did not appear on the session bus" on both; **90 passed, 0 failed, 7 not run, 10 not ready** (8 required); exit **22**. No check was reported failed |
 | Policy unit tests | `TestPolicy`, `TestNotReady`, `TestReportCodePolicy`, `TestExtensionsLoaded`, `TestEmptyExtensionList`, `TestNoWineAtLogin` pass |
-| 26.04 (build 5 settings) | running; result added before merge |
+| 26.04.1 studio26 (build 5 settings: zram, floor boots), final code | BIOS 611 s, UEFI 571 s, floors side by side 801 s and 871 s, **wall 2065 s**; ready on all four (2 to 4 min after the check started: the Shell was still loading extensions); all 9 extensions ACTIVE; **130 passed, 0 failed, 0 not ready, 13 not run** (hardware-only or manual); `isobuilder-cli verify` exit **0** |
 | KVM | **not run**: no `/dev/kvm` on the test machine |
 
 ## Not run
