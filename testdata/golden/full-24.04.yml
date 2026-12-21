@@ -403,7 +403,7 @@ overlay_files:
     layer: root
     feature: WIN-ILOK
     source: SC7, S55
-    sha256: 49666215542fb6a5d2a665d841ebb9a8fc45c9b3329820fb972fd96e62c9d391
+    sha256: 09ee47303a62cb5ffa42b3bb520637c8a58decea6d907e8b87a2199c3b7b26af
   - path: /usr/libexec/studio-desk/wine-select
     mode: "0755"
     layer: root
