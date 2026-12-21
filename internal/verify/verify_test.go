@@ -290,3 +290,19 @@ func TestWindowsAppsChecks(t *testing.T) {
 		t.Fatalf("%v", s)
 	}
 }
+
+// TestRtcqsSwappinessNote: with zram, rtcqs's swappiness warning is explained, not hidden.
+func TestRtcqsSwappinessNote(t *testing.T) {
+	r := rec(t)
+	serial := strings.Replace(strings.Replace(goodSerial, "zram|0", "zram|1", 1), "rtcqs|Root User [ OK ]",
+		"rtcqs|Swappiness ========== [ \x1b[31mWARNING\x1b[00m ] vm.swappiness is set to 100 which is too high.", 1)
+	for _, c := range Evaluate("bios-floor", &BootResult{Result: "finished", MemoryMiB: 4096}, ParseSerial(serial), r) {
+		if c.ID == "bios-floor:rtcqs" {
+			if c.Status != Passed || !strings.Contains(c.Detail, "expected with zram") || strings.Contains(c.Detail, "\x1b") {
+				t.Fatalf("%+v", c)
+			}
+			return
+		}
+	}
+	t.Fatal("no rtcqs check")
+}

@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -13,6 +14,9 @@ import (
 	"isobuilder/internal/theme"
 	"isobuilder/internal/wine"
 )
+
+// ansi matches terminal colour codes (rtcqs colours its output).
+var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 // Status of a check.
 type Status string
@@ -272,8 +276,14 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		g("audio", "group-unit", s.Values["audio-group-unit"] == "enabled", "audio-group unit "+s.Values["audio-group-unit"])
 		if r.Audio.Options.Rtcqs {
-			v := s.Values["rtcqs"]
-			g("audio", "rtcqs", v != "" && v != "absent", "rtcqs output: "+truncate(v, 400))
+			v := ansi.ReplaceAllString(s.Values["rtcqs"], "")
+			detail := "rtcqs output: " + truncate(v, 400)
+			if zramOn := s.Values["zram"] != "" && s.Values["zram"] != "0"; zramOn && strings.Contains(v, "vm.swappiness is set to") {
+				// rtcqs warns above swappiness 10, a rule for swap on disk. With zram the swap is
+				// compressed RAM and the zram unit sets 100 on purpose (D-010), so the warning is expected.
+				detail = "rtcqs warns that vm.swappiness is high: expected with zram, where swap is compressed RAM and swappiness 100 is set on purpose (D-010). " + detail
+			}
+			g("audio", "rtcqs", v != "" && v != "absent", detail)
 		}
 		nr("audio", "latency", "real latency and xrun tests need audio hardware; not run in a VM")
 	}
