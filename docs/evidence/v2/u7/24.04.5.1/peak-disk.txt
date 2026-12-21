@@ -1,0 +1,16 @@
+Work directory /root/.cache/isobuilder/work/studio-u7, project /home/user/proj24 (one disk).
+Recipe: defaults (Wine and yabridge on, theme, audio, legacy), boot tests BIOS and UEFI, no floor boots.
+
+Independent sampler (df -Pk / every 2 s) during the resumed run:
+  start used 33,840,768 KiB, work directory at the start (du) 13,358,212 KiB
+  peak used 52,599,140 KiB at 17:20:41 (boot-bios writing the test copy)
+  peak work directory = 52,599,140 - 33,840,768 + 13,358,212 = 32,116,584 KiB = 31,364 MiB
+Builder's own record (disk.json, df every 10 s per stage): peak 31,545 MiB (boot-bios).
+
+Plan with the calibrated constants (D-042), same analysis and options:
+  36 GiB (unpacked root 8.5, live layer 1.7, cache 0.9, ISO tree 6.7, ISO 6.7, boot-test copy 7.9, margin 2.6; GiB)
+  parts 33,258 MiB = measured peak + 5.4 %; with margin 35,945 MiB = + 14.0 %
+The plan in disk.json (44 GiB) is the first, uncalibrated model the run started with.
+
+U0 baseline (24.04.5.1, Wine off, test copy kept, ISO copied out on the same disk): measured 29,070 MiB.
+  Calibrated plan for that recipe: parts 27,923 MiB = measured - 3.9 %; with margin 30,343 MiB.

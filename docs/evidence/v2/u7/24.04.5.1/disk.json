@@ -1,0 +1,65 @@
+{
+  "planned": true,
+  "plan": {
+    "parts": [
+      {
+        "what": "unpacked root",
+        "bytes": 11867201536
+      },
+      {
+        "what": "live layer",
+        "bytes": 1859641344
+      },
+      {
+        "what": "ISO tree",
+        "bytes": 8386745166
+      },
+      {
+        "what": "ISO",
+        "bytes": 8386745166
+      },
+      {
+        "what": "boot-test copy",
+        "bytes": 9607586638
+      }
+    ],
+    "margin": 6158275633,
+    "total": 46266195483
+  },
+  "plan_mib": 44122,
+  "peak_mib": 31545,
+  "stages": [
+    {
+      "stage": "squash",
+      "peak_mib": 17573,
+      "end_mib": 17573
+    },
+    {
+      "stage": "iso",
+      "peak_mib": 24057,
+      "end_mib": 24057
+    },
+    {
+      "stage": "verify",
+      "peak_mib": 24057,
+      "end_mib": 24057
+    },
+    {
+      "stage": "boot-bios",
+      "peak_mib": 31545,
+      "end_mib": 30543
+    },
+    {
+      "stage": "boot-uefi",
+      "peak_mib": 30547,
+      "end_mib": 30547
+    },
+    {
+      "stage": "copy-out",
+      "peak_mib": 30546,
+      "end_mib": 30546
+    }
+  ],
+  "difference": 0.39870026945633225,
+  "note": "MiB in the work directory (its size at the start plus the file system's growth since); stages skipped by resume are not listed"
+}

@@ -1,0 +1,22 @@
+{
+  "dropped_bytes": 176538714,
+  "iso_bytes": 6250332160,
+  "layers": {
+    "base": {
+      "name": "minimal",
+      "packed": 2238521344,
+      "unpacked": 4807110656
+    },
+    "live": {
+      "name": "minimal.standard.live",
+      "packed": 1220841472,
+      "unpacked": 1859641344
+    },
+    "standard": {
+      "name": "minimal.standard",
+      "packed": 561098752,
+      "unpacked": 1691381760
+    }
+  },
+  "squashfs_bytes": 4196945920
+}

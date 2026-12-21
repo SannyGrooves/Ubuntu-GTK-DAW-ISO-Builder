@@ -52,7 +52,7 @@ Open:
 | HOST-02 | WindowsWSL2 adapter | P0 | 1 | done, unverified (E-001) |
 | HOST-03 | LinuxNative adapter | P0 | 1 | done, unverified |
 | HOST-04 | Path conversion Windows ↔ WSL | P0 | 1 | done |
-| HOST-05 | Preflight: reachability, work dir on ext4, ISO tools, git, QEMU/OVMF, disk, RAM, CPU, KVM, DNS | P0 | 1 | done; Vib and engine checks retired (P0-11); sudo/sandbox check planned |
+| HOST-05 | Preflight: reachability, work dir on ext4, ISO tools, git, QEMU/OVMF, disk, RAM, CPU, KVM, DNS | P0 | 1 | done; Vib and engine checks retired (P0-11); disk need from the source ISO with `--project` and before every build (D-042); sudo/sandbox check planned |
 | HOST-06 | Windows-hostile names, case collisions, long paths, 32-char volume label (`internal/validate`) | P0 | 1 | done (label limit planned) |
 | HOST-07 | Guidance when WSL2 is missing or a distro will not start (never installs silently) | P0 | 1 | done |
 | HOST-08 | Antivirus and VHDX-growth warnings, cleanup guidance (S22) | P1 | 1 | planned |

@@ -53,16 +53,23 @@ type PlanOptions struct {
 	CopyOutSameDisk bool
 }
 
-// Model constants, measured on real builds (docs/evidence/v2/u7, D-042).
+// Model constants, measured on a real 24.04.5.1 build with Wine (docs/evidence/v2/u7, D-042).
 const (
 	gib = int64(1) << 30
-	// addedBase is what the theme, audio, legacy and apps stages add to the unpacked root.
-	addedBase = 2 * gib
-	// addedWine is what the Wine and yabridge/iLok stages add on top.
-	addedWine = 3 * gib
-	// marginFraction and marginFixed cover the cache, logs and the estimate's error.
-	marginFraction = 0.10
-	marginFixed    = 2 * gib
+	mib = int64(1) << 20
+	// mergeFactor: merging the standard layer into the base gives a root slightly larger than
+	// the two layers' sum (whiteouts and hard links that the merge copies; measured 1.04).
+	mergeFactor = 1.04
+	// addedBase is what the theme, audio, legacy and apps stages add to the unpacked root
+	// (measured about 0.1 GiB), addedWine what Wine, i386 and the iLok Wine build add (2.0 GiB).
+	addedBase = 256 * mib
+	addedWine = 2 * gib
+	// cacheBase and cacheWine are the fetched themes and extensions, and the WineHQ packages.
+	cacheBase = 256 * mib
+	cacheWine = 640 * mib
+	// marginFraction and marginFixed cover logs, the QEMU firmware copies and the estimate's error.
+	marginFraction = 0.05
+	marginFixed    = 1 * gib
 )
 
 // DiskPart is one line of the plan.
@@ -99,11 +106,12 @@ func Plan(f DiskFacts, o PlanOptions) DiskPlan {
 	base, std, live := f.Layers["base"], f.Layers["standard"], f.Layers["live"]
 	root := base.Unpacked
 	if !o.Lean {
-		root += std.Unpacked
+		root = int64(float64(base.Unpacked+std.Unpacked) * mergeFactor)
 	}
-	added := addedBase
+	added, cache := addedBase, cacheBase
 	if o.Wine {
 		added += addedWine
+		cache += cacheWine
 	}
 	// The new root layer packs like the source's own base and standard layers did.
 	ratio := float64(base.Packed+std.Packed) / float64(base.Unpacked+std.Unpacked)
@@ -118,6 +126,7 @@ func Plan(f DiskFacts, o PlanOptions) DiskPlan {
 	end := []DiskPart{
 		{"unpacked root", root + added},
 		{"live layer", live.Unpacked},
+		{"cache", cache},
 		{"ISO tree", isoTree},
 		{"ISO", product},
 	}

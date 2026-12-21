@@ -252,4 +252,5 @@ Every `verify.json` under `docs/evidence/`, counted by `isobuilder-cli report`.
 | `v2/u0` | 62 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
 | `v2/u1` | 62 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
 | `v2/u4/24.04.5.1/build-1` | 71 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `v2/u7/24.04.5.1` | 73 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
 <!-- /generated:builds -->
