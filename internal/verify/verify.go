@@ -335,7 +335,8 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 // sessionChecks need the live user's running session; when the readiness gate timed out, a
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
-	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true}
+	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.
