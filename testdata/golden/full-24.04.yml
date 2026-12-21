@@ -162,14 +162,18 @@ audio:
     quantum: 256
     rate: 48000
     mitigations_off: true
+    cstate_limit: true
     rtcqs: true
   kernel_params:
     - threadirqs
     - preempt=full
     - usbcore.autosuspend=-1
+    - processor.max_cstate=1
+    - intel_idle.max_cstate=1
     - mitigations=off
   packages:
     - pipewire-jack
+    - rt-tests
     - rtirq-init
   swappiness: 10
 legacy:
@@ -232,6 +236,8 @@ kernel_params:
   - threadirqs
   - preempt=full
   - usbcore.autosuspend=-1
+  - processor.max_cstate=1
+  - intel_idle.max_cstate=1
   - mitigations=off
 enable_units:
   - studio-desk-audio-group.service
@@ -250,7 +256,7 @@ overlay_files:
     layer: root
     feature: AUD-KERNEL
     source: S50, S49
-    sha256: 635206281495cae98c0584bd12d63334b4f74ada87382bb293fc9b2270215706
+    sha256: 8d17eb84497a059dd728732fa62fc54baf1ac304ded7ae557abaf2a7de899e1c
   - path: /etc/default/rtirq
     mode: "0644"
     layer: root
@@ -274,7 +280,7 @@ overlay_files:
     layer: root
     feature: AUD-LIMITS
     source: S46, S49, linuxaudio wiki
-    sha256: baf19a54be65b780b8a8be6c1185250dddd1246a2a1bcb377e7de6d6711e946e
+    sha256: e3ab42a8c692a361a2a97979ded9c68f8f8e1638a8275c6fc02ccad7f63a9bcc
   - path: /etc/skel/.config/autostart/update-notifier.desktop
     mode: "0644"
     layer: root
@@ -359,6 +365,12 @@ overlay_files:
     feature: WIN-ILOK
     source: SC7, S55
     sha256: fca2f75e80414780273071abbf04b90c931d53b7d45aa4c5404d86c70267c46c
+  - path: /usr/share/applications/studio-desk-cyclictest.desktop
+    mode: "0644"
+    layer: root
+    feature: AUD-LATENCY
+    source: S58
+    sha256: 1109d21b6209bef8a1347caa35b803da2e020b50bad4c29caae69e51ecbfd87e
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root

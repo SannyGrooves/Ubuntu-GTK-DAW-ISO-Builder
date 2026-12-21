@@ -157,6 +157,7 @@ audio:
     quantum: 128
     rate: 48000
     mitigations_off: false
+    cstate_limit: false
     rtcqs: true
   kernel_params:
     - threadirqs
@@ -164,6 +165,7 @@ audio:
     - usbcore.autosuspend=-1
   packages:
     - pipewire-jack
+    - rt-tests
     - rtirq-init
   swappiness: 10
 legacy:
@@ -249,7 +251,7 @@ overlay_files:
     layer: root
     feature: AUD-LIMITS
     source: S46, S49, linuxaudio wiki
-    sha256: baf19a54be65b780b8a8be6c1185250dddd1246a2a1bcb377e7de6d6711e946e
+    sha256: e3ab42a8c692a361a2a97979ded9c68f8f8e1638a8275c6fc02ccad7f63a9bcc
   - path: /etc/skel/.config/autostart/update-notifier.desktop
     mode: "0644"
     layer: root
@@ -310,6 +312,12 @@ overlay_files:
     feature: AUD-GROUP
     source: U7, C1-6
     sha256: e3d659f0988cda641dff874af4c84e87242729e72c369328beba3fd2450d1bcc
+  - path: /usr/share/applications/studio-desk-cyclictest.desktop
+    mode: "0644"
+    layer: root
+    feature: AUD-LATENCY
+    source: S58
+    sha256: 1109d21b6209bef8a1347caa35b803da2e020b50bad4c29caae69e51ecbfd87e
   - path: /usr/share/applications/studio-desk-rtcqs.desktop
     mode: "0644"
     layer: root

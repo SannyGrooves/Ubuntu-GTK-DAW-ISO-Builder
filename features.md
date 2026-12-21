@@ -120,6 +120,9 @@ The earlier Vib-based list is in `old-build/features.md`. Its FND and HOST rows 
 | AUD-08 | `mitigations=off` (separate, off, warned) | P2 | 5 | done (off by default, warned) |
 | AUD-09 | Dropout sources (power saving items) | P1 | 5 | done (USB autosuspend off) |
 | AUD-10 | rtcqs 0.6.7 from PyPI, pinned, with a launcher | P1 | 5 | done, booted (build 3, 24.04) |
+| AUD-12 | `@audio - nice -19` in the real-time limits (S58) | P1 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-13 | C-state limit `processor.max_cstate=1 intel_idle.max_cstate=1` (off by default, warned) (S58) | P2 | audio tuning | done, unverified (unit tests; not booted) |
+| AUD-14 | `rt-tests` with a cyclictest latency-test launcher (S58) | P1 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-11 | Lowlatency kernel option (SC9 as corrected, after a booted-ISO check) | P2 | 5 | not offered on 24.04 (C1-3) |
 
 ## Legacy hardware (LEG)
