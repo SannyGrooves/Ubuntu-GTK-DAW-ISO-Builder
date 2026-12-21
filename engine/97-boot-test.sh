@@ -16,6 +16,11 @@ boots=("$@")
 for id in "${boots[@]}"; do
   case "${id}" in bios|uefi|bios-floor|uefi-floor) ;; *) die "unknown boot ${id}" ;; esac
 done
+# Results of an earlier boot test, with the same or other boots, never count for this one (U5).
+for id in bios uefi bios-floor uefi-floor; do
+  rm -f "${REPORT}/boot-${id}.json" "${REPORT}/serial-${id}.log" "${REPORT}/screen-${id}.ppm"
+done
+rm -f "${REPORT}/boot-matrix.json"
 command -v qemu-system-x86_64 >/dev/null || { progress not-run "QEMU is not installed"; exit 0; }
 test_iso="${WORK}/boot-test.iso"
 # The test copy is rebuilt when the ISO, the check script, the Wine choice or the planted readiness

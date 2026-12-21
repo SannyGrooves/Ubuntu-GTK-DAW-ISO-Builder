@@ -399,6 +399,16 @@ func Verify(ctx context.Context, a host.Adapter, p project.Project, r recipe.Rec
 	if floor {
 		fws = append(fws, "bios-floor", "uefi-floor")
 	}
+	// The boots the last boot test ran (boot-matrix.json, U5), so a later verify does not
+	// mix in results from an earlier run with other boots.
+	if b, err := build.ReadReport(ctx, a, work, "boot-matrix.json"); err == nil && boot {
+		var m struct {
+			Boots string `json:"boots"`
+		}
+		if json.Unmarshal(b, &m) == nil && len(strings.Fields(m.Boots)) > 0 {
+			fws = strings.Fields(m.Boots)
+		}
+	}
 	for _, fw := range fws {
 		if !boot {
 			rep.Add(verify.Check{ID: fw + ":boot", Group: "boot", Status: verify.NotRun, Detail: "boot test switched off"})
