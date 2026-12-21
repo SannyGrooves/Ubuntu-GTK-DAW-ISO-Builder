@@ -183,7 +183,7 @@ func TestWineChecks(t *testing.T) {
 func TestILokYabridgeChecks(t *testing.T) {
 	r := rec(t)
 	r.Wine.Options.ILok = true
-	good := goodSerial + "ISOBUILDER-CHECK|wine-ilok|wine-9.4\nISOBUILDER-CHECK|wineloader-session|/usr/libexec/studio-desk/wine-select\n" +
+	good := strings.Replace(goodSerial, "(64-bit) exit=0", "(64-bit) /home/ubuntu/.wine-ilok/drive_c/Program Files/Common Files/VST3 exit=0", 1) + "ISOBUILDER-CHECK|wine-ilok|wine-9.4\nISOBUILDER-CHECK|wineloader-session|/usr/libexec/studio-desk/wine-select\n" +
 		"ISOBUILDER-CHECK|wine-select-ilok|wine-9.4\nISOBUILDER-CHECK|wine-select-default|wine-9.21 (Staging)\n"
 	status := func(serial string) map[string]Status {
 		m := map[string]Status{}
@@ -192,7 +192,7 @@ func TestILokYabridgeChecks(t *testing.T) {
 		}
 		return m
 	}
-	if s := status(good); s["bios:ilok-wine"] != Passed || s["bios:ilok-yabridge-loader"] != Passed || s["bios:ilok-yabridge-wine"] != Passed || s["bios:ilok"] != NotRun {
+	if s := status(good); s["bios:ilok-wine"] != Passed || s["bios:ilok-yabridge-loader"] != Passed || s["bios:ilok-yabridge-wine"] != Passed || s["bios:ilok-yabridge-folders"] != Passed || s["bios:ilok"] != NotRun {
 		t.Fatalf("%v", s)
 	}
 	bad := strings.Replace(good, "wine-select-ilok|wine-9.4", "wine-select-ilok|wine-9.21 (Staging)", 1)

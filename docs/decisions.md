@@ -411,6 +411,17 @@ Requested by the owner: "add native .exe and .msix support to the iso builder to
 
 **Status:** unit-tested without Wine (`engine/winapps_test.go`: a desktop MSIX, a bundle, refusals, the launcher dispatch, the mimeapps merge). **Not booted yet:** a booted check (double-click association, `./7zr.exe` through binfmt, an MSIX install) belongs with the boot-test work in U5.
 
+### D-034 yabridge for iLok plugins, and the Wine 9.4 build in the cache (2026-12-21)
+Asked by the owner: "add yarnbridge by default in the iso builder to support ilok plugins". yabridge was already on by default for new 24.04 projects (`wine.Defaults`); it stays unavailable on 26.04 and later, where no released yabridge works with the Wine they can install (SC6). What was missing is that iLok-protected plugins need the same Wine and prefix as iLok License Manager (Wine 9.4 in `~/.wine-ilok`), while yabridge started every plugin with the system Wine.
+
+**Selector.** yabridge 5.1.1 starts its Wine host with `$WINELOADER` when it is set and executable (`src/plugin/utils.cpp`, read 2026-12-21), and gives it the plugin's own prefix in `WINEPREFIX` (README, "Wine prefixes"). With iLok and yabridge on, `/usr/libexec/<os-id>/wine-select` is set as `WINELOADER` for the session (`/etc/environment.d/90-<os-id>-yabridge-ilok.conf`) and for login shells (`/etc/profile.d`). It runs `/opt/wine-9.4/bin/wine` for `~/.wine-ilok` and `/usr/bin/wine` for every other prefix. Wine overwrites `WINELOADER` with its own path when it starts (`dlls/ntdll/unix/loader.c`, wine-9.21), so plain Wine use is not affected.
+
+**Installing iLok plugins.** `wine-ilok` runs a program in the iLok prefix with Wine 9.4. The first-login script hands that prefix's VST2 (`Program Files/Steinberg/VstPlugins`), VST3 and CLAP folders to `yabridgectl add` and syncs. The wizard turns yabridge on when iLok is ticked on 24.04; switching it off again is allowed.
+
+**Build cache.** `55-yabridge-ilok.sh` keeps the compiled Wine 9.4 as `cache/wine-ilok-build-<id>.tar` with its sha256, where `<id>` hashes the source commit, the suite, the build packages and the configure options. A rebuild unpacks it instead of compiling; a hash mismatch stops the build (exit 14, as D-031). It moves with `cache export|import`.
+
+**Not run:** iLok License Manager itself and an iLok-protected plugin (PACE's installer and the plugins are not redistributable, SC7).
+
 ## Hypotheses from section 2
 
 ### H1. Vib builds an OCI image, not an ISO — confirmed, command names corrected — **superseded by the Ubuntu remaster pipeline** (2026-12-13)

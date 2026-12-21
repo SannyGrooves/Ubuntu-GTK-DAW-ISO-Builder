@@ -267,6 +267,9 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 				g("wine", "ilok-yabridge-loader", strings.HasSuffix(sel, "/wine-select"), "WINELOADER in the live session: "+sel)
 				g("wine", "ilok-yabridge-wine", s.Values["wine-select-ilok"] == ilokWine && s.Values["wine-select-default"] == sysWine,
 					"iLok prefix: "+s.Values["wine-select-ilok"]+"; other prefixes: "+s.Values["wine-select-default"]+" (system "+sysWine+")")
+				st := s.Values["yabridgectl-status"]
+				g("wine", "ilok-yabridge-folders", strings.Contains(st, "/.wine-ilok/drive_c/Program Files/Common Files/VST3"),
+					"the iLok prefix's plugin folders in yabridgectl status: "+truncate(st, 600))
 			}
 			nr("wine", "ilok", "iLok License Manager needs PACE's installer, which is not bundled (SC7); launching it is not tested")
 		}

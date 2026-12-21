@@ -443,8 +443,9 @@ touch "$stamp"
 func ILokScript(osID string, yabridge bool) string {
 	plugins := ""
 	if yabridge {
-		// The iLok prefix's plugin folders are handed to yabridge, so plugins installed there with
-		// wine-ilok show up in the DAW and run under Wine 9.4 (wine-select).
+		// The iLok prefix's plugin folders are handed to yabridge before the question below, so
+		// plugins installed there with wine-ilok show up in the DAW and run under Wine 9.4
+		// (wine-select), whatever the user answers.
 		plugins = `p="$HOME/.wine-ilok/drive_c/Program Files"
 for d in "$p/Steinberg/VstPlugins" "$p/Common Files/VST3" "$p/Common Files/CLAP"; do
   mkdir -p "$d" && yabridgectl add "$d" >/dev/null 2>&1
@@ -458,7 +459,7 @@ set -u
 stamp="${XDG_CONFIG_HOME:-$HOME/.config}/` + osID + `/ilok-setup.done"
 [ -e "$stamp" ] && exit 0
 mkdir -p "$(dirname "$stamp")"
-if zenity --question --title="iLok License Manager (experimental)" --text="iLok License Manager needs PACE's installer, which cannot be shipped with this system, and it is not known to work under Wine.\n\nChoose the installer you downloaded from ilok.com to try it in Wine?" 2>/dev/null; then
+` + plugins + `if zenity --question --title="iLok License Manager (experimental)" --text="iLok License Manager needs PACE's installer, which cannot be shipped with this system, and it is not known to work under Wine.\n\nChoose the installer you downloaded from ilok.com to try it in Wine?" 2>/dev/null; then
   f=$(zenity --file-selection --title="Choose the iLok License Manager installer" --file-filter="*.exe *.msi" 2>/dev/null) || f=""
   if [ -n "$f" ]; then
     sha256sum "$f" > "${stamp%.done}.sha256"
@@ -468,7 +469,7 @@ if zenity --question --title="iLok License Manager (experimental)" --text="iLok 
     case "$f" in *.msi) "$wine" msiexec /i "$f" ;; *) "$wine" "$f" ;; esac
   fi
 fi
-` + plugins + `touch "$stamp"
+touch "$stamp"
 `
 }
 
