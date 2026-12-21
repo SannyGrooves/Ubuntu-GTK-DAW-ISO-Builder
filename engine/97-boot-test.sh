@@ -23,7 +23,11 @@ test_iso="${WORK}/boot-test.iso"
 # copy's kernel command line, to test the not-ready path (U5).
 ready_timeout="${ISOBUILDER_BOOT_READY_TIMEOUT:-}"
 case "${ready_timeout}" in ''|*[!0-9]*) ready_timeout="" ;; esac
-key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") $(sha256_of "$0") wine=$(jget wine.options.enabled) winapps=$(jget wine.options.windowsApps) ready_timeout=${ready_timeout}"
+# ISOBUILDER_BOOT_PLANT_SLOW_SHELL=<s> delays GNOME Shell's start by <s> seconds in the test copy
+# only, to test that a slow session gives "not ready" and not "failed" (U5).
+slow_shell="${ISOBUILDER_BOOT_PLANT_SLOW_SHELL:-}"
+case "${slow_shell}" in ''|*[!0-9]*) slow_shell="" ;; esac
+key="$(sha256_of "${ENGINE_DIR}/lib/boot-check.sh") $(sha256_of "$0") wine=$(jget wine.options.enabled) winapps=$(jget wine.options.windowsApps) ready_timeout=${ready_timeout} slow_shell=${slow_shell}"
 if [ ! -f "${test_iso}" ] || [ "${test_iso}" -ot "$(jget output_iso)" ] || [ "$(cat "${WORK}/boot-test.key" 2>/dev/null)" != "${key}" ]; then
   progress running "build the test copy"
   C="${ISO_TREE}/casper"
@@ -73,11 +77,19 @@ TTYPath=/dev/ttyS0
 WantedBy=graphical.target
 UNIT
   ln -sf ../isobuilder-boot-check.service "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
+  shell_dropins=()
+  if [ -n "${slow_shell}" ]; then
+    for u in org.gnome.Shell@wayland.service org.gnome.Shell@x11.service; do
+      d="${LIVE}/etc/systemd/user/${u}.d"; mkdir -p "${d}"; shell_dropins+=("${d}")
+      printf '[Service]\nExecStartPre=/bin/sleep %s\nTimeoutStartSec=%s\n' "${slow_shell}" "$((slow_shell + 120))" > "${d}/isobuilder-planted-slow.conf"
+    done
+  fi
   mv "${C}/${live}.squashfs" "${t}/live.product"
   mksquashfs "${LIVE}" "${C}/${live}.squashfs" -comp zstd -xattrs -noappend -no-progress -quiet
   rm -f "${LIVE}/usr/local/sbin/isobuilder-boot-check" "${LIVE}/etc/systemd/system/isobuilder-boot-check.service" \
         "${LIVE}/etc/systemd/system/graphical.target.wants/isobuilder-boot-check.service"
   rm -rf "${LIVE}/usr/local/share/isobuilder-boot-check"
+  for d in "${shell_dropins[@]}"; do rm -f "${d}/isobuilder-planted-slow.conf"; rmdir "${d}" 2>/dev/null || true; done
   for f in grub.cfg loopback.cfg; do
     cp -p "${ISO_TREE}/boot/grub/${f}" "${t}/${f}"
     sed -i "s|^\\(\\s*linux\\s\\+/casper/vmlinuz\\b.*\\)--- quiet splash|\\1--- console=tty0 console=ttyS0,115200${ready_timeout:+ isobuilder.ready_timeout=${ready_timeout}}|" "${ISO_TREE}/boot/grub/${f}"
