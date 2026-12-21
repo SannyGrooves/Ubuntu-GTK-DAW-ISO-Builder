@@ -305,8 +305,10 @@ isobuilder-cli build    --project ~/isobuilder-projects/studio
 ```
 
 By default `build` boots the new ISO four times (BIOS, UEFI, and both again at the low-memory floor).
-`--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Other commands: `dry-run`,
-`verify`, `diag`. On Windows, `Build-Iso.ps1` runs the same steps:
+`--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Before the first stage the
+build checks free disk against a plan computed from the source ISO (`preflight --project <folder>` shows it), and
+afterwards it deletes the boot test's copy of the ISO (`--keep-work` keeps it). Other commands: `dry-run`,
+`verify`, `diag`, `cache`, `report`. On Windows, `Build-Iso.ps1` runs the same steps:
 
 ```powershell
 .\Build-Iso.ps1 -Project C:\Projects\studio -New -Iso D:\isos\ubuntu-24.04.5-desktop-amd64.iso -Name "Studio Desk" -Id studio-desk
@@ -361,7 +363,7 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 
 | Path | What |
 |---|---|
-| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag` |
+| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag`, `cache`, `report` |
 | `main.go`, `app.go`, `frontend/`, `wails.json` | Wails v2 desktop shell |
 | `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, compatibility checks, build runner, verification, error catalogue, diagnostics; `internal/workflow` is shared by the app and the CLI |
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |

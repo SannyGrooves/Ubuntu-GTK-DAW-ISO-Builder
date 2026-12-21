@@ -16,6 +16,7 @@ import (
 	"isobuilder/internal/preflight"
 	"isobuilder/internal/report"
 	"isobuilder/internal/version"
+	"isobuilder/internal/workflow"
 )
 
 // command is one subcommand.
@@ -111,6 +112,8 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 	fs := newFlags("preflight", e)
 	distro := fs.String("distro", "", "WSL2 distro to use on Windows (default: the default WSL2 distro)")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
+	project := fs.String("project", "", "project folder: check free disk against this project's disk plan instead of the fixed floor")
+	bootTest := fs.Bool("boot-test", true, "with --project: the build will run the boot test (its ISO copy needs space)")
 	if err := fs.Parse(args); err != nil {
 		return exitcode.Usage
 	}
@@ -125,6 +128,17 @@ func cmdPreflight(ctx context.Context, e *env, args []string) int {
 		return exitcode.PreflightFailed
 	}
 	rep := preflight.Run(ctx, a, preflight.Defaults())
+	if *project != "" {
+		// v2 U7 (D-042): the disk need comes from the project's analysis; 60 GiB stays the floor
+		// for a project without one.
+		if plan, work, ok := workflow.ProjectDiskPlan(ctx, a, *project, *bootTest); ok {
+			for i, r := range rep.Results {
+				if r.ID == "PF-DISK" && r.Status != preflight.Skipped {
+					rep.Results[i] = preflight.CheckBuildDisk(ctx, a, work, plan)
+				}
+			}
+		}
+	}
 	if *asJSON {
 		enc := json.NewEncoder(e.stdout)
 		enc.SetIndent("", "  ")

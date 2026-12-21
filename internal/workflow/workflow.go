@@ -22,6 +22,7 @@ import (
 	"isobuilder/internal/host"
 	"isobuilder/internal/isoinfo"
 	"isobuilder/internal/overlay"
+	"isobuilder/internal/preflight"
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/theme"
@@ -263,8 +264,10 @@ type BuildOptions struct {
 	Resume, BootTest bool
 	// FloorBoot adds the constrained boot pair at the legacy hardware floor (section 9).
 	FloorBoot bool
-	OnEvent   func(build.Event)
-	Bundles   func(ctx context.Context, p project.Project) ([]build.Bundle, string, error) // tests replace it
+	// KeepWork keeps the boot-test copy of the ISO after a finished build (v2 U7).
+	KeepWork bool
+	OnEvent  func(build.Event)
+	Bundles  func(ctx context.Context, p project.Project) ([]build.Bundle, string, error) // tests replace it
 }
 
 // Build runs the stage graph for a confirmed recipe, copies the ISO out and verifies it.
@@ -320,11 +323,32 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	if err != nil {
 		return rep, fail(exitcode.BuildFailed, err)
 	}
-	if err := r.Run(ctx, prep, build.Stages(o.BootTest, o.FloorBoot)); err != nil {
-		return rep, fail(buildExit(err), err)
+	plan, planned := diskPlan(ctx, a, paths.Work, in, o.BootTest)
+	if planned {
+		res := preflight.CheckBuildDisk(ctx, a, paths.Work, plan)
+		st := map[preflight.Status]string{preflight.Pass: "passed", preflight.Fail: "failed"}[res.Status]
+		if st == "" {
+			st = "warning"
+		}
+		emit(o.OnEvent, build.Event{Stage: "disk-plan", Status: st, Message: res.Detail})
+		if res.Status == preflight.Fail {
+			return rep, fail(exitcode.PreflightFailed, fmt.Errorf("%s: %s %s", res.Title, res.Detail, res.Fix))
+		}
+	}
+	r.Disk = &build.DiskLog{Host: a, Path: path.Dir(paths.Work), StartKiB: preflight.WorkUsedKiB(ctx, a, paths.Work)}
+	r.Disk.Start(ctx)
+	runErr := r.Run(ctx, prep, build.Stages(o.BootTest, o.FloorBoot))
+	defer writeDiskReport(filepath.Join(pdir, "disk.json"), plan, planned, r.Disk)
+	if runErr != nil {
+		return rep, fail(buildExit(runErr), runErr)
+	}
+	// The test copy goes first, so the copy of the ISO to the output folder reuses its space
+	// when both are on one disk (Linux).
+	if o.BootTest && !o.KeepWork {
+		cleanBootTestCopy(ctx, a, paths.Work, o.OnEvent)
 	}
 	dst := filepath.Join(p.OutputDir, path.Base(paths.OutputISO))
-	if err := a.CopyOut(ctx, paths.OutputISO, dst); err != nil {
+	if err := r.Disk.Stage(ctx, "copy-out", func() error { return a.CopyOut(ctx, paths.OutputISO, dst) }); err != nil {
 		return rep, fail(exitcode.BuildFailed, fmt.Errorf("copy out: %w", err))
 	}
 	_ = a.CopyOut(ctx, paths.OutputISO+".sha256", dst+".sha256")
