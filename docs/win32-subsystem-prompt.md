@@ -26,7 +26,7 @@ Use the architecture diagram of `SannyGrooves/impossible-os` (README, "Architect
 ## Requirements
 
 1. **Wizard, page 5:** a checkbox "Win32 subsystem", on for new projects and available only with Wine on. Projects saved earlier keep it off.
-2. **Explain the Wine version.** Wine uses `ntsync` from 10.16, and yabridge 5.1.1 needs Wine 9.21. Keep the 24.04 default (9.21 with yabridge). Show the trade-off as information with one button that switches to stable Wine without yabridge. Never block the build for it.
+2. **Explain the Wine version.** Wine uses `ntsync` from 10.16, but WineHQ's packages for 24.04 are built without it (D-044). Keep the 24.04 default (9.21 with yabridge) and say that the kernel part is not used there. Offer a switch to stable Wine only on a release where that Wine uses the driver. Never block the build for it.
 3. **Build stage `50-wine.sh`:** install the module-load file, the `win32-subsystem` command, the function list and the licence. Stop with a clear error if a layer or a core DLL is missing. Report missing SDK functions without stopping.
 4. **`win32-subsystem status`** prints the layers in the diagram's order. **`win32-subsystem check`** lists the functions that are present and missing. Both work for an ordinary user and use only Python's standard library.
 5. **Boot test:** check that the driver is ready, that the DLLs are readable, and that `wineserver` really uses `/dev/ntsync` where the Wine version can.

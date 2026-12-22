@@ -100,10 +100,9 @@ await step("page 5 Win32 subsystem is on, explains the kernel part and applies i
   await win32.uncheck();
   await page.getByTestId("win32-note").waitFor({ state: "detached" });
   await win32.check();
-  await page.getByTestId("win32-note").getByText(/yabridge needs it/).waitFor();
-  await page.getByTestId("win32-fix").click();
-  await page.getByTestId("win32-note").waitFor({ state: "detached" });
-  expect(await page.getByTestId("win32-subsystem").isChecked(), "the fix switched the Win32 subsystem off");
+  await page.getByTestId("win32-note").getByText(/WineHQ builds Wine for Ubuntu 24\.04 without support/).waitFor();
+  expect(await page.getByTestId("win32-fix").count() === 0, "24.04 offers a Wine switch that would not help");
+  expect(await page.getByLabel("yabridge", { exact: true }).isChecked(), "yabridge is no longer on");
 });
 await step("page 6 offers the Wine versions as a dropdown and has no audio section", async () => {
   await page.getByRole("button", { name: "Next" }).click();

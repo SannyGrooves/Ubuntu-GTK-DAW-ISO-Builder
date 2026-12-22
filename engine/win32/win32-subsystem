@@ -5,22 +5,33 @@
                            kernel, object manager and registry, native API, Win32 subsystem
   win32-subsystem check    compare the installed Win32 DLLs with the function list of Impossible SDK
                            (/usr/share/win32-subsystem/api-tiers.json); --json prints it as JSON
+  win32-subsystem test     start a Windows program in a throw-away prefix and use each path from it
+                           down to Ubuntu once: System32, the registry, files, and the kernel's
+                           NT sync driver. --prefix DIR uses that Wine prefix instead and keeps it
 
 check reads the export tables of Wine's DLLs. It proves that a function exists, not that it
-behaves as on Windows. Exit codes: 0 good, 1 a layer or a core DLL is missing or unreadable, 2 usage.
+behaves as on Windows. test exits 0 also when Wine does not use the driver, because programs
+run either way.
+Exit codes: 0 good, 1 a layer or a core DLL is missing or unreadable, or the program test
+failed, 2 usage.
 """
 import glob
 import json
 import os
 import shutil
+import signal
 import struct
+import subprocess
 import sys
+import tempfile
+import threading
 
 TIERS = "/usr/share/win32-subsystem/api-tiers.json"
 CORE = ("ntdll.dll", "kernel32.dll", "kernelbase.dll", "user32.dll", "gdi32.dll", "win32u.dll", "advapi32.dll")
 # The Linux halves of the native API: ntdll.so turns NT calls into Linux system calls and requests
 # to wineserver, win32u.so does the same for windows and drawing.
 NATIVE = ("ntdll.so", "win32u.so")
+TEST_TIMEOUT = 600  # seconds; the first start makes the prefix, which takes minutes without KVM
 # The parts that hand windows to Ubuntu's compositor.
 DISPLAY = (("x11", "winex11.so"), ("wayland", "winewayland.so"))
 
@@ -162,7 +173,7 @@ def status():
     except OSError:
         loader = "off"
     if not uses:
-        dev += " (this Wine does not use it; Wine 10.16 or later does)"
+        dev += " (this Wine build does not use it)"
     print("kernel: Linux " + os.uname().release)
     print("kernel-ntsync: " + dev)
     print("exe-loader: " + loader)
@@ -179,11 +190,88 @@ def status():
     return 1 if r["bad"] else 0
 
 
+def uses_device(prefix):
+    """Whether the wineserver of this prefix holds /dev/ntsync open. None: it was not found."""
+    st = os.stat(prefix)
+    want = "server-%x-%x" % (st.st_dev, st.st_ino)  # wineserver works in a folder of this name
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            if os.path.basename(os.readlink(p + "/cwd")) != want:
+                continue
+            with open(p + "/comm", encoding="ascii") as f:
+                if not f.read().startswith("wineserver"):
+                    continue
+            return any(os.readlink(fd) == "/dev/ntsync" for fd in glob.glob(p + "/fd/*"))
+        except OSError:
+            continue
+    return None
+
+
+def test(given=None):
+    bindir, dlldir = find_wine()
+    if not dlldir:
+        print("win32-subsystem: no 64-bit Wine is installed", file=sys.stderr)
+        return 1
+    wine = next((p for p in (os.path.join(bindir, n) for n in ("wine", "wine64")) if os.path.isfile(p)), None)
+    if not wine:
+        print("win32-subsystem: no wine program in " + bindir, file=sys.stderr)
+        return 1
+    tmp = tempfile.mkdtemp(prefix="win32-subsystem-")
+    prefix = os.path.realpath(given or os.path.join(tmp, "prefix"))
+    os.makedirs(prefix, exist_ok=True)
+    # mscoree and mshtml off: no question about installing Mono or Gecko.
+    env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=")
+    saved, batch = os.path.join(tmp, "from-windows.txt"), os.path.join(tmp, "test.cmd")
+
+    def windows_path(path):
+        return "Z:" + path.replace("/", "\\")  # Wine shows Ubuntu's root folder as drive Z:
+
+    # A batch file, not lines on standard input: Wine 9.21's cmd reads only the first of those.
+    with open(batch, "w", encoding="ascii", newline="\r\n") as f:
+        f.write("ver\nif exist C:\\Windows\\System32\\kernel32.dll echo SYSTEM32-FOUND\n"
+                "reg query HKLM\\Software\\Microsoft\\Windows\\CurrentVersion /v ProgramFilesDir\n"
+                "echo SAVED> " + windows_path(saved) + "\necho TEST-DONE\n")
+    version, system32, registry, files, done, kernel = "", False, False, False, False, None
+    try:
+        p = subprocess.Popen([wine, "cmd", "/q", "/c", windows_path(batch)], env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace", start_new_session=True)
+        # The whole group: helpers that Wine starts keep the output pipe open.
+        timer = threading.Timer(TEST_TIMEOUT, os.killpg, (p.pid, signal.SIGKILL))
+        timer.start()
+        try:
+            for line in p.stdout:
+                version = line.strip() if "Microsoft Windows" in line else version
+                system32 = system32 or "SYSTEM32-FOUND" in line
+                registry = registry or "REG_SZ" in line
+                if "TEST-DONE" in line:
+                    done, files, kernel = True, os.path.exists(saved), uses_device(prefix)
+                    break
+            p.wait()
+        finally:
+            timer.cancel()
+    finally:
+        server = wineserver(bindir)
+        if server and not given:
+            subprocess.run([server, "-k"], env=env, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("windows-program: " + ("ran, " + version if done else "did not finish"))
+    print("system32: " + ("C:\\Windows\\System32\\kernel32.dll is there" if system32 else "kernel32.dll not found"))
+    print("registry: " + ("read" if registry else "not read"))
+    print("files: " + ("a file saved by Windows is there in Ubuntu" if files else "not saved"))
+    print("kernel-sync: " + {True: "yes, waits run in the Linux kernel", False: "no, wineserver does it",
+                             None: "unknown, wineserver was not found"}[kernel])
+    return 0 if done and system32 and registry and files else 1
+
+
 def main(argv):
     if argv in ([], ["status"]):
         return status()
     if argv and argv[0] == "check" and argv[1:] in ([], ["--json"]):
         return check(argv[1:] == ["--json"])
+    if argv == ["test"]:
+        return test()
+    if len(argv) == 3 and argv[:2] == ["test", "--prefix"]:
+        return test(argv[2])
     print(__doc__.strip(), file=sys.stderr if argv not in (["-h"], ["--help"]) else sys.stdout)
     return 0 if argv in (["-h"], ["--help"]) else 2
 

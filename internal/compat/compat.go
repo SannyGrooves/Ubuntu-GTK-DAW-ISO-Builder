@@ -346,7 +346,10 @@ func ntsyncFinding(p project.Project) (Finding, bool) {
 	case p.Source.NTSync == "no":
 		f.Message = "Win32 subsystem: the ISO's kernel has no NT synchronisation driver, so Wine does that work itself. Windows programs still run."
 		f.Fixes = []string{"No change needed.", "Use an Ubuntu 24.04.5 or 26.04 ISO to get the kernel part."}
-	case !wine.UsesNTSync(p.Wine.Version):
+	case p.Source.Release == "24.04":
+		f.Message = "Win32 subsystem: WineHQ builds Wine for Ubuntu 24.04 without support for the kernel's NT synchronisation driver, so Wine does that work itself. Windows programs still run."
+		f.Fixes = []string{"No change needed.", "Start a project from an Ubuntu 26.04 ISO to get the kernel part. yabridge is not offered there."}
+	case !wine.UsesNTSync(p.Source.Release, p.Wine.Version):
 		f.Message = "Win32 subsystem: Wine " + p.Wine.Version + " does not use the kernel's NT synchronisation driver; Wine " + wine.NTSyncMinWine + " or later does. Windows programs still run."
 		to, ok := wine.NTSyncProposal(p.Source.Release, p.Wine)
 		if !ok {
@@ -354,12 +357,7 @@ func ntsyncFinding(p project.Project) (Finding, bool) {
 			break
 		}
 		f.FixAction = "win32-ntsync"
-		if p.Wine.Yabridge {
-			f.Fixes = []string{"Keep Wine " + p.Wine.Version + " if you use Windows audio plug-ins: yabridge needs it.",
-				"Apply the fix for Wine Stable " + to.Version + ": the kernel part is used, and yabridge is switched off."}
-		} else {
-			f.Fixes = []string{"Apply the fix for Wine Stable " + to.Version + ".", "Keep Wine " + p.Wine.Version + "."}
-		}
+		f.Fixes = []string{"Apply the fix for Wine Stable " + to.Version + ".", "Keep Wine " + p.Wine.Version + "."}
 	default:
 		return f, false
 	}

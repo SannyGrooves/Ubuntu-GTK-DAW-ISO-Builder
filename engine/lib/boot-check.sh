@@ -186,15 +186,9 @@ if [ -n "${wdir}" ] && command -v win32-subsystem >/dev/null; then
   for k in kernel-ntsync object-manager native-api win32-dlls sdk-functions exit; do
     c "win32-${k}" "$(printf '%s\n' "${win32}" | sed -n "s/^${k}[:=] *//p" | head -n 1)"
   done
-  # shellcheck disable=SC2016 # expanded by the live user's shell
-  c win32-ntsync-used "$(su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-    timeout 300 wine cmd /c "ping -n 20 127.0.0.1" </dev/null >/dev/null 2>&1 &
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-      for p in $(pgrep -u "$(id -u)" wineserver); do
-        ls -l "/proc/${p}/fd" 2>/dev/null | grep -q /dev/ntsync && { echo yes; exit 0; }
-      done
-      sleep 1
-    done; echo no' "${wdir}" 2>&1 | tail -n 1)"
+  out=$(wine_as_live win32-subsystem test --prefix "${wdir}/prefix")
+  c win32-test "$(printf '%s\n' "${out}" | tr -s '\n ' ' ')"
+  c win32-ntsync-used "$(printf '%s\n' "${out}" | sed -n 's/^kernel-sync: *\([a-z]*\).*/\1/p' | head -n 1)"
 fi
 [ -n "${wdir}" ] && rm -rf "${wdir}"
 c wine-checks-seconds "$(( $(date +%s) - wine_t0 ))"

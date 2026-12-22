@@ -215,10 +215,19 @@ func TestWin32NTSyncFinding(t *testing.T) {
 	p.Wine = wine.Defaults("24.04")
 	p.Source.NTSync = "yes"
 	f := find(p)
-	if f == nil || f.Severity != Info || f.FixAction != "win32-ntsync" || !strings.Contains(f.Fixes[0], "yabridge") {
-		t.Fatalf("Wine 9.21: %+v", f)
+	if f == nil || f.Severity != Info || f.FixAction != "" {
+		t.Fatalf("24.04, Wine 9.21: nothing to switch to: %+v", f)
 	}
-	if err := Apply(&p, f.FixAction); err != nil || p.Wine.Yabridge || !p.Wine.Win32Subsystem || find(p) != nil {
+	p.Wine.Branch, p.Wine.Version, p.Wine.Yabridge = "stable", "11.0.0.0", false
+	if f := find(p); f == nil || f.FixAction != "" {
+		t.Fatalf("24.04, Wine 11: WineHQ's build does not use the driver either: %+v", f)
+	}
+	p.Source.Release, p.Wine.Version = "25.04", "10.0.0.0"
+	f = find(p)
+	if f == nil || f.Severity != Info || f.FixAction != "win32-ntsync" {
+		t.Fatalf("25.04, Wine 10.0: %+v", f)
+	}
+	if err := Apply(&p, f.FixAction); err != nil || p.Wine.Version != "11.0.0.0" || !p.Wine.Win32Subsystem || find(p) != nil {
 		t.Fatalf("after the fix: %+v %v", p.Wine, err)
 	}
 	p.Source.NTSync = "no"
