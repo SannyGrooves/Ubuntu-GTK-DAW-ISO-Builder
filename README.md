@@ -3,7 +3,7 @@
 
 **Build your own Ubuntu studio ISO from the stock image.** A desktop wizard and a command line that remaster a stock
 Ubuntu Desktop ISO into a verified, bootable ISO with the WhiteSur look, a low-latency audio setup, support for older
-hardware and, if you want it, Windows `.exe` support through Wine.
+hardware and Windows `.exe` support through Wine, which you can switch off.
 
 **Hosts:** Windows 11 x64 (the build runs inside WSL2) and Linux x64.
 
@@ -18,11 +18,13 @@ hardware and, if you want it, Windows `.exe` support through Wine.
 
 ## What goes into your ISO
 
-- **WhiteSur look:** GTK, Shell and icon themes, translucent top bar and dock, and add-ons you switch on one by one.
+- **WhiteSur look:** GTK, Shell and icon themes, translucent top bar and dock, and add-ons you switch on or off one by
+  one. On 26.04 the top bar and dock keep Ubuntu's own Shell theme, because WhiteSur has none for GNOME Shell 50.
 - **Low-latency audio:** a Kernel adjustments step with `threadirqs`, `preempt=full rcu_nocbs=all`, performance
   governor, rtirq, HD-audio power saving off, and PipeWire quantum and sample rate.
 - **Older hardware:** zram and adaptive effects.
-- **Windows plug-ins and apps (optional):** Wine from WineHQ, in the version you pick; yabridge on 24.04.
+- **Windows apps and plug-ins (optional):** Wine from WineHQ, in the version you pick. `.exe` and `.msi` files open with
+  a double-click and `.msix` packages install into the app grid; yabridge for Windows audio plug-ins on 24.04.
 - **Your apps:** packages from the Ubuntu archive and projects from GitHub, pinned to a commit.
 - **Checked, then booted:** the source ISO is checked against Ubuntu's signed checksums, and the finished ISO is
   checked and boot-tested in QEMU under BIOS and UEFI.
@@ -117,6 +119,13 @@ Keep the clone in your Linux home, not under `/mnt/c`. The app also appears in t
 
 The window needs the Microsoft Edge WebView2 Runtime, which ships with Windows 11.
 
+To get one zip with both programs, `Build-Iso.ps1`, the documentation and checksums, run this in the cloned folder. The
+result is in `dist\`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\Build-Package.ps1
+```
+
 ### C. Linux
 
 On Ubuntu 24.04 or 26.04:
@@ -182,6 +191,8 @@ The three official Ubuntu archive lines are shown and locked.
   <img src="marketing/screenshots/02-sources-light.png" width="720" alt="Step 2: package sources">
 </picture>
 
+### 3. Official Ubuntu apps
+
 Search the Ubuntu archive and add apps to the **Selected apps** box. Do not add Ubuntu's own `wine` when the Wine
 option is on; the Review page reports the conflict and offers to remove it.
 
@@ -201,19 +212,25 @@ Search GitHub. Each pick is pinned to a commit and placed as a zip on every new 
 
 ### 5. Included and options
 
-The theme and older-hardware support are always on. Audio, Wine and "Disable automatic Ubuntu updates" are on by
-default; with updates off, run `sudo apt update && sudo apt upgrade` yourself for security fixes. The rest is opt-in:
+The theme and older-hardware support are always on. These are on by default, and you can switch each one off:
 
-- **iLok License Manager** (experimental, not known to work) is offered on Ubuntu 24.04 to 25.04 only. It also
-  installs Wine 9.4, compiled from its official source during the build, which takes much longer and makes the ISO
-  larger.
-- **yabridge** is offered on 24.04 only.
+- **Audio workstation:** the settings of step 8.
+- **Windows .exe apps (Wine)**, with **Open Windows apps like native apps:** double-click `.exe` and `.msi` files, and
+  install `.msix` and `.appx` packages. Microsoft Store (UWP) apps cannot run.
+- **Win32 subsystem:** loads the Linux kernel's NT synchronisation driver at boot, checks Wine's Windows DLLs during the
+  build, and adds the `win32-subsystem` command, which shows and tests each layer between the Linux kernel and a Windows
+  program. Wine uses the kernel driver on 26.04. WineHQ's packages for 24.04 are built without it, and Windows programs
+  run there without the kernel part. Details: [`docs/win32-subsystem.md`](docs/win32-subsystem.md).
+- **yabridge:** Windows audio plug-ins in Linux DAWs, on 24.04 only.
+- **Disable automatic Ubuntu updates:** with updates off, run `sudo apt update && sudo apt upgrade` yourself for
+  security fixes.
 
-**Win32 subsystem** is on by default for new projects. It loads the Linux kernel's NT synchronisation driver at boot,
-checks Wine's kernel32, user32 and other Windows DLLs during the build, and adds the `win32-subsystem` command, which
-shows each layer between the Linux kernel and a Windows program and can test them with one. Wine uses the kernel driver
-on 26.04; WineHQ's packages for 24.04 are built without it, and Windows programs run there without the kernel part. How it maps to Impossible OS's architecture is in
-[`docs/win32-subsystem.md`](docs/win32-subsystem.md).
+These are off by default:
+
+- **iLok License Manager:** experimental and not known to work, on 24.04 to 25.04 only. It also installs Wine 9.4,
+  compiled from its official source during the first build, which takes much longer and makes the ISO larger. Later
+  builds take it from the cache.
+- **Penguins' Eggs:** shown in the wizard, but it cannot be built yet. Leave it off.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/05-included-and-options-dark.png">
@@ -235,8 +252,9 @@ branch and then the version from a list of what WineHQ publishes for your ISO's 
 
 ### 7. Theme addon
 
-One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. An add-on your ISO cannot take is greyed
-out with the reason.
+One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. Blur, rounded window corners, the system
+menu, the `Ctrl+Space` search launcher and the space-bar file preview are among those on by default. An add-on your ISO
+cannot take is greyed out with the reason.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/07-theme-addon-dark.png">
@@ -313,8 +331,12 @@ isobuilder-cli build    --project ~/isobuilder-projects/studio
 By default `build` boots the new ISO four times (BIOS, UEFI, and both again at the low-memory floor).
 `--floor-boot=false` skips the second pair and `--boot-test=false` skips all boots. Before the first stage the
 build checks free disk against a plan computed from the source ISO (`preflight --project <folder>` shows it), and
-afterwards it deletes the boot test's copy of the ISO (`--keep-work` keeps it). Other commands: `dry-run`,
-`verify`, `diag`, `cache`, `report`. On Windows, `Build-Iso.ps1` runs the same steps:
+afterwards it deletes the boot test's copy of the ISO (`--keep-work` keeps it).
+
+Other commands: `dry-run` (list the steps), `verify` (evaluate the last build again), `diag` (diagnostics zip) and
+`cache export|import` (move the build cache to another machine). `isobuilder-cli <command> -h` lists the flags.
+
+On Windows, `Build-Iso.ps1` runs the same steps. The first command shows the recipe; the second confirms it and builds:
 
 ```powershell
 .\Build-Iso.ps1 -Project C:\Projects\studio -New -Iso D:\isos\ubuntu-24.04.5-desktop-amd64.iso -Name "Studio Desk" -Id studio-desk
@@ -348,13 +370,24 @@ image.
 
 ## Status and limits
 
-- Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted under BIOS and UEFI. Results, including
-  every check that did not run, are in [`docs/test-report.md`](docs/test-report.md).
-- The Wine 9.4 build for iLok has **not been run yet**, and whether iLok License Manager works under it is unknown.
-- The Win32 subsystem option has been tested in parts, not yet in a full ISO ([`docs/win32-subsystem.md`](docs/win32-subsystem.md)).
+- Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted in QEMU under BIOS and UEFI, each also at the
+  low-memory floor. The latest runs, on 2026-12-21:
+
+  | Source ISO | Passed | Failed | Not run |
+  |---|---:|---:|---:|
+  | 24.04.5.1, with Wine, yabridge and iLok on | 182 | 0 | 17 |
+  | 26.04.1, without Wine | 130 | 0 | 13 |
+
+  The checks that did not run need real audio hardware or a person. The full list is in
+  [`docs/test-report.md`](docs/test-report.md).
+- **Not tested yet:** installing the finished ISO to a disk ([checklist](docs/manual-install-test.md)), audio latency on
+  real hardware, and a full ISO build started from Windows or from inside WSL2 (no run is on record).
+- Wine 9.4 for iLok builds and starts in the booted ISO. Whether iLok License Manager itself works under it is unknown.
+- The Win32 subsystem has been tested in parts, not yet in a full ISO.
 - The programs are not code-signed.
-- Open items per phase are in [`docs/phases/`](docs/phases/); decisions you can change are in
-  [`docs/decisions.md`](docs/decisions.md).
+- The project has no licence of its own yet. Those of the parts it uses are in [`docs/licences.md`](docs/licences.md).
+- What is planned and done is in [`docs/v2-plan.md`](docs/v2-plan.md), open items per phase in
+  [`docs/phases/`](docs/phases/), and decisions you can change in [`docs/decisions.md`](docs/decisions.md).
 
 ## For developers
 
@@ -376,7 +409,8 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |
 | `frontend/test/` | Wizard UI test against a fake engine (`node wizard-e2e.mjs`) |
 | `scripts/package/` | `.deb` and AppImage packaging used by the release workflow |
-
+| `scripts/wsl/` | Setup and install scripts for the Linux app, in WSL2 or on Ubuntu |
+| `packaging/windows/` | Scripts that make the Windows zip |
 | `Build-Iso.ps1` | Thin Windows wrapper over the CLI |
 | `marketing/` | Static one-page site and its images |
 | `scripts/ci/` | Host-scope and hygiene checks run in CI |
@@ -385,7 +419,24 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 | `old-build/` | The earlier Vib-based build, archived for reference; never built or shipped |
 
 
+You need Go 1.27.5. The Linux desktop app also needs `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`, which
+`scripts/wsl/setup.sh` installs.
 
-**Linux:** the same Go commands. The Wails build needs `libwebkit2gtk-4.1-dev` and the `webkit2_41` build tag. The
-Phase 0 spike runs with `sudo SPIKE_ISO=/path/to.iso spikes/run-all.sh` on a Linux file system, never under `/mnt/c`
-(see [`spikes/README.md`](spikes/README.md)).
+```bash
+go test ./...
+go run ./scripts/ci/hostscope .               # the same checks as CI
+go run ./scripts/ci/hygiene .
+go run ./cmd/isobuilder-cli report --check
+go build -trimpath -o build/bin/ ./cmd/isobuilder-cli
+go build -trimpath -tags desktop,production,webkit2_41 -o build/bin/isobuilder .   # Linux desktop app
+```
+
+The Windows build commands are in [B. Windows app](#b-windows-app). The wizard test needs Node.js:
+
+```bash
+cd frontend/test && npm install && npx playwright install chromium && node wizard-e2e.mjs
+```
+
+`node frontend/test/screenshots.mjs` retakes the wizard pictures on this page. The Phase 0 spike runs with
+`sudo SPIKE_ISO=/path/to.iso spikes/run-all.sh` on a Linux file system, never under `/mnt/c` (see
+[`spikes/README.md`](spikes/README.md)).
