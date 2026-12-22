@@ -1,0 +1,22 @@
+
+Verification: 124 passed, 0 failed, 19 not run (6 required).
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios-floor:extensions-active         the boot check listed no extension states (no user session bus)
+  [not run] bios-floor:extensions-loaded         the Shell did not list its extensions: Failed to connect to GNOME Shell
+  [not run] bios-floor:one-dock                  the Shell did not list its extensions: Failed to connect to GNOME Shell
+  [not run] bios-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi-floor:extensions-active         the boot check listed no extension states (no user session bus)
+  [not run] uefi-floor:extensions-loaded         the Shell did not list its extensions: Failed to connect to GNOME Shell
+  [not run] uefi-floor:one-dock                  the Shell did not list its extensions: Failed to connect to GNOME Shell
+  [not run] uefi-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result
+exit=22

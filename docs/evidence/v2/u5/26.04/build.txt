@@ -1,0 +1,28 @@
+21:29:15 [passed ] sandbox        project locked, build namespace 2180
+21:29:15 [running] boot-test      stage 19 of 19
+21:29:15 [running] boot-test      build the test copy
+21:29:37 [running] boot-test      4 boots, tcg; 15128 MiB free, 4 CPUs for side-by-side boots
+21:29:37 [running] boot-bios      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+21:39:52 [passed ] boot-bios      booted in 611s (tcg)
+21:39:52 [running] boot-uefi      QEMU tcg, 4 vCPU, 6144 MiB, timeout 1500s, 1 running
+21:49:27 [passed ] boot-uefi      booted in 571s (tcg)
+21:49:27 [running] boot-bios-floor QEMU tcg, 2 vCPU, 4096 MiB, timeout 1500s, 1 running
+21:49:27 [running] boot-uefi-floor QEMU tcg, 2 vCPU, 4096 MiB, timeout 1500s, 2 running
+22:02:52 [passed ] boot-bios-floor booted in 801s (tcg)
+22:04:02 [passed ] boot-uefi-floor booted in 871s (tcg)
+22:04:02 [passed ] boot-test      4 boots in 2065s (at most 2 side by side)
+
+Verification: 130 passed, 0 failed, 13 not run (hardware-only or manual).
+  [not run] bios:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi:governor                        the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi:pipewire-quantum                in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi:latency                         real latency and xrun tests need audio hardware; not run in a VM
+  [not run] bios-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] bios-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] bios-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] uefi-floor:governor                  the VM exposes no CPU frequency scaling; check on real hardware
+  [not run] uefi-floor:pipewire-quantum          in a VM PipeWire raises min-quantum to 1024 (vm.overrides in pipewire.conf), so quantum 128 cannot be seen here; got 1024; check on real hardware
+  [not run] uefi-floor:latency                   real latency and xrun tests need audio hardware; not run in a VM
+  [not run] install                              the desktop installer is not driven unattended yet (U14); follow docs/manual-install-test.md and record the result

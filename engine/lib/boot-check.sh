@@ -29,13 +29,36 @@ if [ -z "${ready}" ]; then
   t=$(left); [ "${t}" -gt 0 ] || t=1
   as_live "gdbus wait --session --timeout ${t} org.gnome.Shell" >/dev/null || ready="not ready: org.gnome.Shell did not appear on the session bus"
 fi
+# GNOME Shell's ExtensionState numbers (js/misc/extensionUtils.js, Shell 46 to 50).
+list_py='import sys
+from gi.repository import Gio, GLib
+names = {1: "ACTIVE", 2: "INACTIVE", 3: "ERROR", 4: "OUT OF DATE", 5: "DOWNLOADING", 6: "INITIALIZED", 7: "DEACTIVATING", 8: "ACTIVATING", 99: "UNINSTALLED"}
+mode = sys.argv[1] if len(sys.argv) > 1 else "details"
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+r = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell", "org.gnome.Shell.Extensions", "ListExtensions", None, GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, 60000, None)
+for uuid, info in sorted(r.unpack()[0].items()):
+    state = int(info.get("state", 0))
+    enabled = bool(info.get("enabled", state == 1))
+    if mode == "states":
+        print(uuid + "=" + str(state))
+    elif mode == "all":
+        print(uuid + "|" + ("Yes" if enabled else "No") + " " + names.get(state, str(state)))
+    elif enabled:
+        print(uuid)
+        print("  State: " + names.get(state, str(state)))
+        if info.get("error"):
+            print("  Error: " + " ".join(str(info["error"]).split())[:300])'
 if [ -z "${ready}" ]; then
-  # The extension tools talk to the org.gnome.Shell.Extensions interface of the Shell's
-  # /org/gnome/Shell object (not a bus name of its own), which answers once the Shell has started.
-  # At the floor it first answers with an empty list for up to a minute (U5), so the gate waits
-  # until the list names an extension (every Ubuntu session loads Ubuntu Dock).
-  until as_live "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.ListExtensions" | grep -q '@'; do
-    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell listed no loaded extension"; break; }; sleep 2
+  # The Shell loads its extensions one after another after it is on the bus; under TCG that takes
+  # minutes. GNOME Shell 50 marks the extension being loaded as ERROR until it succeeds, and the
+  # ones not reached yet have no state (U5). So the gate waits until every extension has a state,
+  # one is ACTIVE, and two answers 5 s apart are the same.
+  prev=""
+  while :; do
+    cur=$(as_live "python3 -I -c '${list_py}' states")
+    case "${cur}" in *=1*) if ! printf '%s\n' "${cur}" | grep -q '=0$' && [ "${cur}" = "${prev}" ]; then break; fi ;; esac
+    prev="${cur}"
+    [ "$(left)" -gt 0 ] || { ready="not ready: GNOME Shell's extensions did not finish loading"; break; }; sleep 5
   done
 fi
 if [ -z "${ready}" ]; then
@@ -84,9 +107,13 @@ if [ -n "${live}" ]; then
     # under software rendering the Shell can be too busy to answer one call in time, so a failed
     # call is repeated and the attempts are recorded. At the floor (2 vCPU, two boots side by side)
     # the call can also return nothing at all, so an answer without one extension is repeated too.
+    # The list comes straight from the Shell's ListExtensions (the call the gate makes), printed in
+    # the shape of "gnome-extensions list --enabled --details": on 26.04 at the floor, gnome-extensions
+    # itself kept failing with "Failed to connect to GNOME Shell" while this call answered (U5).
     for try in 1 2 3 4 5; do
-      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions list --enabled --details" 2>&1)
-      case "${details}" in *"Failed to connect"*) ;; *@*) break ;; esac
+      details=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus python3 -I -c '${list_py}'" 2>&1)
+      # Retry while an extension is still being switched on or has no state yet (26.04: state 0).
+      case "${details}" in *"Failed to connect"*|*"State: 0"*|*ACTIVATING*) ;; *@*) break ;; esac
       sleep 10
     done
     c extension-list-attempts "${try}"
@@ -95,18 +122,19 @@ if [ -n "${live}" ]; then
     printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+State:/ {print u "|" $2}' | while IFS='|' read -r u st; do
       c "ext-state:${u}" "${st}"
     done
+    printf '%s\n' "${details}" | awk '/^[^[:space:]]+@[^[:space:]]+$/ {u=$1} /^[[:space:]]+Error:/ {sub(/^[[:space:]]+Error: /, ""); print u "|" $0}' | while IFS='|' read -r u er; do
+      c "ext-error:${u}" "${er}"
+    done
     c user-disabled-extensions "$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gsettings get org.gnome.shell disabled-extensions" 2>&1)"
     # Extensions the settings enable that the Shell did not load (V7: the desktop icons).
     # Only with an answer from the Shell: an empty list would mark every extension as not loaded.
     case "${details}" in *@*) compiled=$(GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell enabled-extensions 2>/dev/null | tr -d "[],'") ;; *) compiled="" ;; esac
+    all=""
+    [ -n "${compiled}" ] && all=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus python3 -I -c '${list_py}' all" 2>&1)
     for u in ${compiled}; do
       case " $(printf '%s\n' "${details}" | grep -E '^[^[:space:]]+@[^[:space:]]+$' | tr '\n' ' ') " in *" ${u} "*) continue ;; esac
-      for t in 1 2 3; do
-        info=$(su -s /bin/sh "${live}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus gnome-extensions info ${u}" 2>&1 | sed -n 's/^ *\(Enabled\|State\): *//p' | tr '\n' ' ')
-        [ -n "${info}" ] && break
-        sleep 5
-      done
-      c "ext-not-loaded:${u}" "${info:-no answer}"
+      info=$(printf '%s\n' "${all}" | sed -n "s/^${u}|//p")
+      c "ext-not-loaded:${u}" "${info:-not known to the Shell}"
     done
     c user-extension-errors "$(printf '%s\n' "${details}" | grep -c 'State: ERROR')"
     c pipewire-quantum "$(su -s /bin/sh "${live}" -c "XDG_RUNTIME_DIR=/run/user/${uid} pw-metadata -n settings 0 clock.quantum" 2>&1 | sed -n "s/.*value:'\([0-9]*\)'.*/\1/p" | head -1)"

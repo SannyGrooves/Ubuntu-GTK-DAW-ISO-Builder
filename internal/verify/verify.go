@@ -235,6 +235,9 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		if u, ok := strings.CutPrefix(k, "ext-state:"); ok {
 			states = append(states, u+"="+v)
 			if v != "ACTIVE" && v != "ENABLED" {
+				if e := s.Values["ext-error:"+u]; e != "" {
+					v += " (" + e + ")"
+				}
 				bad = append(bad, u+"="+v)
 			}
 		}
