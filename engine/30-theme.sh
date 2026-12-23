@@ -240,7 +240,25 @@ if [ "$(t grub_theme)" = true ]; then
   rm -rf "${gdir}"; mkdir -p "${gdir}"
   cp "${g2}"/common/*.pf2 "${gdir}/"
   cp "${g2}/config/theme-1080p.txt" "${gdir}/theme.txt"
-  cp "${ENGINE_DIR}/vendor/grub-background.jpg" "${gdir}/background.jpg"
+  picture=$(t grub_background)
+  if [ -n "${picture}" ]; then
+    # GRUB reads plain JPEGs only, so the picture is made one here, filling 1920x1080.
+    [ -f "${picture}" ] || die "boot menu picture not found: ${picture}"
+    install -m 0644 "${picture}" "${ROOT}/var/tmp/isobuilder-boot-picture"
+    in_chroot python3 -I -c 'import sys, gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+p = GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])
+w, h = p.get_width(), p.get_height()
+s = max(1920 / w, 1080 / h)
+p = p.scale_simple(max(1920, round(w * s)), max(1080, round(h * s)), GdkPixbuf.InterpType.HYPER)
+p = p.new_subpixbuf((p.get_width() - 1920) // 2, (p.get_height() - 1080) // 2, 1920, 1080)
+p.savev(sys.argv[2], "jpeg", ["quality"], ["90"])' /var/tmp/isobuilder-boot-picture "$(t grub_dir)/background.jpg" \
+      || die "the boot menu picture cannot be read: ${picture}"
+    rm -f "${ROOT}/var/tmp/isobuilder-boot-picture"
+  else
+    cp "${ENGINE_DIR}/vendor/grub-background.jpg" "${gdir}/background.jpg"
+  fi
   cp -r "${g2}/assets/assets-white/icons-1080p" "${gdir}/icons"
   rm -f "${gdir}/icons/macosx.png" "${gdir}/icons/windows.png"
   cp "${g2}"/assets/assets-select/select-1080p/*.png "${gdir}/"

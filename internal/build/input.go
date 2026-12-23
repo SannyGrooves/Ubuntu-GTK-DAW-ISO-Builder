@@ -25,6 +25,7 @@ type Input struct {
 	Legacy         InputLegacy         `json:"legacy"`
 	Wine           InputWine           `json:"wine"`
 	Windows        InputWindows        `json:"windows"`
+	System         InputSystem         `json:"system"`
 	Apps           InputApps           `json:"apps"`
 	Bundles        []Bundle            `json:"bundles"`
 	RemoveSnaps    []string            `json:"remove_snaps"`
@@ -105,6 +106,8 @@ type InputTheme struct {
 	IconZip    string          `json:"icon_zip,omitempty"` // the user's zip
 	Color      string          `json:"color"`              // dark or light
 	CursorName string          `json:"cursor_name"`
+	// GrubBackground is the user's picture for the boot menu theme; "" is the builder's own.
+	GrubBackground string `json:"grub_background,omitempty"`
 }
 
 // InputAudio for 40-audio.sh.
@@ -130,6 +133,19 @@ type InputWine struct {
 	I386            bool           `json:"i386"`
 	Options         map[string]any `json:"options"`
 	YabridgeVersion string         `json:"yabridge_version,omitempty"`
+}
+
+// InputSystem for 57-system.sh and 70-boot.sh.
+type InputSystem struct {
+	Branding   bool     `json:"branding"`
+	Name       string   `json:"name"` // for the boot menu
+	Logo       string   `json:"logo,omitempty"`
+	LogoExt    string   `json:"logo_ext,omitempty"`
+	Language   string   `json:"language,omitempty"`
+	Keyboard   string   `json:"keyboard,omitempty"`
+	Timezone   string   `json:"timezone,omitempty"`
+	Packages   []string `json:"packages"`
+	LiveParams []string `json:"live_params"`
 }
 
 // InputWindows for 52-windows.sh: the user's files as the build environment sees them.
@@ -169,6 +185,8 @@ type Paths struct {
 	BackgroundFile string
 	IconFolder     string
 	IconZip        string
+	GrubBackground string
+	Logo           string
 	// The user's Windows files, by host path.
 	Windows map[string]string
 }
@@ -194,7 +212,7 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			WallpaperLight: p.Theme.WallpaperPath(p.ID, "light"), WallpaperDark: p.Theme.WallpaperPath(p.ID, "dark"),
 			Background: p.Theme.Backdrop(), BackgroundFile: paths.BackgroundFile,
 			IconPack: p.Theme.Pack(), IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), IconFolder: paths.IconFolder, IconZip: paths.IconZip,
-			Color: p.Theme.Color, CursorName: pl.Names.Cursor},
+			Color: p.Theme.Color, CursorName: pl.Names.Cursor, GrubBackground: paths.GrubBackground},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages, Tools: p.Audio.Tools()},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, BuildOnly: r.Wine.BuildOnly, I386: r.Wine.I386, Options: toMap(p.Wine)},
@@ -202,6 +220,11 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 		RemoveSnaps: r.RemoveSnaps, RemovePackages: r.RemovePackages, ShellSteps: r.ShellSteps,
 		KernelParams: r.KernelParams, Units: r.Units, Overlay: r.Overlay,
 		Packages: InputPackages{Snapshot: r.Packages.Snapshot, SnapshotURL: r.Packages.SnapshotURL},
+	}
+	if r.System != nil {
+		o := r.System.Options
+		in.System = InputSystem{Branding: o.Branding, Name: p.Name, Logo: paths.Logo, LogoExt: o.LogoExt(), Language: o.Language,
+			Keyboard: o.Keyboard, Timezone: o.Timezone, Packages: r.System.Packages, LiveParams: r.System.LiveParams}
 	}
 	if r.Windows != nil {
 		in.Windows.Enabled = true

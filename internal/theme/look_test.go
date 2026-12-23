@@ -98,9 +98,11 @@ func TestLookValidate(t *testing.T) {
 		"blur":      func(o *Options) { o.GlassBlur = 16 },
 		"scheme":    func(o *Options) { o.TerminalScheme = "x" },
 		"15 colors": func(o *Options) { o.TerminalScheme, o.TerminalColors = CustomScheme, make([]string, 15) },
-		"color":     func(o *Options) { o.TerminalScheme, o.TerminalColors = CustomScheme, strings.Split(strings.Repeat("#1e1e2,", 15)+"x", ",") },
-		"dock":      func(o *Options) { o.DockApps = []string{"a'b.desktop"} },
-		"twice":     func(o *Options) { o.DockApps = []string{"a.desktop", "a.desktop"} },
+		"color": func(o *Options) {
+			o.TerminalScheme, o.TerminalColors = CustomScheme, strings.Split(strings.Repeat("#1e1e2,", 15)+"x", ",")
+		},
+		"dock":  func(o *Options) { o.DockApps = []string{"a'b.desktop"} },
+		"twice": func(o *Options) { o.DockApps = []string{"a.desktop", "a.desktop"} },
 	} {
 		o := DefaultOptions()
 		edit(&o)

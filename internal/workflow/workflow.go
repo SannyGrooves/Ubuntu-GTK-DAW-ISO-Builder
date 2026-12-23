@@ -264,6 +264,16 @@ func Paths(a host.Adapter, p project.Project) (build.Paths, error) {
 			return build.Paths{}, fmt.Errorf("icon zip: %w", err)
 		}
 	}
+	if p.Theme.GrubTheme && p.Theme.GrubBackground != "" {
+		if paths.GrubBackground, err = a.ToLinuxPath(p.Theme.GrubBackground); err != nil {
+			return build.Paths{}, fmt.Errorf("boot menu picture: %w", err)
+		}
+	}
+	if p.System.Branding && p.System.Logo != "" {
+		if paths.Logo, err = a.ToLinuxPath(p.System.Logo); err != nil {
+			return build.Paths{}, fmt.Errorf("logo: %w", err)
+		}
+	}
 	if p.Wine.Enabled {
 		paths.Windows = map[string]string{}
 		for _, it := range append(append([]windows.Item(nil), p.Windows.Installers...), p.Windows.Programs...) {
@@ -306,7 +316,7 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	}
 	// Fail now, not minutes into the build, when a chosen file is not there.
 	picked := []struct{ what, test, path, page string }{{"background picture", "-f", paths.BackgroundFile, "6"}, {"icon folder", "-d", paths.IconFolder, "6"},
-		{"icon zip", "-f", paths.IconZip, "6"}}
+		{"icon zip", "-f", paths.IconZip, "6"}, {"boot menu picture", "-f", paths.GrubBackground, "7"}, {"logo", "-f", paths.Logo, "6"}}
 	for _, it := range slices.Sorted(maps.Values(paths.Windows)) {
 		picked = append(picked, struct{ what, test, path, page string }{"Windows file", "-f", it, "5"})
 	}

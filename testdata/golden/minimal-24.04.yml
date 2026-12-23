@@ -164,6 +164,10 @@ wine:
   packages: []
   hold: []
   i386: false
+system:
+  options:
+    branding: true
+    crash_restart: true
 apps:
   ubuntu: []
   github: []
@@ -173,23 +177,42 @@ penguins_eggs: false
 remove_snaps: []
 remove_packages: []
 shell_steps: []
-kernel_params: []
+kernel_params:
+  - panic=30
 enable_units:
   - user:studio-desk-adaptive-effects.service
   - studio-desk-snap-refresh-hold.service
 overlay_files:
+  - path: /etc/apt/apt.conf.d/94studio-desk-branding
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: apt.conf(5)
+    sha256: 0740719374f1b3a013a354ce11b3af7bac63654c5dcf88e64592bd64b303749c
   - path: /etc/apt/apt.conf.d/99studio-desk-no-auto-updates
     mode: "0644"
     layer: root
     feature: UPD-01
     source: apt.systemd.daily
     sha256: 0f9de768aeddd8ae24a15aa234ffd6486f94eacb478e331a6616b5eb63798878
+  - path: /etc/default/grub.d/94-studio-desk-system.cfg
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: kernel-parameters
+    sha256: bf4bdbedc976f7b012bd8bf7e1a0285198be6a9c0d801d5f16b49d7b33199938
   - path: /etc/skel/.config/autostart/update-notifier.desktop
     mode: "0644"
     layer: root
     feature: UPD-01
     source: XDG autostart
     sha256: 79d38f849f6e4311ffa746ba323a91f1ca753226d34073b085a7ae01812051e2
+  - path: /etc/systemd/system.conf.d/94-studio-desk-watchdog.conf
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: systemd-system.conf(5)
+    sha256: ac85ec62a4059d473b81ae4527ffed7ead02d675ab60fc544cc06f6f807112d4
   - path: /etc/systemd/system/studio-desk-snap-refresh-hold.service
     mode: "0644"
     layer: root
@@ -208,6 +231,12 @@ overlay_files:
     feature: LEG-ADAPTIVE
     source: section 9
     sha256: ad634a0d8c50379c4468c22f84751d373db7b8f267eba4a94e4306b1d42885a5
+  - path: /usr/libexec/studio-desk/branding
+    mode: "0755"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 480e159c78489ec4f2cacffafc1edf605caf5cbe3f3a7637b50384a7c2b80dc4
   - path: /usr/share/glib-2.0/schemas/99_studio-desk.gschema.override
     mode: "0644"
     layer: root
@@ -226,6 +255,12 @@ overlay_files:
     feature: THM-DEFAULTS
     source: S20
     sha256: c140cabf85d3af06c83a85348bf2532b1b3b265151e24a541cb78fbee1343a63
+  - path: /usr/share/studio-desk/os-release
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 5dd6b8a86c031497becb3891273a52f03c8af0c578be5aa5b8e815cdfd6a186d
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -284,6 +319,9 @@ steps:
   - id: legacy-profile
     stage: 45-legacy.sh
     does: adaptive effects, zram
+  - id: system-identity
+    stage: 57-system.sh
+    does: the system's name, logo, language, keyboard and time zone (D-049)
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

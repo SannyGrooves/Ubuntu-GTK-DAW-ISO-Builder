@@ -23,6 +23,7 @@ import (
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
 	"isobuilder/internal/release"
+	"isobuilder/internal/system"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/updates"
 	"isobuilder/internal/validate"
@@ -150,6 +151,13 @@ type Wine struct {
 	KeyFingerprint string       `yaml:"key_fingerprint,omitempty"`
 }
 
+// System section.
+type System struct {
+	Options    system.Options `yaml:"options"`
+	Packages   []string       `yaml:"packages,omitempty"`
+	LiveParams []string       `yaml:"live_kernel_params,omitempty"` // for the ISO's boot menu only
+}
+
 // Apps section.
 type Apps struct {
 	Ubuntu []string            `yaml:"ubuntu"`
@@ -168,6 +176,7 @@ type Recipe struct {
 	Legacy         Legacy              `yaml:"legacy"`
 	Wine           Wine                `yaml:"wine"`
 	Windows        *windows.Options    `yaml:"windows,omitempty"`
+	System         *System             `yaml:"system,omitempty"`
 	Apps           Apps                `yaml:"apps"`
 	Updates        updates.Options     `yaml:"updates"`
 	Packages       Packages            `yaml:"packages,omitempty"`
@@ -284,6 +293,13 @@ func Generate(p project.Project) (Result, error) {
 	res.Overlay = append(res.Overlay, p.Legacy.Files(p.ID, p.Audio.Enabled)...)
 	r.KernelParams = r.Audio.KernelParams
 	r.Units = append(p.Audio.Units(p.ID), p.Legacy.Units(p.ID, p.Audio.Enabled)...)
+
+	// Name, language and crash restart (D-049).
+	if p.System != (system.Options{}) {
+		r.System = &System{Options: p.System, Packages: p.System.Packages(), LiveParams: p.System.LiveParams()}
+		res.Overlay = append(res.Overlay, p.System.Files(p.ID, p.Name, p.Version)...)
+		r.KernelParams = append(append([]string(nil), r.KernelParams...), p.System.KernelParams()...)
+	}
 
 	// Automatic updates (UPD-01).
 	r.Updates = p.Updates
@@ -580,6 +596,9 @@ func steps(p project.Project, pl theme.Plan) []Step {
 			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", what})
 		}
 	}
+	if p.System != (system.Options{}) {
+		s = append(s, Step{"system-identity", "57-system.sh", "the system's name, logo, language, keyboard and time zone (D-049)"})
+	}
 	s = append(s,
 		Step{"apps", "58-apps.sh", "Ubuntu apps, GitHub bundles, removals, extra files, shell steps"},
 		Step{"overlay-files", "58-apps.sh", "install every generated overlay file"},
@@ -722,6 +741,11 @@ func Validate(r Recipe) error {
 	}
 	if err := r.Legacy.Options.Validate(); err != nil {
 		add("%v", err)
+	}
+	if r.System != nil {
+		if err := r.System.Options.Validate(); err != nil {
+			add("%v", err)
+		}
 	}
 	if r.Windows != nil {
 		if err := r.Windows.Validate(); err != nil {

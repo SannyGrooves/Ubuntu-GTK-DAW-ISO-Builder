@@ -180,8 +180,9 @@ type Options struct {
 	FlatpakTheme bool `yaml:"flatpak_theme" json:"flatpakTheme"`
 
 	// The look choices of D-048 (look.go). Zero values leave the image as it was before them.
-	IconZip         string   `yaml:"icon_zip,omitempty" json:"iconZip"` // the user's zip when IconPack is "custom"
-	Font            string   `yaml:"font,omitempty" json:"font"`        // "" is Ubuntu's own, or Inter with inter_font
+	GrubBackground  string   `yaml:"grub_background,omitempty" json:"grubBackground"` // the user's JPEG or PNG for GrubTheme
+	IconZip         string   `yaml:"icon_zip,omitempty" json:"iconZip"`               // the user's zip when IconPack is "custom"
+	Font            string   `yaml:"font,omitempty" json:"font"`                      // "" is Ubuntu's own, or Inter with inter_font
 	FontSize        int      `yaml:"font_size,omitempty" json:"fontSize"`
 	MonoFont        string   `yaml:"mono_font,omitempty" json:"monoFont"`
 	MonoSize        int      `yaml:"mono_size,omitempty" json:"monoSize"`

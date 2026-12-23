@@ -238,6 +238,10 @@ wine:
   key_fingerprint: D43F640145369C51D786DDEA76F1A20FF987672F
 windows:
   installer_window: true
+system:
+  options:
+    branding: true
+    crash_restart: true
 apps:
   ubuntu:
     - ardour
@@ -266,6 +270,7 @@ kernel_params:
   - intel_idle.max_cstate=1
   - nosmt
   - mitigations=off
+  - panic=30
 enable_units:
   - studio-desk-audio-group.service
   - studio-desk-cpu-performance.service
@@ -274,6 +279,12 @@ enable_units:
   - studio-desk-zram-swappiness.service
   - studio-desk-snap-refresh-hold.service
 overlay_files:
+  - path: /etc/apt/apt.conf.d/94studio-desk-branding
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: apt.conf(5)
+    sha256: 0740719374f1b3a013a354ce11b3af7bac63654c5dcf88e64592bd64b303749c
   - path: /etc/apt/apt.conf.d/99studio-desk-no-auto-updates
     mode: "0644"
     layer: root
@@ -286,6 +297,12 @@ overlay_files:
     feature: AUD-DAWMODE
     source: Nix-DAW-OS
     sha256: 6c367479b1cc776cd12e535b2601b4e725b798a1694bf83956903bd11bc14d7e
+  - path: /etc/default/grub.d/94-studio-desk-system.cfg
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: kernel-parameters
+    sha256: bf4bdbedc976f7b012bd8bf7e1a0285198be6a9c0d801d5f16b49d7b33199938
   - path: /etc/default/grub.d/95-studio-desk-audio.cfg
     mode: "0644"
     layer: root
@@ -346,6 +363,12 @@ overlay_files:
     feature: AUD-SYSCTL
     source: S46 (linuxaudio wiki), S49
     sha256: c31785fae66c2e5b9aabd16d2170453495f93e3be09f76dd9004d6c8143dc3e6
+  - path: /etc/systemd/system.conf.d/94-studio-desk-watchdog.conf
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: systemd-system.conf(5)
+    sha256: ac85ec62a4059d473b81ae4527ffed7ead02d675ab60fc544cc06f6f807112d4
   - path: /etc/systemd/system/daw-mode.service
     mode: "0644"
     layer: root
@@ -430,6 +453,12 @@ overlay_files:
     feature: AUD-GROUP
     source: U7, C1-6
     sha256: e3d659f0988cda641dff874af4c84e87242729e72c369328beba3fd2450d1bcc
+  - path: /usr/libexec/studio-desk/branding
+    mode: "0755"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 480e159c78489ec4f2cacffafc1edf605caf5cbe3f3a7637b50384a7c2b80dc4
   - path: /usr/libexec/studio-desk/desktop-bundles
     mode: "0755"
     layer: root
@@ -490,6 +519,12 @@ overlay_files:
     feature: THM-DEFAULTS
     source: S20
     sha256: c140cabf85d3af06c83a85348bf2532b1b3b265151e24a541cb78fbee1343a63
+  - path: /usr/share/studio-desk/os-release
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 5dd6b8a86c031497becb3891273a52f03c8af0c578be5aa5b8e815cdfd6a186d
   - path: /usr/share/windows-programs/catalog.json
     mode: "0644"
     layer: root
@@ -578,6 +613,9 @@ steps:
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
     does: yabridge release, Wine 9.4 built from source for iLok, iLok first-login script
+  - id: system-identity
+    stage: 57-system.sh
+    does: the system's name, logo, language, keyboard and time zone (D-049)
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

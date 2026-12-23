@@ -135,6 +135,9 @@ func (o Options) validateLook() error {
 			}
 		}
 	}
+	if o.GrubBackground != "" && pictureExt(o.GrubBackground) == "" {
+		return fmt.Errorf("theme.grub_background: use a JPG or PNG picture")
+	}
 	seen := map[string]bool{}
 	for _, a := range o.DockApps {
 		if !desktopRe.MatchString(a) || seen[a] {

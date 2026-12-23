@@ -76,9 +76,11 @@ func (o Options) Backdrop() string {
 }
 
 // CustomExt is the extension of the user's own picture, "" when it is not a JPEG or PNG.
-func (o Options) CustomExt() string {
+func (o Options) CustomExt() string { return pictureExt(o.BackgroundFile) }
+
+func pictureExt(file string) string {
 	// The path may be a Windows or a Linux one; only the ending matters.
-	switch e := strings.ToLower(path.Ext(strings.ReplaceAll(o.BackgroundFile, `\`, "/"))); e {
+	switch e := strings.ToLower(path.Ext(strings.ReplaceAll(file, `\`, "/"))); e {
 	case ".jpg", ".png":
 		return e
 	case ".jpeg":
