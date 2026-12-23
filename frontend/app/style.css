@@ -123,3 +123,12 @@ td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: lef
 .browse .field { flex: 1; margin: 0; }
 .browse + p { margin: 0 0 8px; max-width: 640px; }
 .grid.wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* Terminal colours (page 6) and Windows files (page 5). */
+.swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.swatches span, .swatches input { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+.swatches input { background: none; cursor: pointer; }
+pre.term { max-width: 420px; margin: 0 0 12px; }
+.winfile { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 8px; }
+.winfile .row { justify-content: space-between; }
+h4 { margin: 16px 0 4px; }

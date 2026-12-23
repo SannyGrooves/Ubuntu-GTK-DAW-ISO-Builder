@@ -44,6 +44,9 @@ func commands() map[string]command {
 		"verify":     {"re-evaluate the verification of the last build", cmdVerify},
 		"diag":       {"write the diagnostics bundle (secrets redacted) to a zip", cmdDiag},
 		"cache":      {"export or import the build cache (fetched themes, WineHQ packages) as one archive", cmdCache},
+		"history":    {"list what was built, or bring the settings of an entry back", cmdHistory},
+		"share":      {"export the settings as one zip, or import such a zip", cmdShare},
+		"windows":    {"add Windows installers or programs to a project", cmdWindows},
 		"report":     {"regenerate the status blocks of features.md and docs/test-report.md; --check fails on drift", cmdReport},
 	}
 }

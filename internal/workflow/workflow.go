@@ -384,6 +384,7 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	}
 	_ = a.CopyOut(ctx, paths.OutputISO+".sha256", dst+".sha256")
 	rep = Verify(ctx, a, p, res.Recipe, dir, o.BootTest, o.FloorBoot)
+	record(ctx, a, dir, g, dst, rep, o.OnEvent)
 	if c := ReportCode(rep); c != exitcode.OK {
 		return rep, fail(c, errors.New(ReportSummary(rep)))
 	}

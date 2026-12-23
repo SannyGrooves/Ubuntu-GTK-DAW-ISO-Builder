@@ -71,6 +71,16 @@ await step("page 3 search adds to Selected apps", async () => {
   await page.getByRole("button", { name: /qjackctl 1.0/ }).click();
   await page.getByLabel("Selected apps").getByText("qjackctl").waitFor();
 });
+await step("page 3 music software list selects, clears and shares the box", async () => {
+  const box = page.getByLabel("Selected apps");
+  await page.getByLabel("Ardour", { exact: true }).check();
+  await box.getByText("ardour").first().waitFor();
+  await page.getByTestId("music-all").click();
+  expect(await page.getByLabel("FFmpeg", { exact: true }).isChecked(), "select all");
+  await page.getByTestId("music-none").click();
+  expect(await box.getByText("ardour").count() === 0 && await box.getByText("qjackctl").count() === 1, "select none must keep other packages");
+  await page.getByLabel("Ardour", { exact: true }).check();
+});
 await step("page 4 GitHub pick is pinned and shares the box", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Search GitHub").fill("drums");
@@ -104,6 +114,20 @@ await step("page 5 Win32 subsystem is on, explains the kernel part and applies i
   expect(await page.getByTestId("win32-fix").count() === 0, "24.04 offers a Wine switch that would not help");
   expect(await page.getByLabel("yabridge", { exact: true }).isChecked(), "yabridge is no longer on");
 });
+await step("page 5 Windows installers, programs and parts", async () => {
+  expect(await page.getByLabel(/^WineASIO/).isChecked() && await page.getByLabel(/installs many plug-ins/).isChecked(), "WineASIO and the window are not on");
+  await page.getByRole("button", { name: "Add installers…" }).click();
+  await page.getByLabel("Install Big Synth at the first sign-in").check();
+  await page.getByText(/its window will open at the first sign-in/).waitFor();
+  await page.getByLabel("Switches for Big_Synth-Setup.exe").fill("/quiet");
+  await page.getByLabel("Switches for Big_Synth-Setup.exe").press("Tab");
+  await page.getByText(/its window will open at the first sign-in/).waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Remove Comp.msi" }).click();
+  await page.getByRole("button", { name: "Add programs…" }).click();
+  await page.getByLabel("Name of tool.exe").fill("My tool");
+  await page.getByLabel("Name of tool.exe").press("Tab");
+  await page.getByLabel("Microsoft fonts").check();
+});
 await step("page 6 offers the Wine versions as a dropdown and has no audio section", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("heading", { name: "6. Customize" }).waitFor();
@@ -111,6 +135,28 @@ await step("page 6 offers the Wine versions as a dropdown and has no audio secti
   const version = page.getByLabel("Version", { exact: true });
   expect(await version.evaluate((e) => e.tagName) === "SELECT", "the Wine version is not a dropdown");
   expect(await version.locator("option").count() > 1, "no Wine versions listed");
+});
+await step("page 6 fonts, pointer, terminal colours, dock and language", async () => {
+  const w = await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).windows);
+  expect(w.installers.length === 1 && w.installers[0].switches === "/quiet" && w.installers[0].firstStart && w.programs[0].name === "My tool" && w.parts[0] === "corefonts", "Windows software not saved: " + JSON.stringify(w));
+  await page.getByText("Fonts and pointer", { exact: true }).click();
+  const font = page.getByLabel("Font", { exact: true });
+  expect(await font.inputValue() === "Inter", "Inter is not shown as the font");
+  await font.selectOption("Lato");
+  await page.getByLabel("Pointer", { exact: true }).selectOption("Bibata-Modern-Ice");
+  await page.getByText("Terminal", { exact: true }).click();
+  const scheme = page.getByRole("combobox", { name: "Terminal colours" });
+  await scheme.selectOption("Nord");
+  await scheme.selectOption("custom");
+  await page.getByLabel("Red", { exact: true }).fill("#ff0000");
+  await page.getByText("Programs in the dock", { exact: true }).click();
+  await page.getByRole("button", { name: "Add Files to the dock" }).click();
+  await page.getByRole("button", { name: "Add Terminal to the dock" }).click();
+  await page.getByRole("button", { name: "Move Terminal up" }).click();
+  await page.getByText("Name, language and start", { exact: true }).click();
+  await page.getByLabel("Language", { exact: true }).selectOption("de_DE.UTF-8");
+  await page.getByLabel("Time zone", { exact: true }).fill("Europe/Berlin");
+  await page.getByText(/Shown as "Studio Desk/).waitFor();
 });
 await step("page 6 Background select and Change icon pack show their path fields", async () => {
   const background = page.getByLabel("Background select");
@@ -120,6 +166,8 @@ await step("page 6 Background select and Change icon pack show their path fields
   expect(await folder.isVisible(), "no folder field for the default icon pack");
   await pack.selectOption("yaru");
   expect(await folder.count() === 0, "folder field stays for Yaru");
+  await pack.selectOption("custom");
+  await page.getByLabel("Your icon pack (zip)", { exact: true }).waitFor();
   await pack.selectOption("macos27");
   await background.selectOption("custom");
   await page.getByLabel("Your picture (JPG or PNG)", { exact: true }).fill("C:\\Pictures\\a.jpg");
@@ -153,12 +201,23 @@ await step("page 7 Theme addon lists every add-on; unavailable ones are greyed w
   await page.getByLabel("Firefox theme").uncheck();
   await page.getByLabel("Flatpak apps").uncheck();
   await page.getByLabel("Login screen theme").uncheck();
+  await page.getByLabel("Glass strength").selectOption("own");
+  await page.getByLabel("Blur (1 to 15)").fill("5");
+  await page.getByLabel("Blur (1 to 15)").press("Tab");
+  await page.getByLabel(/Your own boot menu picture/).first().fill("/pics/boot.png");
+  await page.getByLabel(/Your own boot menu picture/).first().press("Tab");
 });
 await step("page 7 choices are saved with the project", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("heading", { name: "8. Kernel adjustments" }).waitFor();
   const t = await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).theme);
   expect(t.glassEffect === true && t.grubTheme === true && t.magicLamp === true && t.wallpaper === true, "chosen add-ons not saved");
+  expect(t.font === "Lato" && t.interFont === false && t.cursor === "Bibata-Modern-Ice", "font or pointer not saved: " + JSON.stringify([t.font, t.interFont, t.cursor]));
+  expect(t.terminalScheme === "custom" && t.terminalColors.length === 16 && t.terminalColors[8] === "ff0000" && t.terminalColors[0] === "2e3440", "own terminal colours not saved");
+  expect(t.dockApps.join() === "org.gnome.Terminal.desktop,org.gnome.Nautilus.desktop", "dock order: " + t.dockApps);
+  expect(t.glassBlur === 5 && t.glassOptics === 160 && t.grubBackground === "/pics/boot.png", "glass or boot picture not saved");
+  const y = await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).system);
+  expect(y.language === "de_DE.UTF-8" && y.timezone === "Europe/Berlin" && y.branding, "language or time zone not saved");
   expect(t.dockMagnify === false && t.firefoxTheme === false && t.globalMenu === false, "cleared add-ons saved as on");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();
@@ -181,6 +240,22 @@ await step("page 8 Kernel adjustments shows the kernel line and warns on mitigat
   await page.getByText(/turns off CPU vulnerability mitigations/).waitFor();
   await page.getByText("CPU, interrupts and devices", { exact: true }).click();
   expect(await page.getByLabel(/CPU DMA latency/).isChecked() && await page.getByLabel(/HD-audio power saving off/).isChecked(), "device defaults off");
+});
+await step("page 8 DAW mode, Latency Checker and the new kernel choices", async () => {
+  await page.getByText("DAW mode and latency tools", { exact: true }).click();
+  expect(await page.getByLabel(/^DAW mode/).isChecked() && await page.getByLabel(/^Latency Checker/).isChecked(), "tools not on");
+  await page.getByLabel(/More programs that switch it on/).fill("mydaw, other");
+  await page.getByLabel(/More programs that switch it on/).press("Tab");
+  const line = page.getByLabel("Kernel command line additions");
+  await page.getByLabel(/nohz_full=all/).check();
+  await page.getByLabel(/idle=poll/).check();
+  await page.getByText(/every core runs at full power all the time/).waitFor();
+  expect(/nohz_full=all idle=poll/.test(await line.textContent()), "kernel line: " + (await line.textContent()));
+  await page.getByLabel(/idle=poll/).uncheck();
+  await page.getByText("PipeWire", { exact: true }).click();
+  await page.getByLabel("PipeWire quantum").selectOption("32");
+  await page.getByText("takes 0.7 ms").waitFor();
+  await page.getByLabel("PipeWire quantum").selectOption("128");
 });
 await step("page 9 blocks Next on an error and the one-click fix clears it", async () => {
   await page.getByRole("button", { name: "Next" }).click();
@@ -218,6 +293,19 @@ await step("page 12 shows checks, not-run with its reason", async () => {
   await page.getByRole("button", { name: "See result" }).click();
   await page.getByRole("cell", { name: "manual checklist (U14)" }).waitFor();
   expect(await page.getByText("cd".repeat(32)).count() === 1, "sha");
+});
+await step("history lists the build; restore, export and import work", async () => {
+  await page.getByRole("button", { name: "History and sharing" }).click();
+  await page.getByTestId("history").getByText("Built: Studio Desk").waitFor();
+  await page.getByRole("button", { name: "Export settings…" }).click();
+  await page.getByText(/Not in it, because they are mostly not yours to pass on: Big Synth/).waitFor();
+  await page.getByRole("button", { name: /Use the settings of 20261213/ }).click();
+  await page.getByText(/These settings are back/).waitFor();
+  await page.getByRole("heading", { name: "1. Project and source ISO" }).waitFor();
+  await page.getByRole("button", { name: "History and sharing" }).click();
+  await page.getByRole("button", { name: "Import settings…" }).click();
+  await page.getByText(/The zip brought 1 shell steps, files or package sources of its own/).waitFor();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).audio.quantum) === 1024, "imported settings were overwritten");
 });
 await step("keyboard: steps are reachable with Tab", async () => {
   await page.keyboard.press("Tab");

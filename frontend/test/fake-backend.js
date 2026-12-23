@@ -13,11 +13,15 @@
     schema: 1, name: o.Name, id: o.ID, version: "2026.12.13", isoLabel: o.Label || `${o.Name} 24.04`, outputDir: o.Dir + "/output", workDir: "/work/" + o.ID,
     source: { iso: o.ISO, sha256: "ab".repeat(32), signatureOk: true, release: "24.04", suite: "noble", shellMajor: "46", preemptDynamic: true, volumeId: "Ubuntu 24.04.5 LTS amd64", installSourcesForm: "list" },
     customSources: [], ubuntuApps: [], githubApps: [],
-    theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true, interFont: true, filePreview: true, magicLamp: true, logoMenu: true, searchLauncher: true, roundedCorners: true, dockMagnify: false, globalMenu: false, glassEffect: false, wallpaper: true, firefoxTheme: false, grubTheme: false, flatpakTheme: false },
+    theme: { color: "dark", accent: "default", opacity: "normal", scheme: "standard", nautilusStyle: "stable", activitiesIcon: "simple", libadwaita: true, blur: true, loginScreen: false, dockPosition: "BOTTOM", dockIconSize: 48, dockIntellihide: true, interFont: true, filePreview: true, magicLamp: true, logoMenu: true, searchLauncher: true, roundedCorners: true, dockMagnify: false, globalMenu: false, glassEffect: false, wallpaper: true, firefoxTheme: false, grubTheme: false, flatpakTheme: false,
+      background: "builder", iconPack: "macos27", iconFolder: "", iconZip: "", grubBackground: "", font: "", fontSize: 0, monoFont: "", monoSize: 0, cursor: "", cursorSize: 0, glassStrength: "", glassOptics: null, glassBlur: 0, terminalScheme: "", terminalColors: null, terminalOpacity: 0, dockApps: null },
     updates: { autoUpdatesOff: true },
-    audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, cstateLimit: false, smtOff: false, rcuNocbs: true, cpuDmaLatency: true, hdaPowerSaveOff: true, rtcqs: true },
+    audio: { enabled: true, threadirqs: true, preemptFull: true, performanceGovernor: true, usbAutosuspendOff: true, rtirq: true, quantum: 128, rate: 48000, mitigationsOff: false, cstateLimit: false, smtOff: false, rcuNocbs: true, cpuDmaLatency: true, hdaPowerSaveOff: true, rtcqs: true,
+      dawMode: true, dawModeAlways: false, dawModePrograms: null, latencyChecker: true, latencyTray: true, tickless: false, idlePoll: false, powerParams: false, rateSwitch: false },
     legacy: { zram: true, zramHostMemoryLimitMiB: 4096, compression: "zstd", blockSize: "128K", lean: false },
-    wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false, windowsApps: true, win32Subsystem: true },
+    wine: { enabled: true, branch: "staging", version: "9.21", source: "winehq", yabridge: true, ilok: false, windowsApps: true, win32Subsystem: true, wineasio: true },
+    windows: { window: true, parts: null, installers: null, programs: null },
+    system: { branding: true, homeUrl: "", logo: "", language: "", keyboard: "", timezone: "", crashRestart: true },
     penguinsEggs: false, removeSnaps: [], removePackages: [], extraFiles: [], shellSteps: [], page: 2,
   });
   const recipeFor = (p) => `schema: isobuilder/recipe/v1\nos:\n  id: ${p.id}\n  version: ${p.version}\naudio:\n  quantum: ${p.audio.quantum}\n  mitigations_off: ${p.audio.mitigationsOff}\n`;
@@ -32,6 +36,17 @@
     Info: async () => ({ name: "ISO Builder", version: "test", commit: "x" }),
     Preflight: async () => ({ report: { host: "fake", workDir: "/work", results: [{ id: "PF-ROOT", title: "root", status: "pass", detail: "ok" }] } }),
     PickFile: async () => "/isos/ubuntu-24.04.5-desktop-amd64.iso",
+    PickFiles: async (title, pattern) => { calls.push(["PickFiles", pattern]); return pattern === "*.exe" ? ["/win/tool.exe"] : ["/win/Big_Synth-Setup.exe", "/win/Comp.msi"]; },
+    WindowsParts: async () => [{ id: "vcrun2022", name: "Visual C++ 2015-2022", why: "Most plug-ins need it." }, { id: "corefonts", name: "Microsoft fonts", why: "Arial and others." }],
+    AddWindows: async (o, files, program) => {
+      const list = program ? "programs" : "installers";
+      const add = files.map((f) => { const file = f.split("/").pop(); return { name: file.replace(/(-Setup)?\.\w+$/, "").replace(/_/g, " "), file, source: f, sha256: "ef".repeat(32), size: 25e6, kind: program ? "" : file.endsWith(".msi") ? "msi" : "other", switches: "", firstStart: false }; });
+      return { ...o, [list]: [...(o[list] || []), ...add] };
+    },
+    History: async () => JSON.parse(localStorage.getItem("fake.history") || "[]"),
+    RestoreHistory: async (dir, id) => { const p = store.project; p.audio.quantum = 512; store.project = p; calls.push(["RestoreHistory", id]); return p; },
+    ExportSettings: async () => ({ file: "/home/me/studio-desk-settings.zip", leftOut: ["Big Synth"] }),
+    ImportSettings: async (dir, f) => { const p = store.project; p.audio.quantum = 1024; p.shellSteps = [{ id: "x", run: "true" }]; store.project = p; calls.push(["ImportSettings", f]); return p; },
     PickFolder: async () => "/projects/studio",
     // WSL2 app (docs/linux-wsl2-app.md). Default: a plain Linux machine, so the wizard looks as before.
     // Set localStorage "fake.env" to a JSON EnvironmentInfo with wsl2:true to see the WSL2 banner and defaults.
@@ -55,9 +70,18 @@
     SearchUbuntu: async (suite, q) => ({ results: ["ardour", "qjackctl", "jackd2"].filter((n) => n.includes(q)).map((n) => ({ origin: "stable official", name: n, version: "1.0", component: "universe", suite, installedSizeKB: 2048, summary: n + " summary" })), stale: [] }),
     SearchGitHub: async (q) => [{ fullName: "example/drums", description: "drum kit", stars: 12, licence: "MIT", sizeKB: 100, archived: false, defaultBranch: "main" }],
     PinGitHub: async () => "c0ffee".padEnd(40, "0"),
-    ThemeOptions: async () => ({ colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"],
+    ThemeOptions: async (release) => ({
+      fonts: [["Inter", "Inter"], ["Lato", "Lato"]].map(([value, label]) => ({ value, label })), monoFonts: [{ value: "JetBrains Mono", label: "JetBrains Mono" }],
+      cursors: [["WhiteSur-cursors", "WhiteSur"], ["Bibata-Modern-Ice", "Bibata, white"]].map(([value, label]) => ({ value, label })),
+      glassStrengths: [{ id: "subtle", optics: 100, blur: 4 }, { id: "standard", optics: 160, blur: 3 }, { id: "strong", optics: 240, blur: 2 }],
+      terminalSchemes: [
+        { name: "DAW-OS Night", mode: "dark", colors: ["0b1120", "131c31", "1d2a45", "5b6b8c", "8c9bb8", "dbe4f3", "eaf0fa", "ffffff", "f2667a", "f59e5b", "f2c94c", "5bd39b", "4fc6d8", "3d9bff", "b18cff", "c98a6b"] },
+        { name: "Nord", mode: "dark", colors: ["2e3440", "3b4252", "434c5e", "4c566a", "d8dee9", "e5e9f0", "eceff4", "8fbcbb", "bf616a", "d08770", "ebcb8b", "a3be8c", "88c0d0", "81a1c1", "b48ead", "5e81ac"] }],
+      dockApps: [["org.gnome.Nautilus.desktop", "Files"], ["firefox_firefox.desktop", "Firefox"], [release === "24.04" ? "org.gnome.Terminal.desktop" : "org.gnome.Ptyxis.desktop", "Terminal"]].map(([id, label]) => ({ id, label })),
+      languages: [{ code: "en_GB.UTF-8", name: "English (United Kingdom)" }, { code: "de_DE.UTF-8", name: "Deutsch (Deutschland)" }],
+      colors: ["dark", "light"], accents: ["default", "blue", "green"], opacities: ["normal", "solid"], schemes: ["standard", "nord"], nautilusStyles: ["stable", "normal"], activitiesIcons: ["simple", "gnome"], dockPositions: ["BOTTOM", "LEFT", "RIGHT"],
       backgrounds: [["builder", "ISO Builder wallpaper (default)"], ["daw-gtk", "Ubuntu-DAW (GTK Edition)"], ["daw-name", "Ubuntu-GTK-DAW-ISO-Builder"], ["custom", "My own picture"], ["ubuntu", "Ubuntu's own background"]].map(([value, label]) => ({ value, label })),
-      iconPacks: [["macos27", "macOS 27 icons (default)"], ["whitesur", "WhiteSur"], ["yaru", "Yaru (Ubuntu's own)"]].map(([value, label]) => ({ value, label })) }),
+      iconPacks: [["macos27", "macOS 27 icons (default)"], ["whitesur", "WhiteSur"], ["yaru", "Yaru (Ubuntu's own)"], ["daw-os-glass", "DAW-OS Glass"], ["daw-os", "DAW-OS"], ["custom", "My own icons (zip)"]].map(([value, label]) => ({ value, label })) }),
     // The same list theme.Addons returns for 24.04 with GNOME Shell 46.
     ThemeAddons: async (release, shell) => { calls.push(["ThemeAddons", release, shell]); return [
         {"key": "blur", "group": "On the desktop", "title": "Blur my Shell", "description": "Translucent, blurred top bar, overview and dock. Off at first login on machines without a GPU.", "available": true},
@@ -113,6 +137,8 @@
           emit("progress", { stage: stages[i], status: "passed", message: "ok" }); i++; setTimeout(tick, 150); return;
         }
         localStorage.setItem("fake.result", "1");
+        const p = store.project;
+        localStorage.setItem("fake.history", JSON.stringify([{ id: "20261213-120000", kind: "build", when: "2026-12-13T12:00:00Z", name: p.name, version: p.version, iso: "/projects/studio/output/x.iso", bytes: 6.4e9, present: true, result: "Verification: 2 passed, 0 failed, 1 not run." }]));
         emit("build-done", { code: 22, summary: "Verification: 2 passed, 0 failed, 1 not run.", report: { checks: [] } });
       };
       setTimeout(tick, 20);

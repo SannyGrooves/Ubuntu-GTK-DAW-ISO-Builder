@@ -75,10 +75,14 @@ function select(value, options, onchange) {
   return el("select", { onchange: (e) => onchange(e.target.value) },
     options.map((o) => el("option", { value: o, selected: o === value }, o)));
 }
+// A colour field. The browser's own picker gives "#rrggbb"; the project keeps "rrggbb".
+function colour(value, onchange, label) {
+  return el("input", { type: "color", value: `#${value}`, "aria-label": label, title: label, onchange: (e) => onchange(e.target.value.slice(1).toLowerCase()) });
+}
 // Collapsible sections remember whether they are open across re-renders.
-const openSections = new Set(["Theme"]);
+const openSections = new Set(["Theme", "Music software"]);
 function section(title, ...children) {
-  return el("details", { open: openSections.has(title), ontoggle: (e) => { if (e.target.open) openSections.add(title); else openSections.delete(title); } },
+  return el("details", { open: openSections.has(title), "data-section": title },
     el("summary", {}, title), ...children);
 }
 function badge(kind, label) { return el("span", { class: `badge ${kind}` }, label ?? kind); }
@@ -151,6 +155,8 @@ function renderSteps() {
         onclick: () => go(p.n),
       }, `${p.n}. ${p.title}`)))),
     state.project ? el("p", { class: "muted small" }, `Project: ${state.dir}`) : null,
+    // The app may be an older build without History().
+    state.project && api()?.History ? el("p", {}, el("button", { type: "button", class: "link", onclick: openHistory }, "History and sharing")) : null,
     state.project ? el("button", { type: "button", class: "link", onclick: copyDiagnostics }, "Copy diagnostics bundle") : null,
   ].filter(Boolean));
 }
@@ -170,8 +176,11 @@ function nav(canNext = true, nextLabel = "Next") {
 function render() {
   renderSteps();
   const page = document.getElementById("page");
+  // Read here and not from the toggle event: a choice made right after opening a section could
+  // render the page before that event arrives, and the section closed again.
+  for (const d of page.querySelectorAll("details[data-section]")) openSections[d.open ? "add" : "delete"](d.dataset.section);
   const p = pages.find((x) => x.n === state.page);
-  const body = p ? p.render() : pageStart();
+  const body = p ? p.render() : state.page === "history" ? pageHistory() : pageStart();
   // The page is rebuilt on every build event: keep the log on its newest line unless it was scrolled up.
   const was = page.querySelector("pre.log");
   const follow = !was || was.scrollHeight - was.scrollTop - was.clientHeight < 8, top = was?.scrollTop || 0;
@@ -182,6 +191,54 @@ function render() {
   const log = page.querySelector("pre.log");
   if (log) log.scrollTop = follow ? log.scrollHeight : top;
   state.notice = "";
+}
+
+// ---------- history and sharing (D-050) ----------
+let historyList = [];
+async function openHistory() {
+  if (state.page >= 1 && state.page <= P.kernel) await save();
+  historyList = await call("History", state.dir) || [];
+  state.page = "history";
+  render();
+  document.getElementById("page").focus();
+}
+// The settings changed as a whole: show them from the start.
+async function replaceProject(p, message) {
+  state.project = p;
+  state.gate = null;
+  state.ticked = false;
+  await go(1);
+  alertInline(message);
+}
+function pageHistory() {
+  const kinds = { build: "Built", "before restore": "Settings before a restore", "before import": "Settings before an import" };
+  const restore = async (h) => replaceProject(await call("RestoreHistory", state.dir, h.id), "These settings are back. The ones you had are in the history.");
+  const exportZip = async () => {
+    const r = await call("ExportSettings", state.dir);
+    if (r?.file) alertInline(`Settings written to ${r.file}.${r.leftOut?.length ? ` Not in it, because they are mostly not yours to pass on: ${r.leftOut.join(", ")}.` : ""}`);
+  };
+  const importZip = async () => {
+    const f = await call("PickFile", "Settings zip", "*.zip");
+    if (!f) return;
+    const p = await call("ImportSettings", state.dir, f);
+    const own = (p.shellSteps?.length || 0) + (p.extraFiles?.length || 0) + (p.customSources?.length || 0);
+    await replaceProject(p, `Settings imported. The ones you had are in the history.${own ? ` The zip brought ${own} shell steps, files or package sources of its own: read them on page 10 before you confirm.` : ""}`);
+  };
+  return el("section", {},
+    el("h2", {}, "History and sharing"),
+    el("p", { class: "muted" }, "Every finished build keeps its settings here. Bringing them back also brings back the date of the Ubuntu packages, so a new build uses the same versions."),
+    historyList.length ? el("ul", { class: "findings", "data-testid": "history" }, historyList.map((h) => el("li", {},
+      el("strong", {}, `${kinds[h.kind] || h.kind}: ${h.name} ${h.version}`), ` ${new Date(h.when).toLocaleString()} `,
+      el("button", { type: "button", disabled: state.building, "aria-label": `Use the settings of ${h.id}`, onclick: () => restore(h) }, "Use these settings"),
+      h.iso ? el("div", { class: "muted small" }, `${h.iso}${h.present ? ` (${(h.bytes / 1e9).toFixed(2)} GB)` : " (no longer there)"}`) : null,
+      h.result ? el("div", { class: "muted small" }, h.result) : null))) : el("p", {}, "Nothing was built from this project yet."),
+    el("h3", {}, "Share your settings"),
+    el("p", { class: "muted" }, "One zip with every choice, your pictures and your icon zip, for another computer or another person. Your Windows installers and the folders of this computer are not in it."),
+    el("div", { class: "row" },
+      el("button", { type: "button", onclick: exportZip }, "Export settings…"),
+      el("button", { type: "button", disabled: state.building, onclick: importZip }, "Import settings…")),
+    el("p", { class: "muted small" }, "An import keeps this project's name, source ISO, folders and Windows files."),
+    el("div", { class: "nav" }, el("button", { type: "button", onclick: () => go(Math.max(1, state.project.page || 1)) }, "Back to the wizard")));
 }
 
 // ---------- start: environment check, open or create ----------
@@ -348,6 +405,30 @@ function selectedBox() {
 }
 
 // ---------- page 3 ----------
+// The music programs Nix-DAW-OS offers that Ubuntu has as packages (read in 24.04 and 26.04).
+const MUSIC = [
+  ["ardour", "Ardour", "Record, edit and mix"], ["lsp-plugins", "LSP Plugins", "Equalisers, compressors, limiters and more"],
+  ["calf-plugins", "Calf Plugins", "Effects and instruments"], ["x42-plugins", "x42 Plugins", "Meters, MIDI tools and effects"],
+  ["dragonfly-reverb", "Dragonfly Reverb", "Halls, rooms and plates"], ["carla", "Carla", "Runs plug-ins by themselves"],
+  ["qpwgraph", "qpwgraph", "Shows and changes PipeWire connections"], ["a2jmidid", "a2jmidid", "Older MIDI devices in JACK programs"],
+  ["ffado-tools", "FFADO", "FireWire audio interfaces"], ["ffado-mixer-qt4", "FFADO mixer", "Mixer for FireWire interfaces"],
+  ["ffmpeg", "FFmpeg", "Converts audio and video files"], ["alsa-tools", "ALSA tools", "Settings of some sound cards"],
+  ["alsa-tools-gui", "ALSA tools with windows", "The same, with windows"],
+];
+function musicList(p) {
+  const has = (n) => p.ubuntuApps.some((a) => a.name === n);
+  const set = (n, v) => {
+    if (!v) p.ubuntuApps = p.ubuntuApps.filter((a) => a.name !== n);
+    else if (!has(n)) p.ubuntuApps.push({ name: n, version: "", component: "universe" });
+  };
+  const all = (v) => { for (const [n] of MUSIC) set(n, v); render(); };
+  return section("Music software",
+    el("div", { class: "row" },
+      el("button", { type: "button", "data-testid": "music-all", onclick: () => all(true) }, "Select all"),
+      el("button", { type: "button", "data-testid": "music-none", onclick: () => all(false) }, "Select none")),
+    el("div", { class: "grid wide" }, MUSIC.map(([n, title, why]) => el("div", {},
+      check(title, has(n), (v) => { set(n, v); render(); }), el("p", { class: "muted small hint-under" }, why)))));
+}
 let ubuntuResults = { results: [], stale: [] };
 function pageUbuntu() {
   const p = state.project;
@@ -357,6 +438,8 @@ function pageUbuntu() {
   return el("section", { class: "split" },
     el("div", {},
       el("h2", {}, "3. Official Ubuntu apps"),
+      musicList(p),
+      el("h3", {}, "Any other package"),
       el("div", { class: "row" }, q, el("button", { type: "button", onclick: run }, "Search")),
       ubuntuResults.stale?.length ? el("p", { class: "warn" }, `Offline: using cached package data. ${ubuntuResults.stale.join(" ")}`) : null,
       el("ul", { class: "results" }, ubuntuResults.results.map((r) => el("li", {},
@@ -452,7 +535,53 @@ function pageOptions() {
     ilokOption(),
     check(noYabridge ? `yabridge (not offered on ${p.source.release}: needs Wine 9.21, unavailable there — SC6)` : "yabridge", p.wine.yabridge,
       (v) => { p.wine.yabridge = v; }, { disabled: !p.wine.enabled || noYabridge }),
+    windowsSection(p),
     nav());
+}
+// The user's own Windows software (D-047).
+let windowsParts = null;
+const INSTALLER_KINDS = { msi: "Windows Installer", inno: "Inno Setup", nsis: "NSIS", burn: "WiX", advanced: "Advanced Installer", installshield: "InstallShield", other: "unknown kind" };
+function windowsSection(p) {
+  if (!api()?.WindowsParts || !p.windows) return null;
+  if (!windowsParts) { call("WindowsParts").then((l) => { windowsParts = l; render(); }).catch(() => {}); return null; }
+  const w = p.windows, off = { disabled: !p.wine.enabled };
+  w.parts = w.parts || []; w.installers = w.installers || []; w.programs = w.programs || [];
+  const add = async (program) => {
+    const files = await call("PickFiles", program ? "Windows programs" : "Windows installers", program ? "*.exe" : "*.exe;*.msi");
+    if (!files?.length) return;
+    p.windows = await call("AddWindows", w, files, program);
+    render();
+  };
+  const row = (list, it, i, installer) => el("li", { class: "winfile" },
+    el("div", { class: "grid wide" },
+      field(`Name of ${it.file}`, text(it.name, (v) => { it.name = v.trim(); })),
+      installer ? field(`Switches for ${it.file}`, text(it.switches, (v) => { it.switches = v.trim(); render(); }, { placeholder: it.kind === "other" ? "for example /S" : "known, nothing to type" })) : null),
+    el("div", { class: "row" },
+      installer ? check(`Install ${it.name} at the first sign-in`, it.firstStart, (v) => { it.firstStart = v; render(); }, off) : null,
+      el("span", { class: "muted small" }, `${installer ? `${INSTALLER_KINDS[it.kind] || it.kind}, ` : ""}${(it.size / 1e6).toFixed(1)} MB`),
+      el("button", { type: "button", class: "link", "aria-label": `Remove ${it.file}`, onclick: () => { list.splice(i, 1); render(); } }, "Remove")),
+    installer && it.firstStart && it.kind === "other" && !it.switches ? el("p", { class: "warn small" }, "The builder does not know how this installer runs without questions, so its window will open at the first sign-in.") : null);
+  return el("div", { "data-testid": "windows-software" },
+    el("h3", {}, "Your Windows software"),
+    p.wine.enabled ? null : el("p", { class: "warn" }, "Wine is off, so none of this is used."),
+    el("div", { class: "check-block" },
+      check("WineASIO (ASIO driver for Windows music programs)", p.wine.wineasio, (v) => { p.wine.wineasio = v; }, off),
+      el("p", { class: "muted small hint-under" }, "Windows music programs get low latency through PipeWire. The build compiles it from its pinned source.")),
+    el("div", { class: "check-block" },
+      check("Window that installs many plug-ins one after another", w.window, (v) => { w.window = v; }, off),
+      el("p", { class: "muted small hint-under" }, "Adds \"Install Windows plug-ins\" to the menu: choose any number of .exe and .msi files and let it run.")),
+    el("h4", {}, "Installers"),
+    el("p", { class: "muted small" }, "Copied onto the ISO. They wait in the window above, or install by themselves at the first sign-in. Keep such an ISO to yourself unless the makers allow sharing."),
+    el("ul", { class: "findings" }, w.installers.map((it, i) => row(w.installers, it, i, true))),
+    el("button", { type: "button", ...off, onclick: () => add(false) }, "Add installers…"),
+    el("h4", {}, "Programs that need no installation"),
+    el("ul", { class: "findings" }, w.programs.map((it, i) => row(w.programs, it, i, false))),
+    el("button", { type: "button", ...off, onclick: () => add(true) }, "Add programs…"),
+    el("h4", {}, "Windows parts"),
+    el("p", { class: "muted small" }, "Downloaded from their makers at the first sign-in, so that computer needs the internet then."),
+    el("div", { class: "grid wide" }, windowsParts.map((x) => el("div", {},
+      check(x.name, w.parts.includes(x.id), (v) => { w.parts = v ? [...w.parts, x.id] : w.parts.filter((y) => y !== x.id); render(); }, off),
+      el("p", { class: "muted small hint-under" }, x.why)))));
 }
 
 // ---------- page 6 ----------
@@ -509,12 +638,79 @@ function lookFields(t) {
     pack === "macos27" ? browseField("Your copy of the icon pack (folder)", t.iconFolder, (v) => { t.iconFolder = v; },
       () => call("PickFolder", "Icon pack folder"),
       "Optional. Left empty, the build downloads the pinned version (about 250 MB). These are Apple's icons and have no licence: keep such an ISO to yourself.") : null,
+    pack === "custom" ? browseField("Your icon pack (zip)", t.iconZip, (v) => { t.iconZip = v; },
+      () => call("PickFile", "Icon pack", "*.zip"), "A zip with one or more icon themes, as offered on icon theme sites.") : null,
   ];
+}
+// Fonts, pointer, terminal and dock (D-048). An empty value keeps the image as it was before.
+const picks = (first, list) => [{ value: "", label: first }, ...list];
+function fontFields(t) {
+  const set = (k, n) => (v) => { t[k] = n ? Number(v) || 0 : v; render(); };
+  return section("Fonts and pointer",
+    el("div", { class: "grid" },
+      // Inter is the add-on of page 7; here it is one of the fonts.
+      field("Font", choice(t.font || (t.interFont ? "Inter" : ""), picks("Ubuntu's own", themeChoices.fonts), (v) => { t.interFont = v === "Inter"; t.font = v === "Inter" ? "" : v; render(); })),
+      field("Font size (0 = usual)", num(t.fontSize, set("fontSize", true), { min: 0, max: 20 })),
+      field("Font for terminal and code", choice(t.monoFont || "", picks("Ubuntu's own", themeChoices.monoFonts), set("monoFont"))),
+      field("Its size (0 = usual)", num(t.monoSize, set("monoSize", true), { min: 0, max: 24 })),
+      field("Pointer", choice(t.cursor || "", picks("Matches the theme", themeChoices.cursors), set("cursor"))),
+      field("Pointer size", choice(String(t.cursorSize || 0), [["0", "Usual"], ["24", "24"], ["32", "32"], ["48", "48"], ["64", "64"]].map(([value, label]) => ({ value, label })), set("cursorSize", true)))));
+}
+function terminalFields(t) {
+  const schemes = themeChoices.terminalSchemes;
+  const shown = t.terminalScheme === "custom" ? t.terminalColors : schemes.find((x) => x.name === t.terminalScheme)?.colors;
+  const names = ["Background", "Darker panel", "Selection", "Comments", "Dim text", "Text", "Light text", "Brightest text", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Brown"];
+  const pick = (v) => {
+    // Your own colours start from the scheme that was chosen last.
+    if (v === "custom") t.terminalColors = [...(shown || schemes[0].colors)];
+    t.terminalScheme = v; render();
+  };
+  return section("Terminal",
+    el("div", { class: "grid" },
+      field("Terminal colours", choice(t.terminalScheme || "", [...picks("Ubuntu's own", schemes.map((x) => ({ value: x.name, label: `${x.name} (${x.mode})` }))), { value: "custom", label: "My own colours" }], pick)),
+      field("Terminal opacity (0 = usual, 40 to 100 %)", num(t.terminalOpacity, (v) => { t.terminalOpacity = v; render(); }, { min: 0, max: 100 }))),
+    shown ? el("div", { class: "swatches", "aria-label": "Terminal colours" }, shown.map((c, i) => t.terminalScheme === "custom"
+      ? colour(c, (v) => { t.terminalColors[i] = v; render(); }, names[i]) : el("span", { style: `background:#${c}`, title: names[i] }))) : null,
+    shown ? el("pre", { class: "term", style: `background:#${shown[0]};color:#${shown[5]}` },
+      el("span", { style: `color:#${shown[11]}` }, "you@studio"), ":", el("span", { style: `color:#${shown[13]}` }, "~/Music"), "$ ls\n",
+      el("span", { style: `color:#${shown[12]}` }, "song.wav  "), el("span", { style: `color:#${shown[14]}` }, "mix.ardour  "), el("span", { style: `color:#${shown[8]}` }, "error")) : null);
+}
+function dockFields(t) {
+  const own = t.dockApps || [], known = themeChoices.dockApps;
+  const label = (id) => known.find((x) => x.id === id)?.label || id;
+  const move = (i, d) => { const l = [...own]; [l[i], l[i + d]] = [l[i + d], l[i]]; t.dockApps = l; render(); };
+  let other = "";
+  return section("Programs in the dock",
+    el("p", { class: "muted small" }, own.length ? "From left to right, or from top to bottom." : "Ubuntu's own choice. Add a program to make your own list."),
+    el("ol", {}, own.map((id, i) => el("li", {}, `${label(id)} `,
+      el("button", { type: "button", class: "link", disabled: i === 0, "aria-label": `Move ${label(id)} up`, onclick: () => move(i, -1) }, "Up"), " ",
+      el("button", { type: "button", class: "link", disabled: i === own.length - 1, "aria-label": `Move ${label(id)} down`, onclick: () => move(i, 1) }, "Down"), " ",
+      el("button", { type: "button", class: "link", "aria-label": `Remove ${label(id)} from the dock`, onclick: () => { t.dockApps = own.filter((x) => x !== id); render(); } }, "Remove")))),
+    el("div", { class: "row" }, known.filter((x) => !own.includes(x.id)).map((x) =>
+      el("button", { type: "button", "aria-label": `Add ${x.label} to the dock`, onclick: () => { t.dockApps = [...own, x.id]; render(); } }, `+ ${x.label}`))),
+    el("div", { class: "browse" }, field("Another program (its .desktop file name)", text("", (v) => { other = v.trim(); }, { placeholder: "ardour.desktop" })),
+      el("button", { type: "button", onclick: () => { if (other && !own.includes(other)) t.dockApps = [...own, other]; render(); } }, "Add")));
+}
+// The finished system's name, language and restart after a crash (D-049).
+function systemFields(p) {
+  const y = p.system;
+  if (!y) return null;
+  return section("Name, language and start",
+    check("Show this system's own name in Settings and the boot menu", y.branding, (v) => { y.branding = v; render(); }),
+    el("p", { class: "muted small hint-under" }, `Shown as "${p.name} ${p.version}". Updates keep working, because Ubuntu's own identity stays underneath.`),
+    y.branding ? browseField("Logo for Settings (SVG or PNG, optional)", y.logo, (v) => { y.logo = v; }, () => call("PickFile", "Logo", "*.svg;*.png")) : null,
+    y.branding ? field("Web page (optional)", text(y.homeUrl, (v) => { y.homeUrl = v.trim(); }, { placeholder: "https://" })) : null,
+    el("div", { class: "grid" },
+      field("Language", choice(y.language || "", picks("Ubuntu's own (English)", themeChoices.languages.map((l) => ({ value: l.code, label: l.name }))), (v) => { y.language = v; render(); })),
+      field("Keyboard", text(y.keyboard, (v) => { y.keyboard = v.trim(); }, { placeholder: "de or us:intl" })),
+      field("Time zone", text(y.timezone, (v) => { y.timezone = v.trim(); }, { placeholder: "Europe/Berlin" }))),
+    el("p", { class: "muted small" }, "The live system starts with these. The installer still asks, and its answers win on the installed system."),
+    check("Restart by itself 30 seconds after a system crash", y.crashRestart, (v) => { y.crashRestart = v; }));
 }
 let themeChoices = null;
 function pageCustomize() {
   const p = state.project;
-  if (!themeChoices) { call("ThemeOptions").then((c) => { themeChoices = c; render(); }); return el("p", {}, "Loading…"); }
+  if (!themeChoices) { call("ThemeOptions", p.source.release || "").then((c) => { themeChoices = c; render(); }); return el("p", {}, "Loading…"); }
   const t = p.theme, l = p.legacy, w = p.wine;
   const preview = el("div", { class: `preview ${t.color} accent-${t.accent}`, "aria-label": "Theme preview" },
     el("div", { class: "bar" }), el("div", { class: "win" }, el("div", { class: "btn" }, "Button")), el("div", { class: `dock ${t.dockPosition.toLowerCase()}` }));
@@ -537,6 +733,7 @@ function pageCustomize() {
       t.dockMagnify ? el("p", { class: "muted small" }, "Dock magnification is on (page 7): Dash2Dock Lite replaces Ubuntu Dock, so the dock settings here do not apply.") : null,
       el("p", { class: "muted small" }, "Blur, the login screen and the other add-ons are on the next page, Theme addon."),
       preview),
+    themeChoices.fonts ? [fontFields(t), terminalFields(t), dockFields(t), systemFields(p)] : null,
     section("Legacy hardware",
       check("zram swap", l.zram, set(l, "zram")),
       field("zram only below host RAM (MiB)", num(l.zramHostMemoryLimitMiB, set(l, "zramHostMemoryLimitMiB"))),
@@ -553,6 +750,22 @@ function pageCustomize() {
 // ---------- page 7: Theme addon ----------
 // Every add-on from docs/whitesur-addons-report.md. ThemeAddons says which ones this ISO's
 // release and GNOME Shell can take; the rest are shown greyed out with the reason.
+// Settings under a chosen add-on (D-048).
+function addonFields(key, t) {
+  if (key === "grubTheme") return el("div", { class: "hint-under" }, browseField("Your own boot menu picture (JPG or PNG, optional)", t.grubBackground, (v) => { t.grubBackground = v; },
+    () => call("PickFile", "Boot menu picture", "*.jpg;*.jpeg;*.png")));
+  if (key !== "glassEffect") return null;
+  const own = t.glassOptics != null || !!t.glassBlur;
+  const steps = [["", "Usual"], ["subtle", "Subtle"], ["standard", "Standard"], ["strong", "Strong"], ["own", "My own values"]].map(([value, label]) => ({ value, label }));
+  const pick = (v) => {
+    if (v === "own") { t.glassOptics = 160; t.glassBlur = 3; t.glassStrength = ""; } else { t.glassOptics = null; t.glassBlur = 0; t.glassStrength = v; }
+    render();
+  };
+  return el("div", { class: "hint-under grid" },
+    field("Glass strength", choice(own ? "own" : t.glassStrength || "", steps, pick)),
+    own ? field("Bending in % (0 to 300)", num(t.glassOptics ?? 100, (v) => { t.glassOptics = v; }, { min: 0, max: 300 })) : null,
+    own ? field("Blur (1 to 15)", num(t.glassBlur || 1, (v) => { t.glassBlur = v; }, { min: 1, max: 15 })) : null);
+}
 let addonList = null, addonListFor = "";
 function pageThemeAddon() {
   const p = state.project, t = p.theme;
@@ -564,13 +777,15 @@ function pageThemeAddon() {
   }
   const offered = addonList.filter((a) => a.group !== "Not offered");
   const avail = offered.filter((a) => a.available);
-  const setAll = (v) => { for (const a of avail) t[a.key] = v; render(); };
+  // Inter is a font choice too (page 6): "Turn all on" keeps another font that was picked there.
+  const setAll = (v) => { for (const a of avail) t[a.key] = v && !(a.key === "interFont" && t.font); render(); };
   const groups = [...new Set(addonList.map((a) => a.group))];
   const row = (a) => {
     const off = a.group === "Not offered";
     return el("div", { class: `addon${a.available ? "" : " unavailable"}`, "data-testid": `addon-${a.key}` },
-      check(a.title, a.available && !off && !!t[a.key], (v) => { t[a.key] = v; render(); }, { disabled: !a.available || off }),
+      check(a.title, a.available && !off && !!t[a.key], (v) => { t[a.key] = v; if (v && a.key === "interFont") t.font = ""; render(); }, { disabled: !a.available || off }),
       a.description ? el("p", { class: "muted small hint-under" }, a.description) : null,
+      a.available && !off && t[a.key] ? addonFields(a.key, t) : null,
       a.reason ? el("p", { class: "small hint-under reason" }, off ? `Not offered: ${a.reason}.` : `Not available for this ISO: ${a.reason}.`) : null);
   };
   const on = avail.filter((a) => t[a.key]).length;
@@ -603,6 +818,9 @@ function kernelCmdline(a, dyn) {
   if (a.usbAutosuspendOff) k.push("usbcore.autosuspend=-1");
   if (a.cstateLimit) k.push("processor.max_cstate=1", "intel_idle.max_cstate=1");
   if (a.smtOff) k.push("nosmt");
+  if (a.tickless) k.push("nohz_full=all");
+  if (a.idlePoll) k.push("idle=poll");
+  if (a.powerParams) k.push("pcie_aspm.policy=performance", "workqueue.power_efficient=0", "nmi_watchdog=0", "skew_tick=1");
   if (a.mitigationsOff) k.push("mitigations=off");
   return k;
 }
@@ -612,13 +830,22 @@ function pageKernel() {
   const set = (k) => (v) => { a[k] = v; render(); };
   const off = { disabled: !a.enabled };
   const params = kernelCmdline(a, dyn);
-  const warnings = state.findings.filter((f) => ["CMP-CSTATE", "CMP-SMT", "CMP-MITIGATIONS", "CMP-AUDIO-OPTION", "CMP-PREEMPT"].includes(f.id));
+  const warnings = state.findings.filter((f) => ["CMP-CSTATE", "CMP-SMT", "CMP-MITIGATIONS", "CMP-AUDIO-OPTION", "CMP-PREEMPT", "CMP-IDLEPOLL", "CMP-SMALL-QUANTUM"].includes(f.id));
   return el("section", {},
     el("h2", {}, "8. Kernel adjustments"),
     el("p", { class: "muted" }, "Audio stability and low latency for the finished system, set for Ubuntu 24.04. Every item is shown again on page 10 before anything is written."),
     a.enabled ? null : el("p", { class: "warn" }, "The audio workstation profile is off on page 5, so none of these settings are applied."),
     el("div", { class: "field" }, el("span", { class: "muted small" }, "Kernel command line additions"),
       el("pre", { class: "cmdline", "aria-label": "Kernel command line additions" }, params.length ? params.join(" ") : "(none)")),
+    section("DAW mode and latency tools",
+      el("div", { class: "check-block" }, check("DAW mode (tune the computer while a music program runs)", a.dawMode, set("dawMode"), off),
+        el("p", { class: "muted small hint-under" }, "Keeps the CPU at full speed and awake, gives the sound card's interrupts first place, and undoes all of it when the music program closes.")),
+      a.dawMode ? el("div", { class: "hint-under" },
+        check("Always on, without a music program", a.dawModeAlways, set("dawModeAlways"), off),
+        field("More programs that switch it on (separated by commas)", text((a.dawModePrograms || []).join(", "), (v) => { a.dawModePrograms = v.split(",").map((x) => x.trim()).filter(Boolean); }, { ...off, placeholder: "myprogram" }))) : null,
+      el("div", { class: "check-block" }, check("Latency Checker (which driver or program interrupts the sound)", a.latencyChecker, set("latencyChecker"), off),
+        el("p", { class: "muted small hint-under" }, "Measures for some seconds and says in plain words whether this computer is ready for music, and what is in the way.")),
+      check("Latency status icon in the top bar", a.latencyTray, set("latencyTray"), { disabled: !a.enabled || !a.latencyChecker && !a.dawMode })),
     section("Kernel boot parameters",
       check("threadirqs (interrupt handlers run as threads that rtirq can prioritise)", a.threadirqs, set("threadirqs"), off),
       check(dyn ? "preempt=full (fully preemptible kernel)" : "preempt=full (kernel lacks PREEMPT_DYNAMIC)", a.preemptFull, set("preemptFull"), { disabled: !a.enabled || !dyn }),
@@ -627,6 +854,10 @@ function pageKernel() {
       check("Limit CPU C-states (lower latency, more power and heat)", a.cstateLimit, set("cstateLimit"), off),
       a.cstateLimit ? el("p", { class: "warn" }, "Adds processor.max_cstate=1 intel_idle.max_cstate=1: the CPU never sleeps deeply. Best on desktops; on laptops it shortens battery life. The CPU DMA latency access below does this only while a DAW runs.") : null,
       check("nosmt (hyper-threading off: steadier DSP load, fewer CPU threads)", a.smtOff, set("smtOff"), off),
+      check("nohz_full=all (no timer ticks on busy CPU cores)", a.tickless, set("tickless"), off),
+      check("No small power-saving pauses (PCI Express, background work, watchdog)", a.powerParams, set("powerParams"), off),
+      check("idle=poll (the CPU never rests: hot, loud, high power use)", a.idlePoll, set("idlePoll"), off),
+      a.idlePoll ? el("p", { class: "warn" }, "Warning: every core runs at full power all the time. DAW mode gives nearly the same only while you make music.") : null,
       check("mitigations=off (less secure: only for machines that run no untrusted code)", a.mitigationsOff, set("mitigationsOff"), off),
       a.mitigationsOff ? el("p", { class: "warn" }, "Warning: this turns off CPU vulnerability mitigations for every program on the machine.") : null),
     section("CPU, interrupts and devices",
@@ -635,8 +866,10 @@ function pageKernel() {
       check("CPU DMA latency for the audio group (Ardour and Reaper keep the CPU awake while they run)", a.cpuDmaLatency, set("cpuDmaLatency"), off),
       check("HD-audio power saving off (no clicks when the sound chip powers down)", a.hdaPowerSaveOff, set("hdaPowerSaveOff"), off)),
     section("PipeWire",
-      field("PipeWire quantum", select(String(a.quantum), ["64", "128", "256", "512", "1024"], (v) => { a.quantum = Number(v); render(); })),
-      field("Sample rate", select(String(a.rate), ["44100", "48000", "96000"], (v) => { a.rate = Number(v); render(); }))),
+      field("PipeWire quantum", select(String(a.quantum), ["32", "64", "128", "256", "512", "1024", "2048"], (v) => { a.quantum = Number(v); render(); })),
+      field("Sample rate", select(String(a.rate), ["44100", "48000", "88200", "96000", "176400", "192000"], (v) => { a.rate = Number(v); render(); })),
+      check("Follow the sample rate of the program that plays", a.rateSwitch, set("rateSwitch"), off),
+      el("p", { class: "muted small" }, `A sound block of ${a.quantum} samples takes ${((1000 * a.quantum) / a.rate).toFixed(1)} ms.`)),
     warnings.length ? findingList(warnings) : null,
     el("p", { class: "muted small" }, "Always applied with the profile: real-time limits for the audio group (rtprio 95, memlock unlimited, nice -19), swappiness, rtcqs and a cyclictest latency test in the app menu."),
     nav());
@@ -735,6 +968,7 @@ function pageResult() {
       el("dt", {}, "ISO"), el("dd", {}, r.iso),
       r.winPath ? el("dt", {}, "In Windows") : null, r.winPath ? el("dd", {}, r.winPath) : null,
       el("dt", {}, "SHA-256"), el("dd", { class: "mono" }, r.sha256 || "not available")),
+    api()?.History ? el("p", { class: "muted small" }, "Beside the ISO: .software.csv lists every program with its version and licence, and .build.json says which settings and sources made it.") : null,
     api()?.Reveal ? el("p", {}, el("button", { type: "button", onclick: () => call("Reveal", r.iso) },
       state.env?.wsl2 && state.env.interop ? "Show in Windows Explorer" : "Show in folder")) : null,
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Status"), el("th", {}, "Detail"))),

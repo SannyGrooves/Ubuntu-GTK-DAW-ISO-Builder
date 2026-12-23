@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	"isobuilder/internal/build"
 	"isobuilder/internal/exitcode"
+	"isobuilder/internal/history"
 	"isobuilder/internal/host/hosttest"
 	"isobuilder/internal/project"
 	"isobuilder/internal/verify"
@@ -23,6 +25,7 @@ func engine() *hosttest.Engine {
 	e := hosttest.NewEngine()
 	e.Reports["analysis.json"] = analysis
 	e.Reports["iso-verify.json"] = `{"SHA256":"` + strings.Repeat("ab", 32) + `","Signature":"passed"}`
+	e.Reports["software.csv"] = "name,version\nardour,8.4\n"
 	e.Reports["verify-structure.txt"] = "iso-sha256|passed|ok\niso-label|passed|Studio Desk 24.04\n"
 	return e
 }
@@ -109,12 +112,47 @@ func TestGateConfirmBuildVerify(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "studio-desk", "verify.json")); err != nil {
 		t.Fatal("verify.json not written")
 	}
+	// The files beside the ISO, and the history entry (D-050).
+	l, err := history.List(dir)
+	if err != nil || len(l) != 1 || l[0].Kind != history.Built || l[0].Snapshot != g.Project.Packages.Snapshot || l[0].Result != ReportSummary(rep) {
+		t.Fatalf("history: %+v %v", l, err)
+	}
+	if b, err := os.ReadFile(l[0].ISO + ".software.csv"); err != nil || !strings.Contains(string(b), "ardour") {
+		t.Fatalf("software list: %q %v", b, err)
+	}
+	var made BuildRecord
+	if b, err := os.ReadFile(l[0].ISO + ".build.json"); err != nil || json.Unmarshal(b, &made) != nil || made.RecipeSHA256 != g.Token || len(made.Pins) == 0 {
+		t.Fatalf("build record: %+v %v", made, err)
+	}
 	// Changing the project after confirming invalidates the recipe.
 	p, _ := project.Load(dir)
 	p.Version = p.Version + ".7"
 	project.Save(dir, p, p.Updated)
 	if _, err := Build(context.Background(), e, dir, BuildOptions{Bundles: noBundles}); Code(err) != exitcode.NotConfirmed {
 		t.Fatalf("changed project: %v", err)
+	}
+	// Restoring brings back exactly the recipe that was confirmed.
+	if _, err := Restore(dir, l[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if g2, _, _ := Open(dir); !g2.Written {
+		t.Fatal("the restored settings give another recipe")
+	}
+}
+
+func TestAddWindows(t *testing.T) {
+	msi := filepath.Join(t.TempDir(), "My_Synth-Setup.msi")
+	os.WriteFile(msi, append([]byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"), make([]byte, 600)...), 0o644)
+	p := project.New("X", "x", "24.04", time.Unix(0, 0))
+	if err := AddWindows(&p, []string{msi}, false); err != nil || len(p.Windows.Installers) != 1 {
+		t.Fatalf("%+v %v", p.Windows, err)
+	}
+	p.Windows.Installers[0].FirstStart = true
+	if err := AddWindows(&p, []string{msi}, false); err != nil || len(p.Windows.Installers) != 1 || !p.Windows.Installers[0].FirstStart {
+		t.Fatalf("adding a file again must renew it and keep its choices: %+v %v", p.Windows, err)
+	}
+	if err := AddWindows(&p, []string{msi}, true); err == nil {
+		t.Fatal("an .msi was taken as a program")
 	}
 }
 
