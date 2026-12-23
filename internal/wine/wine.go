@@ -81,6 +81,8 @@ type Options struct {
 const (
 	WineASIOURL    = "https://github.com/wineasio/wineasio.git"
 	WineASIOCommit = "b5e668103ad13e6f51f4118ed7090592213e5ca2"
+	// WineASIOCLSID is the driver's class; its regsvr.c writes it to HKLM\Software\ASIO\WineASIO.
+	WineASIOCLSID = "48D0C522-BFCC-45CC-8B84-17F25F33E6E8"
 )
 
 // Defaults returns the SC5 proposal for a release: Staging 9.21 with yabridge where WineHQ still

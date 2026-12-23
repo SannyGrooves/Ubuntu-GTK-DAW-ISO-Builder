@@ -11,7 +11,9 @@ import (
 	"strconv"
 	"strings"
 
+	"isobuilder/internal/audio"
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/system"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/wine"
 )
@@ -79,7 +81,7 @@ func (r Report) Incomplete() int {
 // Check is one result for page 12 and the test report.
 type Check struct {
 	ID     string `json:"id"`
-	Group  string `json:"group"` // iso, boot, theme, audio, legacy, wine, install
+	Group  string `json:"group"` // iso, boot, theme, audio, legacy, system, wine, install
 	Status Status `json:"status"`
 	Detail string `json:"detail"`
 	Policy Policy `json:"policy,omitempty"` // set by Report.Add
@@ -342,6 +344,7 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 			}
 			g("audio", "rtcqs", v != "" && v != "absent", detail)
 		}
+		tuningChecks(r.Audio.Options, s, g, nr)
 		nr("audio", "latency", "real latency and xrun tests need audio hardware; not run in a VM")
 	}
 	if lo := r.Legacy.Options; lo.Zram && boot.MemoryMiB == 0 {
@@ -358,6 +361,9 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		g("legacy", "adaptive-effects", a != "not run yet", "per-user stamp: "+a)
 	} else {
 		nr("legacy", "adaptive-effects", "no live user")
+	}
+	if r.System != nil {
+		systemChecks(r, s, g)
 	}
 	if r.Wine.Options.Enabled {
 		g("wine", "wine-version", strings.HasPrefix(s.Values["wine"], "wine-"), "wine --version: "+s.Values["wine"])
@@ -389,6 +395,27 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 		}
 		if r.Wine.Options.Win32Subsystem {
 			win32Checks(r.Source.Release, r.Wine.Options.Version, s, g, nr)
+		}
+		if r.Wine.Options.WineASIO {
+			if v, ok := s.Values["wineasio"]; ok {
+				g("wine", "wineasio", strings.Contains(strings.ToUpper(v), wine.WineASIOCLSID) && strings.HasSuffix(v, "exit=0"),
+					"ASIO driver in a new Windows folder: "+truncate(v, 300))
+			} else {
+				nr("wine", "wineasio", "the boot check did not look for WineASIO (no live user, or its files are missing)")
+			}
+		}
+		if r.Windows != nil {
+			if v, ok := s.Values["windows-plugins"]; ok {
+				missing := []string{}
+				for _, it := range r.Windows.Installers {
+					if !strings.Contains(v, it.File) {
+						missing = append(missing, it.File)
+					}
+				}
+				g("wine", "windows-plugins", len(missing) == 0 && strings.HasSuffix(strings.TrimSpace(v), "exit=0"), "windows-plugins list: "+truncate(v, 600))
+			} else {
+				nr("wine", "windows-plugins", "the boot check did not run windows-plugins (no live user, or the tool is missing)")
+			}
 		}
 		if r.Wine.Options.Yabridge {
 			g("wine", "yabridgectl", s.Values["yabridgectl"] == "present", "yabridgectl "+s.Values["yabridgectl"])
@@ -428,6 +455,48 @@ func Evaluate(fw string, boot *BootResult, s Serial, r recipe.Recipe) []Check {
 	return gateSession(fw, s, out)
 }
 
+// tuningChecks judges DAW mode and the Latency Checker (D-046).
+func tuningChecks(o audio.Options, s Serial, g func(group, id string, ok bool, detail string), nr func(group, id, detail string)) {
+	if o.DAWMode {
+		if v, ok := s.Values["daw-mode-unit"]; ok {
+			g("audio", "daw-mode-unit", v == "active", "daw-mode.service "+v)
+			on, auto := s.Values["daw-mode-on"], s.Values["daw-mode-auto"]
+			g("audio", "daw-mode-switch", strings.Contains(on, `"active": true`) && strings.Contains(auto, `"mode": "auto"`),
+				"switched on by the live user: "+truncate(on, 500)+"; back to automatic: "+truncate(auto, 200))
+		} else {
+			nr("audio", "daw-mode-unit", "the boot check did not ask DAW mode (no live user, or the tool is missing)")
+		}
+	}
+	if o.LatencyChecker {
+		if v, ok := s.Values["latency-check"]; ok {
+			g("audio", "latency-check", strings.HasSuffix(v, "exit=0"), "a 3-second measurement in the live session: "+truncate(v, 400))
+		} else {
+			nr("audio", "latency-check", "the boot check did not run the Latency Checker (no live user, or the tool is missing)")
+		}
+	}
+}
+
+// systemChecks judges the name, the language and the restart after a crash (D-049).
+func systemChecks(r recipe.Recipe, s Serial, g func(group, id string, ok bool, detail string)) {
+	o := r.System.Options
+	if o.Branding {
+		want := system.PrettyName(r.OS.Name, r.OS.Version)
+		g("system", "name", s.Values["pretty-name"] == want && s.Values["os-id"] == "ubuntu", "PRETTY_NAME="+s.Values["pretty-name"]+", ID="+s.Values["os-id"])
+	}
+	if o.Language != "" {
+		g("system", "language", s.Values["session-lang"] == o.Language, "LANG in the live session: "+s.Values["session-lang"])
+	}
+	if o.Timezone != "" {
+		g("system", "timezone", s.Values["timezone"] == o.Timezone, "time zone "+s.Values["timezone"])
+	}
+	if o.Keyboard != "" {
+		g("system", "keyboard", strings.TrimSuffix(s.Values["keyboard"], ":") == o.Keyboard, "keyboard "+s.Values["keyboard"])
+	}
+	for _, p := range o.KernelParams() {
+		g("system", "cmdline:"+p, has(strings.Fields(s.Values["cmdline"]), p), "kernel command line has "+p)
+	}
+}
+
 // win32Checks judges the Win32 subsystem on a booted ISO (D-043): the DLLs, the kernel's NT sync
 // driver, a Windows program's way down to Ubuntu, and whether Wine uses the driver. A Wine build
 // that cannot use it leaves that check out: a check marked not run would make the whole
@@ -457,7 +526,8 @@ func win32Checks(release, version string, s Serial, g func(group, id string, ok 
 // failure of one of them says nothing about the image, so it is reported as not ready (U5).
 var sessionChecks = map[string]bool{"one-dock": true, "adaptive-effects": true, "pipewire-quantum": true,
 	"sample-exe": true, "yabridgectl-status": true, "no-js-errors": true,
-	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true, "win32-ntsync-used": true, "win32-program": true}
+	"ilok-yabridge-loader": true, "ilok-yabridge-folders": true, "exe-binfmt": true, "msix-install": true, "extensions-active": true, "extensions-loaded": true, "no-wine-at-login": true, "win32-ntsync-used": true, "win32-program": true,
+	"wineasio": true, "windows-plugins": true, "daw-mode-switch": true, "latency-check": true, "language": true}
 
 // gateSession adds the readiness result and turns session-check failures into "not ready" when
 // the gate timed out.

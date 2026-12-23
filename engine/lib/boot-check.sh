@@ -218,7 +218,15 @@ if [ -n "${wdir}" ] && command -v win32-subsystem >/dev/null; then
   c win32-test "$(printf '%s\n' "${out}" | tr -s '\n ' ' ')"
   c win32-ntsync-used "$(printf '%s\n' "${out}" | sed -n 's/^kernel-sync: *\([a-z]*\).*/\1/p' | head -n 1)"
 fi
+# WineASIO (D-047): a new Windows folder has the ASIO driver registered, and its file is there.
+if [ -n "${wdir}" ] && [ -f /usr/share/doc/wineasio/copyright ]; then
+  out=$(wine_as_live wine reg query 'HKLM\Software\ASIO\WineASIO')
+  c wineasio "$(printf '%s\n' "${out}" | grep -i 'clsid' | tr -s ' \t' ' ') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
+fi
 [ -n "${wdir}" ] && rm -rf "${wdir}"
+if [ -n "${live}" ] && command -v windows-plugins >/dev/null; then
+  c windows-plugins "$(su -s /bin/sh "${live}" -c 'windows-plugins list 2>&1; echo "exit=$?"' | tr '\n' ' ' | cut -c1-1500)"
+fi
 c wine-checks-seconds "$(( $(date +%s) - wine_t0 ))"
 # yabridge with iLok: the session has yabridge's WINELOADER, and it picks Wine by prefix.
 for sel in /usr/libexec/*/wine-select; do
@@ -231,6 +239,26 @@ for sel in /usr/libexec/*/wine-select; do
   c wine-select-default "$(su -s /bin/sh "${live}" -c '"$1" --version' sh "${sel}" 2>&1)"
 done
 c pipewire-jack "$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null)"
+# DAW mode and the Latency Checker (D-046): the live user switches DAW mode on by hand, the
+# service says it is on, and a short measurement gives figures.
+if [ -n "${live}" ] && command -v daw-mode >/dev/null; then
+  c daw-mode-unit "$(systemctl is-active daw-mode.service 2>&1)"
+  su -s /bin/sh "${live}" -c 'daw-mode on' >/dev/null 2>&1; sleep 8
+  c daw-mode-on "$(daw-mode status 2>&1 | tr -s '\n ' ' ' | cut -c1-1500)"
+  su -s /bin/sh "${live}" -c 'daw-mode auto' >/dev/null 2>&1; sleep 8
+  c daw-mode-auto "$(daw-mode status 2>&1 | tr -s '\n ' ' ' | cut -c1-1500)"
+fi
+if [ -n "${live}" ] && command -v latency-check >/dev/null; then
+  c latency-check "$(su -s /bin/sh "${live}" -c 'timeout 300 latency-check --seconds 3 --json - 2>&1; echo "exit=$?"' | tr -s '\n ' ' ' | sed 's/^\(.\{0,1200\}\).*\(exit=[0-9]*\) *$/\1 \2/')"
+fi
+# Name, language, time zone and keyboard (D-049).
+c pretty-name "$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release | tr -d '"')"
+c os-id "$(sed -n 's/^ID=//p' /etc/os-release)"
+c timezone "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')"
+if [ -n "${live}" ]; then
+  c session-lang "$(tr '\0' '\n' < "/proc/$(pgrep -o -u "${live}" -x gnome-shell)/environ" 2>/dev/null | sed -n 's/^LANG=//p')"
+fi
+c keyboard "$(sed -n 's/^XKB\(LAYOUT\|VARIANT\)=//p' /etc/default/keyboard | tr -d '"' | paste -sd :)"
 c shell-crashes "$(journalctl -b --no-pager 2>/dev/null | grep -ciE 'gnome-shell.*(segfault|core dump)|Process .*gnome-shell.* dumped core')"
 c js-errors "$(journalctl -b --no-pager 2>/dev/null | grep -c 'JS ERROR')"
 journalctl -b --no-pager -o short-monotonic 2>/dev/null | grep -iE 'JS ERROR|segfault|dumped core|extension.*error' | tail -n 30 | sed 's/^/ISOBUILDER-CHECK|journal|/'

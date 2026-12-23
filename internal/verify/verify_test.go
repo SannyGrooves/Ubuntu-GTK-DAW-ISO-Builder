@@ -25,7 +25,7 @@ ISOBUILDER-CHECK|begin|2026-12-21T12:00:00Z
 ISOBUILDER-CHECK|ready|yes
 ISOBUILDER-CHECK|ready-at|2026-12-21T12:01:10Z
 ISOBUILDER-CHECK|gdm|active
-ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1 --- console=ttyS0
+ISOBUILDER-CHECK|cmdline|BOOT_IMAGE=/casper/vmlinuz threadirqs preempt=full rcu_nocbs=all usbcore.autosuspend=-1 panic=30 --- console=ttyS0
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:gtk-theme|'WhiteSur-Dark'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:icon-theme|'t-os-icons27'
 ISOBUILDER-CHECK|gsettings:org.gnome.desktop.interface:cursor-theme|'WhiteSur-cursors'
@@ -67,6 +67,14 @@ ISOBUILDER-CHECK|win32-sdk-functions|231 of 234
 ISOBUILDER-CHECK|win32-exit|0
 ISOBUILDER-CHECK|win32-test|windows-program: ran, Microsoft Windows 10.0.19043 system32: found registry: read files: saved kernel-sync: no exit=0
 ISOBUILDER-CHECK|win32-ntsync-used|no
+ISOBUILDER-CHECK|wineasio| CLSID REG_SZ {48D0C522-BFCC-45CC-8B84-17F25F33E6E8} exit=0
+ISOBUILDER-CHECK|windows-plugins|exit=0
+ISOBUILDER-CHECK|daw-mode-unit|active
+ISOBUILDER-CHECK|daw-mode-on|{ "active": true, "mode": "on", "daws": [] }
+ISOBUILDER-CHECK|daw-mode-auto|{ "active": false, "mode": "auto", "daws": [] }
+ISOBUILDER-CHECK|latency-check|{ "seconds": 3 } exit=0
+ISOBUILDER-CHECK|pretty-name|T 1970.01.01
+ISOBUILDER-CHECK|os-id|ubuntu
 ISOBUILDER-CHECK|end|now
 `
 
@@ -419,6 +427,34 @@ func TestWin32Checks(t *testing.T) {
 		}
 		if m["bios:win32-dlls"] != c.dlls || m["bios:win32-ntsync-driver"] != c.driver || m["bios:win32-program"] != c.program || m["bios:win32-ntsync-used"] != c.used {
 			t.Errorf("%s: dlls=%q driver=%q program=%q used=%q", c.name, m["bios:win32-dlls"], m["bios:win32-ntsync-driver"], m["bios:win32-program"], m["bios:win32-ntsync-used"])
+		}
+	}
+}
+
+func TestEvaluateNewFeatures(t *testing.T) {
+	r := rec(t)
+	r.System.Options.Language, r.System.Options.Timezone, r.System.Options.Keyboard = "de_DE.UTF-8", "Europe/Berlin", "de"
+	good := strings.Replace(goodSerial, "ISOBUILDER-CHECK|end|", "ISOBUILDER-CHECK|session-lang|de_DE.UTF-8\nISOBUILDER-CHECK|timezone|Europe/Berlin\nISOBUILDER-CHECK|keyboard|de:\nISOBUILDER-CHECK|end|", 1)
+	ids := []string{"system:name", "system:language", "system:timezone", "system:keyboard", "system:cmdline:panic=30",
+		"audio:daw-mode-unit", "audio:daw-mode-switch", "audio:latency-check", "wine:wineasio", "wine:windows-plugins"}
+	status := func(serial string) map[string]Status {
+		m := map[string]Status{}
+		for _, c := range Evaluate("bios", &BootResult{Result: "finished"}, ParseSerial(serial), r) {
+			m[c.Group+":"+strings.TrimPrefix(c.ID, "bios:")] = c.Status
+		}
+		return m
+	}
+	for m, i := status(good), 0; i < len(ids); i++ {
+		if m[ids[i]] != Passed {
+			t.Errorf("%s = %q, want passed", ids[i], m[ids[i]])
+		}
+	}
+	bad := strings.NewReplacer("|pretty-name|T 1970", "|pretty-name|Ubuntu 24", "session-lang|de_DE", "session-lang|en_US", "Europe/Berlin", "Etc/UTC", "keyboard|de:", "keyboard|us:",
+		"panic=30 ", "", "daw-mode-unit|active", "daw-mode-unit|failed", `"active": true`, `"active": false`, `"seconds": 3 } exit=0`, `boom exit=1`,
+		"48D0C522", "00000000", "windows-plugins|exit=0", "windows-plugins|exit=1").Replace(good)
+	for m, i := status(bad), 0; i < len(ids); i++ {
+		if m[ids[i]] != Failed {
+			t.Errorf("%s = %q, want failed", ids[i], m[ids[i]])
 		}
 	}
 }
