@@ -255,6 +255,9 @@ func Generate(p project.Project) (Result, error) {
 	if p.Theme.Pack() == theme.IconsIcons27 && p.Theme.IconFolder == "" {
 		r.Pins = append(r.Pins, Pin{ID: theme.Icons27Pin, URL: theme.Icons27URL, Commit: theme.Icons27Commit, Licence: "none: Apple's artwork"})
 	}
+	if id, url, sum, ok := p.Theme.IconZipPin(); ok {
+		r.Pins = append(r.Pins, Pin{ID: id, URL: url, SHA256: sum, Licence: "none stated: drawn by the owner of Nix-DAW-OS"})
+	}
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
 			res.Problems = append(res.Problems, f.Message)
@@ -522,6 +525,11 @@ func steps(p project.Project, pl theme.Plan) []Step {
 			from = "your folder " + p.Theme.IconFolder
 		}
 		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make an icon theme over WhiteSur from the pictures in " + from})
+	}
+	if pack := p.Theme.Pack(); pack == theme.IconsCustom {
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make icon themes from your zip " + p.Theme.IconZip})
+	} else if _, _, _, ok := p.Theme.IconZipPin(); ok {
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make icon themes from the pinned " + pack + " pack"})
 	}
 	if p.Theme.Wallpaper {
 		what := map[string]string{theme.BackgroundDAWGTK: "the Ubuntu-DAW (GTK Edition) background",

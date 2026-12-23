@@ -58,7 +58,7 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "extract", Script: "10-extract.sh", Uses: []string{"lib/analyze.py", "lib/merge_layer.py"}, Reads: []string{"legacy.options.lean"}},
 		{ID: "fetch-pinned", Script: "15-fetch.sh", Uses: []string{"lib/aptcache.py"}, Reads: []string{"pins"}},
 		{ID: "chroot-up", Script: "20-chroot-up.sh", Chroot: true, Reads: []string{"source.suite", "packages"}},
-		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
+		{ID: "theme", WritesRoot: true, Script: "30-theme.sh", Chroot: true, Uses: []string{"lib/enabled_extensions.py", "lib/iconpack.py", "lib/iconzip.py", "vendor/background-daw-gtk.jpg", "vendor/background-daw-name.jpg", "vendor/wallpaper-light.jpg", "vendor/wallpaper-dark.jpg", "vendor/grub-background.jpg"}, Reads: []string{"theme", readOverlay + ":root/usr/share/glib-2.0/schemas/"}},
 		{ID: "audio", WritesRoot: true, Script: "40-audio.sh", Chroot: true, Uses: []string{"tuning/audio_latency.py", "tuning/dawmode.py", "tuning/dpc.py",
 			"tuning/latency-report", "tuning/latency-tray.py", "tuning/latency_check.py", "tuning/report_html.py"}, Reads: []string{"audio.enabled", "audio.packages", "audio.tools"}},
 		{ID: "legacy", WritesRoot: true, Script: "45-legacy.sh", Chroot: true, Reads: []string{"legacy.packages"}},

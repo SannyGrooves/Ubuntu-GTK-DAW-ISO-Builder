@@ -10,7 +10,7 @@ import (
 // checks the whole repository.
 func TestPythonTools(t *testing.T) {
 	py := python(t)
-	for _, dir := range []string{"tuning", "windows"} {
+	for _, dir := range []string{"lib", "tuning", "windows"} {
 		t.Run(dir, func(t *testing.T) {
 			cmd := exec.Command(py, "-m", "unittest", "discover", "-s", "tests")
 			cmd.Dir = dir

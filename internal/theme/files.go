@@ -17,6 +17,7 @@ func Files(osID string, pl Plan, o Options) overlay.Set {
 				Content: c})
 		}
 	}
+	s = append(s, o.lookFiles(osID, pl.release)...)
 	if o.Wallpaper {
 		// gnome-background-properties lists the wallpaper in Settings > Appearance.
 		s.Add(overlay.File{Path: "/usr/share/gnome-background-properties/" + osID + "-wallpapers.xml", Feature: "THM-WALLPAPER", Source: "gnome-control-center",

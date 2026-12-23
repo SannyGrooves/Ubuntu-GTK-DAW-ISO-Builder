@@ -178,6 +178,22 @@ type Options struct {
 	GrubTheme bool `yaml:"grub_theme" json:"grubTheme"`
 	// FlatpakTheme installs Flatpak and gives Flatpak apps the WhiteSur theme.
 	FlatpakTheme bool `yaml:"flatpak_theme" json:"flatpakTheme"`
+
+	// The look choices of D-048 (look.go). Zero values leave the image as it was before them.
+	IconZip         string   `yaml:"icon_zip,omitempty" json:"iconZip"` // the user's zip when IconPack is "custom"
+	Font            string   `yaml:"font,omitempty" json:"font"`        // "" is Ubuntu's own, or Inter with inter_font
+	FontSize        int      `yaml:"font_size,omitempty" json:"fontSize"`
+	MonoFont        string   `yaml:"mono_font,omitempty" json:"monoFont"`
+	MonoSize        int      `yaml:"mono_size,omitempty" json:"monoSize"`
+	Cursor          string   `yaml:"cursor,omitempty" json:"cursor"` // "" is WhiteSur
+	CursorSize      int      `yaml:"cursor_size,omitempty" json:"cursorSize"`
+	GlassStrength   string   `yaml:"glass_strength,omitempty" json:"glassStrength"` // subtle, standard, strong
+	GlassOptics     *int     `yaml:"glass_optics,omitempty" json:"glassOptics"`     // 0 to 300 per cent; nil follows the strength
+	GlassBlur       int      `yaml:"glass_blur,omitempty" json:"glassBlur"`         // 1 to 15; 0 follows the strength
+	TerminalScheme  string   `yaml:"terminal_scheme,omitempty" json:"terminalScheme"`
+	TerminalColors  []string `yaml:"terminal_colors,omitempty" json:"terminalColors"`
+	TerminalOpacity int      `yaml:"terminal_opacity,omitempty" json:"terminalOpacity"` // per cent
+	DockApps        []string `yaml:"dock_apps,omitempty" json:"dockApps"`               // .desktop names, in order
 }
 
 // DefaultOptions are the section 2 defaults: Dark, default accent, normal opacity.
@@ -227,7 +243,7 @@ func (o Options) Validate() error {
 	if o.DockIconSize < 16 || o.DockIconSize > 64 {
 		return fmt.Errorf("theme.dock_icon_size: %d is outside 16–64", o.DockIconSize)
 	}
-	return nil
+	return o.validateLook()
 }
 
 // Names are the installed theme directory names for the options (WhiteSur's naming:
@@ -261,7 +277,11 @@ func ThemeNames(o Options) Names {
 	if o.Scheme == "nord" {
 		iconAccent = "nord"
 	}
-	return Names{GTK: gtk, Icons: "WhiteSur" + destify(iconAccent) + "-" + strings.ToLower(color), Cursor: "WhiteSur-cursors"}
+	cursor := "WhiteSur-cursors"
+	if o.Cursor != "" {
+		cursor = o.Cursor
+	}
+	return Names{GTK: gtk, Icons: "WhiteSur" + destify(iconAccent) + "-" + strings.ToLower(color), Cursor: cursor}
 }
 
 // Severity of a finding.
@@ -330,6 +350,8 @@ type Plan struct {
 	LoginScreen        bool      `json:"loginScreen"` // WhiteSur gdm-theme.gresource alternative
 	GrubTheme          bool      `json:"grubTheme"`
 	Findings           []Finding `json:"findings,omitempty"`
+	glass              string    // extra settings lines of the glass effect
+	release            string
 }
 
 // UserThemesUUID is the User Themes extension UUID (S18, decision H6).
@@ -352,7 +374,7 @@ func shellAtLeast(shellMajor string, n int) bool {
 
 // Resolve matches the pins to the image (release "24.04" to "26.10", Shell major) and the options.
 func Resolve(p Pins, rel, shellMajor string, o Options) Plan {
-	pl := Plan{ShellMajor: shellMajor, Names: ThemeNames(o)}
+	pl := Plan{ShellMajor: shellMajor, Names: ThemeNames(o), glass: o.glassKeys(), release: rel}
 	pl.UserThemesPkg = "gnome-shell-extensions" // SC4: also installs the other bundled extensions, none enabled
 	if r, ok := release.Get(rel); ok {
 		pl.UserThemesPkg = r.UserThemesPackage // SC4: 24.04 has no split package; every later release does
@@ -410,9 +432,7 @@ func Resolve(p Pins, rel, shellMajor string, o Options) Plan {
 				Message: fmt.Sprintf("No pinned release of the %s add-on lists GNOME Shell %s, so it is left out of this image.", opt, shellMajor)})
 		}
 	}
-	if o.InterFont {
-		pl.Packages = append(pl.Packages, "fonts-inter")
-	}
+	pl.Packages = append(pl.Packages, o.lookPackages()...)
 	if o.FilePreview {
 		pl.Packages = append(pl.Packages, "gnome-sushi")
 	}
@@ -507,7 +527,7 @@ func extensionDefaults(uuid string, pl Plan) (schema, keys string) {
 		// by default upstream and stay off here. Two blurs on one surface show through each other,
 		// so Blur my Shell gives way wherever there is glass and keeps the rest (the overview).
 		return glassSchema, fmt.Sprintf("top-bar-style='pill'\nenable-desktop-menu-glass=true\nenable-glass-clock=false\n"+
-			"enable-launcher=false\nblur-my-shell-override=%t\n", pl.BlurEnabled)
+			"enable-launcher=false\nblur-my-shell-override=%t\n%s", pl.BlurEnabled, pl.glass)
 	}
 	return "", ""
 }
@@ -554,10 +574,7 @@ func Override(osID string, pl Plan, o Options) string {
 	for _, sec := range []string{"", ":ubuntu"} {
 		fmt.Fprintf(&b, "\n[org.gnome.desktop.interface%s]\n", sec)
 		fmt.Fprintf(&b, "gtk-theme='%s'\nicon-theme='%s'\ncursor-theme='%s'\ncolor-scheme='%s'\n", pl.Names.GTK, IconThemeName(osID, pl, o), pl.Names.Cursor, scheme)
-		if o.InterFont {
-			// Inter 4.0 from fonts-inter registers the family "Inter". Keys exist since GNOME 41.
-			b.WriteString("font-name='Inter 11'\ndocument-font-name='Inter 11'\nfont-antialiasing='grayscale'\nfont-hinting='slight'\n")
-		}
+		b.WriteString(o.interfaceKeys())
 		if pl.AccentColor != "" {
 			fmt.Fprintf(&b, "accent-color='%s'\n", pl.AccentColor)
 		}
@@ -566,6 +583,10 @@ func Override(osID string, pl Plan, o Options) string {
 		if len(pl.DisabledExtensions) > 0 {
 			fmt.Fprintf(&b, "disabled-extensions=['%s']\n", strings.Join(pl.DisabledExtensions, "', '"))
 		}
+		if len(o.DockApps) > 0 {
+			fmt.Fprintf(&b, "favorite-apps=['%s']\n", strings.Join(o.DockApps, "', '"))
+		}
+		b.WriteString(o.terminalKeys(osID, pl.release, sec))
 		if o.Wallpaper {
 			fmt.Fprintf(&b, "\n[org.gnome.desktop.background%s]\npicture-uri='file://%s'\npicture-uri-dark='file://%s'\npicture-options='zoom'\n",
 				sec, o.WallpaperPath(osID, "light"), o.WallpaperPath(osID, "dark"))

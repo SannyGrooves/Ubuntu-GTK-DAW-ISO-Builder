@@ -184,6 +184,17 @@ if [ "$(t icon_pack)" = macos27 ]; then
   printf 'Application icons exported from another vendor'"'"'s system (https://github.com/zagnut531/macOS-27-Icons).\nThe source states no licence: do not publish or sell an image that holds them.\n' \
     > "${ROOT}/usr/share/doc/${OS_ID}-icons27/README"
 fi
+case "$(t icon_pack)" in
+  daw-os-glass | daw-os | custom)
+    # Whole icon themes from a zip (D-048): a pinned download, or the user's own file.
+    zip=$(t icon_zip)
+    [ "$(t icon_pack)" = custom ] || zip="${CACHE}/icons-$(t icon_pack).zip"
+    [ -f "${zip}" ] || die "icon zip not found: ${zip:-none chosen on page 6}"
+    msg=$(python3 -I "${ENGINE_DIR}/lib/iconzip.py" "${zip}" "${ROOT}/usr/share/icons" "${icon_theme}" \
+      "$(t icon_name),Adwaita" "$(t color)" 2>&1) || die "icon pack: ${msg}"
+    progress running "theme-icon-pack: ${msg}"
+    ;;
+esac
 [ -f "${ROOT}/usr/share/icons/${icon_theme}/index.theme" ] || die "icon theme ${icon_theme} is not in the image"
 if [ "$(t wallpaper)" = true ]; then
   progress running "theme-wallpaper"
@@ -238,6 +249,8 @@ if [ "$(t grub_theme)" = true ]; then
   mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes"
   cp "${g2}/LICENSE" "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes/" 2> /dev/null || :
 fi
+
+[ -d "${ROOT}/usr/share/icons/$(t cursor_name)/cursors" ] || die "cursor theme $(t cursor_name) is not in the image"
 
 progress running "theme-defaults"
 ov="/usr/share/glib-2.0/schemas/99_${OS_ID}.gschema.override"

@@ -102,6 +102,9 @@ type InputTheme struct {
 	IconTheme  string          `json:"icon_theme"`
 	IconFolder string          `json:"icon_folder,omitempty"`
 	IconMap    []theme.IconMap `json:"icon_map,omitempty"`
+	IconZip    string          `json:"icon_zip,omitempty"` // the user's zip
+	Color      string          `json:"color"`              // dark or light
+	CursorName string          `json:"cursor_name"`
 }
 
 // InputAudio for 40-audio.sh.
@@ -165,6 +168,7 @@ type Paths struct {
 	// The user's own picture and icon folder as the build environment sees them ("" when unused).
 	BackgroundFile string
 	IconFolder     string
+	IconZip        string
 	// The user's Windows files, by host path.
 	Windows map[string]string
 }
@@ -189,7 +193,8 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			FirefoxDir: theme.FirefoxChromeDir(p.ID), GrubTheme: pl.GrubTheme, GrubDir: theme.GrubThemeDir(p.ID),
 			WallpaperLight: p.Theme.WallpaperPath(p.ID, "light"), WallpaperDark: p.Theme.WallpaperPath(p.ID, "dark"),
 			Background: p.Theme.Backdrop(), BackgroundFile: paths.BackgroundFile,
-			IconPack: p.Theme.Pack(), IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), IconFolder: paths.IconFolder},
+			IconPack: p.Theme.Pack(), IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), IconFolder: paths.IconFolder, IconZip: paths.IconZip,
+			Color: p.Theme.Color, CursorName: pl.Names.Cursor},
 		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages, Tools: p.Audio.Tools()},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
 		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, BuildOnly: r.Wine.BuildOnly, I386: r.Wine.I386, Options: toMap(p.Wine)},
