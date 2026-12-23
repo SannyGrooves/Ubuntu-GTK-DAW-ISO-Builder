@@ -39,6 +39,7 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | WhiteSur cursors (S44) | **GPL-3.0** | Installed from git at a pinned commit | As for the icon theme. |
 | User Themes extension (S18) | GPL-2.0-or-later | Ubuntu package (`gnome-shell-extensions` on 24.04, `gnome-shell-extension-user-theme` on 26.04, SC4) | The package ships its copyright file; the manifest records the version. |
 | Blur my Shell (S17) | GPL-3.0-or-later | Upstream release zip at a pinned tag and sha256 (not packaged by Ubuntu, SC4) | Ship its licence and make the source available (the release zip is its JavaScript source; record the tag and sha256 in the manifest). |
+| Liquid Glass (glass effect, opt-in, D-045) | MIT; bundled clock fonts OFL-1.1 | Installed from git at a pinned commit | Ship `LICENSE` in `/usr/share/doc/<os-id>-ext-liquid-glass/`; the font licences ship beside the fonts in the extension folder. |
 | rtcqs (S49, now on Codeberg) | MIT | PyPI sdist 0.6.7, pinned by sha256 (P0-06) | Ship `LICENSE`. |
 | WineHQ Wine packages (S52) | LGPL-2.1-or-later | WineHQ apt repository, version held (SC5) | The packages carry their copyright files. |
 | Ubuntu `wine` (fallback) | LGPL-2.1-or-later | Ubuntu archive | As above. |

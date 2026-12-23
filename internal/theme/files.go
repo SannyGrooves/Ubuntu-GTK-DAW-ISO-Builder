@@ -11,6 +11,12 @@ import (
 // engine/30-theme.sh from pinned or vendored sources.
 func Files(osID string, pl Plan, o Options) overlay.Set {
 	var s overlay.Set
+	for _, e := range pl.Extensions {
+		if c := ExtensionOverride(osID, e.UUID, pl); c != "" {
+			s.Add(overlay.File{Path: "/usr/share/gnome-shell/extensions/" + e.UUID + "/schemas/99_" + osID + ".gschema.override", Feature: "THM-DEFAULTS", Source: "S20",
+				Content: c})
+		}
+	}
 	if o.Wallpaper {
 		// gnome-background-properties lists the wallpaper in Settings > Appearance.
 		s.Add(overlay.File{Path: "/usr/share/gnome-background-properties/" + osID + "-wallpapers.xml", Feature: "THM-WALLPAPER", Source: "gnome-control-center",

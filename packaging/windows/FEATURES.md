@@ -68,12 +68,12 @@ names masked.
 - On by default: Blur my Shell, Inter font with greyscale antialiasing and slight hinting, space-bar file preview
   (Sushi), magic lamp minimise, rounded window corners, a system menu in the top bar (neutral icon), Search Light
   on Ctrl+Space, and the builder's own light and dark wallpaper.
-- Off by default: global menu bar (GNOME 48 and newer, so 25.04 and later, experimental), dock magnification
+- Off by default: glass effect on the top bar, dock, menus, notifications and pop-ups (Liquid Glass), global menu bar (GNOME 48 and newer, so 25.04 and later, experimental), dock magnification
   (Dash2Dock Lite instead of Ubuntu Dock), WhiteSur login screen (registered as a GDM theme alternative, so Yaru
   updates do not undo it), WhiteSur Firefox theme (copied into each profile at login), boot menu theme on the
   installed system (3-second menu), and Flatpak apps themed.
 - Every extension is pinned to a commit; rounded corners ships as a checksummed build of pinned commits.
-- Weak machines turn the magic lamp and rounded corners off at first login, like blur.
+- Weak machines turn the magic lamp, rounded corners and the glass effect off at first login, like blur.
 
 **Updates**
 - Automatic updates off by default: apt periodic jobs off, the update notifier hidden for new users, snap

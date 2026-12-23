@@ -256,6 +256,29 @@
       "option": "globalMenu"
     },
     {
+      "id": "ext-liquid-glass",
+      "name": "Liquid Glass",
+      "source_id": "docs/decisions.md D-045",
+      "kind": "git",
+      "url": "https://github.com/ryohsuke1231/liquid-glass",
+      "commit": "9962d0b2b8c407037744c3eb4715c59af4a7eab8",
+      "licence": "MIT",
+      "licence_files": [
+        "LICENSE"
+      ],
+      "uuid": "liquid-glass@thinkingcoding1231.gmail.com",
+      "subdir": "liquid-glass@thinkingcoding1231.gmail.com",
+      "shell_versions": [
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51"
+      ],
+      "option": "glassEffect"
+    },
+    {
       "id": "grub2-themes",
       "name": "GRUB2 themes (WhiteSur layout; vendor icons removed, own background)",
       "source_id": "docs/whitesur-addons-report.md",

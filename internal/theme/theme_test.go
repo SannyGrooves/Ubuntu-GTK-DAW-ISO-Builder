@@ -244,6 +244,64 @@ func TestAddonPageExtras(t *testing.T) {
 	}
 }
 
+// The glass effect (D-045): opt-in, one pin for every supported Shell, only the glass switched on,
+// and the same defaults in the extension's own schema folder, the one GNOME Shell reads.
+func TestGlassEffect(t *testing.T) {
+	p, _ := LoadPins()
+	o := DefaultOptions()
+	if hasUUID(Resolve(p, "24.04", "46", o).Extensions, GlassUUID) {
+		t.Error("the glass effect must be off by default")
+	}
+	o.GlassEffect = true
+	path := "/usr/share/gnome-shell/extensions/" + GlassUUID + "/schemas/99_my-os.gschema.override"
+	for rel, shell := range map[string]string{"24.04": "46", "24.10": "47", "25.04": "48", "25.10": "49", "26.04": "50", "26.10": "51"} {
+		pl := Resolve(p, rel, shell, o)
+		if !hasUUID(pl.Extensions, GlassUUID) || !contains(pl.ExtraExtensions, GlassUUID) {
+			t.Errorf("shell %s: glass not installed and enabled: %+v", shell, pl.Extensions)
+		}
+		var own string
+		for _, f := range Files("my-os", pl, o) {
+			if f.Path == path {
+				own = f.Content
+			}
+		}
+		system := Override("my-os", pl, o)
+		for _, want := range []string{"top-bar-style='pill'", "enable-glass-clock=false", "enable-launcher=false", "blur-my-shell-override=true"} {
+			if !strings.Contains(own, want) || strings.Count(system, want) != 2 {
+				t.Errorf("shell %s: %q missing from the extension's or the system override", shell, want)
+			}
+		}
+	}
+	o.Blur = false
+	if c := ExtensionOverride("my-os", GlassUUID, Resolve(p, "24.04", "46", o)); !strings.Contains(c, "blur-my-shell-override=false") {
+		t.Errorf("nothing to override with Blur my Shell off: %s", c)
+	}
+	warned := func(o Options) bool {
+		for _, f := range Resolve(p, "24.04", "46", o).Findings {
+			if f.ID == "THM-GLASS-DOCK" {
+				return true
+			}
+		}
+		return false
+	}
+	if warned(o) {
+		t.Error("dock warning without the magnifying dock")
+	}
+	o.DockMagnify = true
+	if !warned(o) {
+		t.Error("no warning that the magnifying dock gets no glass")
+	}
+}
+
+// The search launcher's shortcut must reach the extension: its own schema has no shortcut.
+func TestSearchShortcutReachesExtension(t *testing.T) {
+	p, _ := LoadPins()
+	c := ExtensionOverride("my-os", SearchLightUUID, Resolve(p, "24.04", "46", DefaultOptions()))
+	if !strings.Contains(c, "[org.gnome.shell.extensions.search-light]\nshortcut-search=['<Control>space']") {
+		t.Errorf("search launcher override: %q", c)
+	}
+}
+
 func TestAddonsCatalog(t *testing.T) {
 	p, _ := LoadPins()
 	keys := map[string]bool{}
@@ -253,7 +311,7 @@ func TestAddonsCatalog(t *testing.T) {
 			t.Errorf("%s is unavailable without a reason", a.Key)
 		}
 	}
-	for _, k := range []string{"blur", "interFont", "filePreview", "magicLamp", "roundedCorners", "logoMenu", "searchLauncher",
+	for _, k := range []string{"blur", "interFont", "filePreview", "glassEffect", "magicLamp", "roundedCorners", "logoMenu", "searchLauncher",
 		"dockMagnify", "loginScreen", "wallpaper", "firefoxTheme", "grubTheme", "flatpakTheme"} {
 		if !keys[k] {
 			t.Errorf("%s should be available on 24.04", k)
