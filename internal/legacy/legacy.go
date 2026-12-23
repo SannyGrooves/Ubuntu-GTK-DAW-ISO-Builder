@@ -158,7 +158,7 @@ have = ast.literal_eval(cur) if cur.strip() else []
 for u in sys.argv[2:]:
     if u not in have:
         have.append(u)
-print(str(have))' "$cur" blur-my-shell@aunetx compiz-alike-magic-lamp-effect@hermes83.github.com rounded-window-corners@fxgn)
+print(str(have))' "$cur" blur-my-shell@aunetx compiz-alike-magic-lamp-effect@hermes83.github.com rounded-window-corners@fxgn liquid-glass@thinkingcoding1231.gmail.com)
   gsettings set org.gnome.shell disabled-extensions "$new"
   echo "reduced: $reason" > "$stamp"
 else

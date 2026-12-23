@@ -138,6 +138,8 @@ await step("page 7 Theme addon lists every add-on; unavailable ones are greyed w
   await page.getByTestId("addon-globalMenu").getByText(/Not available for this ISO: needs GNOME Shell 48/).waitFor();
   expect(await page.getByLabel("WhiteSur wallpapers").isDisabled(), "vendor wallpapers must not be offered");
   await page.getByTestId("addon-vendorWallpapers").getByText(/Not offered: copies of another vendor's wallpapers/).waitFor();
+  const glass = page.getByLabel("Glass effect");
+  expect(!(await glass.isChecked()) && !(await glass.isDisabled()), "glass effect must be offered and off by default");
   const grub = page.getByLabel("Boot menu theme");
   expect(!(await grub.isChecked()), "boot menu theme on by default");
   await grub.check();
@@ -156,7 +158,7 @@ await step("page 7 choices are saved with the project", async () => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("heading", { name: "8. Kernel adjustments" }).waitFor();
   const t = await page.evaluate(() => JSON.parse(localStorage.getItem("fake.project")).theme);
-  expect(t.grubTheme === true && t.magicLamp === true && t.wallpaper === true, "chosen add-ons not saved");
+  expect(t.glassEffect === true && t.grubTheme === true && t.magicLamp === true && t.wallpaper === true, "chosen add-ons not saved");
   expect(t.dockMagnify === false && t.firefoxTheme === false && t.globalMenu === false, "cleared add-ons saved as on");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("heading", { name: "7. Theme addon" }).waitFor();

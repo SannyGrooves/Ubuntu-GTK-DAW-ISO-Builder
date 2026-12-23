@@ -128,6 +128,10 @@ while IFS= read -r ext; do
   if ls "${edir}"/schemas/*.gschema.xml > /dev/null 2>&1; then
     cp "${edir}"/schemas/*.gschema.xml "${ROOT}/usr/share/glib-2.0/schemas/"
     rm -f "${edir}/schemas/gschemas.compiled"
+    # The Shell reads an extension's settings from its own schemas/ folder, so this image's
+    # defaults for it have to be compiled in here as well.
+    eov="/usr/share/gnome-shell/extensions/${euuid}/schemas/99_${OS_ID}.gschema.override"
+    if [ -f "${INPUT_DIR}/overlay/root${eov}" ]; then install -m 0644 "${INPUT_DIR}/overlay/root${eov}" "${ROOT}${eov}"; fi
     in_chroot glib-compile-schemas --strict "/usr/share/gnome-shell/extensions/${euuid}/schemas"
   fi
   chown -R root:root "${edir}"; chmod -R a+rX,go-w "${edir}"

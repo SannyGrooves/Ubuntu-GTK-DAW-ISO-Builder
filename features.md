@@ -13,11 +13,11 @@ status words above.
 ## Status summary
 
 <!-- generated:summary (isobuilder-cli report; do not edit by hand) -->
-142 features, counted from the tables below by `isobuilder-cli report`.
+143 features, counted from the tables below by `isobuilder-cli report`.
 
 | Status | Features |
 |---|---:|
-| done, unverified | 27 |
+| done, unverified | 28 |
 | done | 108 |
 | planned | 4 |
 | not run | 1 |
@@ -126,6 +126,7 @@ Open:
 | THM-30 | WhiteSur Firefox theme, copied into each profile at login (opt-in) | P2 | theme addon | done, unverified (D-025) |
 | THM-31 | Boot menu theme on the installed system (grub2-themes layout, own background, opt-in) | P2 | theme addon | done, unverified (D-025) |
 | THM-32 | GNOME Shell 47 to 51 (Ubuntu 24.10 to 26.10): WhiteSur Shell theme on 51 with a warning, Logo Menu 51 pin, login-screen theme refused above Shell 50, three add-ons left out on 51 with the reason (D-027) | P2 | — | done, unverified (not booted) |
+| THM-33 | Glass effect (Liquid Glass, opt-in, Shell 46 to 51): top bar, dock, menus, notifications and pop-ups; off at first login on weak machines | P2 | theme addon | done, unverified (loaded and seen in a headless Shell, not in a booted ISO, D-045) |
 
 ## System updates (UPD)
 | ID | Feature | Pri | Phase | Status |

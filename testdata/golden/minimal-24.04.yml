@@ -87,6 +87,7 @@ theme:
     rounded_corners: true
     dock_magnify: false
     global_menu: false
+    glass_effect: false
     wallpaper: true
     background: builder
     icon_pack: macos27
@@ -202,7 +203,7 @@ overlay_files:
     layer: root
     feature: LEG-ADAPTIVE
     source: section 9
-    sha256: 57af3b4fd44f0ca18e6acbf84bffa37ba11d932fa21b1a7aeb112a58920d970d
+    sha256: ad634a0d8c50379c4468c22f84751d373db7b8f267eba4a94e4306b1d42885a5
   - path: /usr/share/glib-2.0/schemas/99_studio-desk.gschema.override
     mode: "0644"
     layer: root
@@ -215,6 +216,12 @@ overlay_files:
     feature: THM-WALLPAPER
     source: gnome-control-center
     sha256: 8a44493560db195bab534d5e47970a50abd6117ab43f211ea35c4df35029c06e
+  - path: /usr/share/gnome-shell/extensions/search-light@icedman.github.com/schemas/99_studio-desk.gschema.override
+    mode: "0644"
+    layer: root
+    feature: THM-DEFAULTS
+    source: S20
+    sha256: c140cabf85d3af06c83a85348bf2532b1b3b265151e24a541cb78fbee1343a63
 steps:
   - id: verify-source
     stage: 05-verify.sh

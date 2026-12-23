@@ -85,7 +85,7 @@ On by default: Blur my Shell, the Inter font with smooth text, space-bar file pr
 effect, rounded window corners, a system menu in the top bar, the Ctrl+Space search launcher and the builder's own
 wallpaper (light and dark). The magic lamp and rounded corners turn themselves off on weak machines.
 
-Off by default: a global menu bar (25.04 and later), dock magnification (replaces Ubuntu Dock, so the dock settings on
+Off by default: the glass effect (clear glass on the top bar, dock, menus and pop-ups; needs a GPU), a global menu bar (25.04 and later), dock magnification (replaces Ubuntu Dock, so the dock settings on
 step 6 no longer apply), the login screen theme, the Firefox theme, a boot menu theme on the installed system, and
 Flatpak apps themed (installs Flatpak; add Flathub yourself).
 

@@ -194,7 +194,7 @@ func TestThemeStepsAlwaysPresent(t *testing.T) {
 func TestThemeAddonPageAllOn(t *testing.T) {
 	p := base("26.04")
 	o := &p.Theme
-	o.LoginScreen, o.DockMagnify, o.GlobalMenu, o.FirefoxTheme, o.GrubTheme, o.FlatpakTheme = true, true, true, true, true, true
+	o.LoginScreen, o.DockMagnify, o.GlobalMenu, o.FirefoxTheme, o.GrubTheme, o.FlatpakTheme, o.GlassEffect = true, true, true, true, true, true, true
 	res, err := Generate(p)
 	if err != nil {
 		t.Fatal(err)
@@ -206,7 +206,7 @@ func TestThemeAddonPageAllOn(t *testing.T) {
 	for _, pin := range res.Recipe.Pins {
 		pins[pin.ID] = pin
 	}
-	for _, id := range []string{"ext-rounded-corners", "ext-dash2dock-lite", "ext-global-menu", "grub2-themes"} {
+	for _, id := range []string{"ext-rounded-corners", "ext-dash2dock-lite", "ext-global-menu", "ext-liquid-glass", "grub2-themes"} {
 		if _, ok := pins[id]; !ok {
 			t.Errorf("pin %s missing", id)
 		}
@@ -242,7 +242,7 @@ func TestThemeAddonPageAllOn(t *testing.T) {
 	// Off by default: none of the optional pins are fetched.
 	def, _ := Generate(base("26.04"))
 	for _, pin := range def.Recipe.Pins {
-		if pin.ID == "grub2-themes" || pin.ID == "ext-global-menu" || pin.ID == "ext-dash2dock-lite" {
+		if pin.ID == "grub2-themes" || pin.ID == "ext-global-menu" || pin.ID == "ext-dash2dock-lite" || pin.ID == "ext-liquid-glass" {
 			t.Errorf("pin %s present with the add-on off", pin.ID)
 		}
 	}
