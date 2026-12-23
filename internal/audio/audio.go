@@ -24,7 +24,10 @@
 package audio
 
 import (
+	"encoding/json"
 	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"isobuilder/internal/overlay"
@@ -47,19 +50,32 @@ type Options struct {
 	DMALatency        bool `yaml:"cpu_dma_latency" json:"cpuDmaLatency"`  // audio group may write /dev/cpu_dma_latency
 	HDAPowerSaveOff   bool `yaml:"hda_power_save_off" json:"hdaPowerSaveOff"`
 	Rtcqs             bool `yaml:"rtcqs" json:"rtcqs"`
+
+	// Tools and settings taken over from Nix-DAW-OS (D-046). omitempty: a project confirmed before
+	// they existed keeps its recipe byte for byte.
+	DAWMode         bool     `yaml:"daw_mode,omitempty" json:"dawMode"`                  // tune while a music program runs, undo afterwards
+	DAWModeAlways   bool     `yaml:"daw_mode_always,omitempty" json:"dawModeAlways"`     // from the start, without a music program
+	DAWModePrograms []string `yaml:"daw_mode_programs,omitempty" json:"dawModePrograms"` // more programs that switch it on
+	LatencyChecker  bool     `yaml:"latency_checker,omitempty" json:"latencyChecker"`
+	LatencyTray     bool     `yaml:"latency_tray,omitempty" json:"latencyTray"`
+	Tickless        bool     `yaml:"tickless,omitempty" json:"tickless"`        // off by default: nohz_full=all
+	IdlePoll        bool     `yaml:"idle_poll,omitempty" json:"idlePoll"`       // off by default: full power, all the time
+	PowerParams     bool     `yaml:"power_params,omitempty" json:"powerParams"` // off by default: small power-saving features off
+	RateSwitch      bool     `yaml:"rate_switch,omitempty" json:"rateSwitch"`   // PipeWire follows the program's sample rate
 }
 
 // Defaults: on, with every confirmed low-regret item; mitigations stay on (rule 11).
 func Defaults() Options {
 	return Options{Enabled: true, ThreadIRQs: true, PreemptFull: true, RCUNoCBs: true, Governor: true, USBAutosuspendOff: true,
-		RTIRQ: true, Quantum: 128, Rate: 48000, Rtcqs: true, DMALatency: true, HDAPowerSaveOff: true}
+		RTIRQ: true, Quantum: 128, Rate: 48000, Rtcqs: true, DMALatency: true, HDAPowerSaveOff: true,
+		DAWMode: true, LatencyChecker: true, LatencyTray: true}
 }
 
 // ValidQuanta are the power-of-two sizes offered (PipeWire's quantum is a sample count).
-var ValidQuanta = []int{64, 128, 256, 512, 1024}
+var ValidQuanta = []int{32, 64, 128, 256, 512, 1024, 2048}
 
 // ValidRates offered on page 8.
-var ValidRates = []int{44100, 48000, 96000}
+var ValidRates = []int{44100, 48000, 88200, 96000, 176400, 192000}
 
 // Validate checks the option values.
 func (o Options) Validate() error {
@@ -75,8 +91,19 @@ func (o Options) Validate() error {
 	if o.RTIRQ && !o.ThreadIRQs {
 		return fmt.Errorf("audio.rtirq needs audio.threadirqs: rtirq only reprioritizes threaded interrupt handlers")
 	}
+	for _, n := range o.DAWModePrograms {
+		if !programRe.MatchString(n) {
+			return fmt.Errorf("audio.daw_mode_programs: %q: give the program's file name, such as bitwig-studio (letters, digits, '.', '_', '-', at most 64)", n)
+		}
+	}
+	if o.LatencyTray && !o.LatencyChecker && !o.DAWMode {
+		return fmt.Errorf("audio.latency_tray needs audio.latency_checker or audio.daw_mode: the icon shows what they report")
+	}
 	return nil
 }
+
+// programRe: a file name DAW mode looks for, matched as plain text by dawmode.py.
+var programRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 func intIn(v int, l []int) bool {
 	for _, x := range l {
@@ -115,11 +142,25 @@ func (o Options) KernelParams(preemptDynamic bool) []string {
 	if o.SMTOff {
 		p = append(p, "nosmt")
 	}
+	if o.Tickless {
+		// Needs CONFIG_NO_HZ_FULL, which Ubuntu's kernel has. The boot core keeps its tick.
+		p = append(p, "nohz_full=all")
+	}
+	if o.IdlePoll {
+		p = append(p, "idle=poll")
+	}
+	if o.PowerParams {
+		p = append(p, PowerParams...)
+	}
 	if o.MitigationsOff {
 		p = append(p, "mitigations=off")
 	}
 	return p
 }
+
+// PowerParams switch off power saving and housekeeping that delay a core now and then (kernel
+// documentation, admin-guide/kernel-parameters).
+var PowerParams = []string{"pcie_aspm.policy=performance", "workqueue.power_efficient=0", "nmi_watchdog=0", "skew_tick=1"}
 
 // CStateParams keep the CPU out of deep idle states, whose wake-up time causes xruns (S58).
 var CStateParams = []string{"processor.max_cstate=1", "intel_idle.max_cstate=1"}
@@ -134,6 +175,9 @@ func (o Options) Packages() []string {
 	if o.RTIRQ {
 		pk = append(pk, "rtirq-init")
 	}
+	if o.LatencyTray {
+		pk = append(pk, "python3-gi", "gir1.2-gtk-3.0", "gir1.2-ayatanaappindicator3-0.1")
+	}
 	return pk
 }
 
@@ -146,8 +190,13 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 	s.Add(overlay.File{Path: "/etc/security/limits.d/95-" + osID + "-audio.conf", Feature: "AUD-LIMITS", Source: "S46, S49, linuxaudio wiki",
 		Content: "# ISO Builder audio profile: real-time limits for the audio group.\n" +
 			"@audio - rtprio 95\n@audio - memlock unlimited\n@audio - nice -19"})
+	sysctl := fmt.Sprintf("# ISO Builder audio profile.\nvm.swappiness = %d", swappiness)
+	if o.PowerParams {
+		// No memory compaction in the background: it moves pages while audio runs.
+		sysctl += "\nvm.compaction_proactiveness = 0"
+	}
 	s.Add(overlay.File{Path: "/etc/sysctl.d/95-" + osID + "-audio.conf", Feature: "AUD-SYSCTL", Source: "S46 (linuxaudio wiki), S49",
-		Content: fmt.Sprintf("# ISO Builder audio profile.\nvm.swappiness = %d", swappiness)})
+		Content: sysctl})
 	if params := o.KernelParams(preemptDynamic); len(params) > 0 {
 		// grub-mkconfig sources /etc/default/grub.d/*.cfg after /etc/default/grub (read in the
 		// 24.04 root, /usr/sbin/grub-mkconfig line 164), so appending keeps the installer's values.
@@ -157,7 +206,7 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 	}
 	s.Add(overlay.File{Path: "/etc/pipewire/pipewire.conf.d/95-" + osID + "-lowlatency.conf", Feature: "AUD-PIPEWIRE", Source: "S48, S46",
 		Content: fmt.Sprintf("# ISO Builder audio profile: low-latency clock (property names from pipewire.conf).\n"+
-			"context.properties = {\n    default.clock.rate    = %d\n    default.clock.quantum = %d\n}", o.Rate, o.Quantum)})
+			"context.properties = {\n    default.clock.rate    = %d\n    default.clock.quantum = %d%s\n}", o.Rate, o.Quantum, o.clockExtra())})
 	if o.Governor {
 		s.Add(overlay.File{Path: "/etc/systemd/system/" + osID + "-cpu-performance.service", Feature: "AUD-GOVERNOR", Source: "S46, S49",
 			Content: "[Unit]\nDescription=ISO Builder: CPU frequency governor 'performance' (audio profile)\n" +
@@ -192,9 +241,13 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 				"DEVPATH==\"/devices/virtual/misc/cpu_dma_latency\", OWNER=\"root\", GROUP=\"audio\", MODE=\"0660\""})
 	}
 	if o.HDAPowerSaveOff {
+		ac97 := ""
+		if o.PowerParams {
+			ac97 = "\noptions snd_ac97_codec power_save=0"
+		}
 		s.Add(overlay.File{Path: "/etc/modprobe.d/95-" + osID + "-audio.conf", Feature: "AUD-HDAPOWER", Source: "S59",
 			Content: "# ISO Builder audio profile: no HD-audio power saving (avoids clicks at power-down/up).\n" +
-				"options snd_hda_intel power_save=0 power_save_controller=N"})
+				"options snd_hda_intel power_save=0 power_save_controller=N" + ac97})
 	}
 	// S58's measurement. The audio group's limits (rtprio 95, memlock unlimited) let the user run
 	// it at priority 80 without sudo; -q prints only the summary after the 10,000 loops (~10 s).
@@ -202,6 +255,75 @@ func (o Options) Files(osID string, preemptDynamic bool, swappiness int) overlay
 		Content: "[Desktop Entry]\nType=Application\nName=Audio latency test (cyclictest)\nComment=Measures scheduling latency for about 10 seconds; Max under 200 µs is good\n" +
 			"Exec=sh -c \"echo 'Measuring for about 10 seconds...'; cyclictest -t1 -p80 -i1000 -n -l 10000 -q; echo; echo 'Max under 200 us is good for low-latency audio.'; read -p 'Press Enter to close.' x\"\n" +
 			"Terminal=true\nCategories=AudioVideo;Audio;Settings;"})
+	return append(s, o.tuningFiles(osID)...)
+}
+
+// clockExtra are the PipeWire clock lines only some choices need. PipeWire starts with its limits
+// at 32 and 2048 samples (pipewire.conf), so every offered buffer fits without changing them.
+func (o Options) clockExtra() string {
+	if !o.RateSwitch {
+		return ""
+	}
+	rates := []string{strconv.Itoa(o.Rate)}
+	for _, r := range ValidRates {
+		if r != o.Rate {
+			rates = append(rates, strconv.Itoa(r))
+		}
+	}
+	return "\n    default.clock.allowed-rates = [ " + strings.Join(rates, " ") + " ]"
+}
+
+// TuningDir holds DAW mode, the Latency Checker and its tray icon in the image (engine/tuning).
+const TuningDir = "/usr/lib/daw-tuning"
+
+// Tools are the commands 40-audio.sh installs from engine/tuning.
+func (o Options) Tools() []string {
+	var t []string
+	if !o.Enabled {
+		return t
+	}
+	if o.DAWMode {
+		t = append(t, "daw-mode")
+	}
+	if o.LatencyChecker {
+		t = append(t, "latency-check", "latency-report")
+	}
+	if o.LatencyTray {
+		t = append(t, "latency-tray")
+	}
+	return t
+}
+
+func (o Options) tuningFiles(osID string) overlay.Set {
+	var s overlay.Set
+	if o.DAWMode {
+		extra := o.DAWModePrograms
+		if extra == nil {
+			extra = []string{}
+		}
+		conf, _ := json.MarshalIndent(struct {
+			Extra  []string `json:"extra"`
+			Always bool     `json:"always"`
+		}{extra, o.DAWModeAlways}, "", "  ")
+		s.Add(overlay.File{Path: "/etc/daw-mode.json", Feature: "AUD-DAWMODE", Source: "Nix-DAW-OS", Content: string(conf)})
+		// Root with one capability: it writes the CPU governor and moves sound interrupts up. The
+		// audio group switches it by hand through /run/daw-mode/override.
+		s.Add(overlay.File{Path: "/etc/systemd/system/daw-mode.service", Feature: "AUD-DAWMODE", Source: "Nix-DAW-OS",
+			Content: "[Unit]\nDescription=DAW mode: tunes the machine while a music program runs\n\n" +
+				"[Service]\nExecStart=/usr/bin/daw-mode daemon\nRestart=on-failure\nGroup=audio\nRuntimeDirectory=daw-mode\nRuntimeDirectoryMode=0775\n" +
+				"CapabilityBoundingSet=CAP_SYS_NICE\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateNetwork=yes\nPrivateTmp=yes\nRestrictAddressFamilies=AF_UNIX\n\n" +
+				"[Install]\nWantedBy=multi-user.target"})
+	}
+	if o.LatencyChecker {
+		s.Add(overlay.File{Path: "/usr/share/applications/latency-checker.desktop", Feature: "AUD-CHECKER", Source: "Nix-DAW-OS",
+			Content: "[Desktop Entry]\nType=Application\nName=Latency Checker\nComment=Finds what interrupts the sound and shows a report\n" +
+				"Exec=/usr/bin/latency-report\nIcon=utilities-system-monitor\nTerminal=true\nCategories=AudioVideo;Audio;"})
+	}
+	if o.LatencyTray {
+		s.Add(overlay.File{Path: "/etc/xdg/autostart/" + osID + "-latency-tray.desktop", Feature: "AUD-TRAY", Source: "Nix-DAW-OS",
+			Content: "[Desktop Entry]\nType=Application\nName=Latency status icon\nComment=DAW mode and the last latency check in the top bar\n" +
+				"Exec=/usr/bin/latency-tray\nIcon=utilities-system-monitor\nX-GNOME-Autostart-Delay=5"})
+	}
 	return s
 }
 
@@ -213,6 +335,9 @@ func (o Options) Units(osID string) []string {
 	u := []string{osID + "-audio-group.service"}
 	if o.Governor {
 		u = append(u, osID+"-cpu-performance.service")
+	}
+	if o.DAWMode {
+		u = append(u, "daw-mode.service")
 	}
 	return u
 }

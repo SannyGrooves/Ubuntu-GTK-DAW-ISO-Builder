@@ -132,6 +132,9 @@ audio:
     cpu_dma_latency: true
     hda_power_save_off: true
     rtcqs: true
+    daw_mode: true
+    latency_checker: true
+    latency_tray: true
   kernel_params: []
   packages: []
   swappiness: 10
@@ -157,6 +160,7 @@ wine:
     ilok: false
     windows_apps: true
     win32_subsystem: true
+    wineasio: true
   packages: []
   hold: []
   i386: false

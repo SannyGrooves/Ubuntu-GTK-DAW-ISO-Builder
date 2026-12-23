@@ -2,6 +2,7 @@ package audio
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -78,5 +79,54 @@ func TestValidateAndFiles(t *testing.T) {
 		if !strings.Contains(strings.Join(paths, " "), want) {
 			t.Fatalf("missing %s in %v", want, paths)
 		}
+	}
+}
+
+// The tools and settings from Nix-DAW-OS (D-046).
+func TestTuning(t *testing.T) {
+	o := Defaults()
+	if got := fmt.Sprint(o.Tools()); got != "[daw-mode latency-check latency-report latency-tray]" {
+		t.Fatalf("tools: %s", got)
+	}
+	if !slices.Contains(o.Units("studio"), "daw-mode.service") {
+		t.Fatalf("units: %v", o.Units("studio"))
+	}
+	o.DAWModePrograms, o.DAWModeAlways = []string{"bitwig-studio"}, true
+	o.RateSwitch, o.PowerParams, o.Tickless, o.IdlePoll = true, true, true, true
+	if err := o.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, f := range o.Files("studio", true, 10) {
+		files[f.Path] = f.Content
+	}
+	for path, want := range map[string]string{
+		"/etc/daw-mode.json": `"bitwig-studio"`,
+		"/etc/pipewire/pipewire.conf.d/95-studio-lowlatency.conf": "default.clock.allowed-rates = [ 48000 44100 88200 96000 176400 192000 ]",
+		"/etc/sysctl.d/95-studio-audio.conf":                      "vm.compaction_proactiveness = 0",
+		"/etc/modprobe.d/95-studio-audio.conf":                    "options snd_ac97_codec power_save=0",
+		"/etc/default/grub.d/95-studio-audio.cfg":                 "nohz_full=all idle=poll pcie_aspm.policy=performance",
+		"/etc/systemd/system/daw-mode.service":                    "CapabilityBoundingSet=CAP_SYS_NICE",
+		"/usr/share/applications/latency-checker.desktop":         "Exec=/usr/bin/latency-report",
+		"/etc/xdg/autostart/studio-latency-tray.desktop":          "Exec=/usr/bin/latency-tray",
+	} {
+		if !strings.Contains(files[path], want) {
+			t.Errorf("%s: %q not in %q", path, want, files[path])
+		}
+	}
+	for _, bad := range []string{"", "a b", "../x", "x;y", strings.Repeat("a", 65)} {
+		o.DAWModePrograms = []string{bad}
+		if o.Validate() == nil {
+			t.Errorf("program %q accepted", bad)
+		}
+	}
+	// The options of a project saved before these existed: nothing is added.
+	old := Options{Enabled: true, Quantum: 128, Rate: 48000}
+	if len(old.Tools()) != 0 {
+		t.Fatalf("old project got tools: %v", old.Tools())
+	}
+	old.LatencyTray = true
+	if old.Validate() == nil {
+		t.Fatal("status icon accepted with nothing to show")
 	}
 }

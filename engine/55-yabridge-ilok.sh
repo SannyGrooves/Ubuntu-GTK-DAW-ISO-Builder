@@ -48,45 +48,28 @@ if [ "$(jget wine.options.ilok)" = true ] && [ -f "${built}" ]; then
   rm -rf "${ROOT}/opt/wine-${ver}"
   tar -xf "${built}" -C "${ROOT}/opt" --no-same-owner
 elif [ "$(jget wine.options.ilok)" = true ]; then
-  bld=$(mktemp -d "${WORK}/wine-ilok.XXXXXX")
-  mkdir "${bld}/upper" "${bld}/ovl" "${bld}/root"
-  unmount_build() {
-    local m
-    for m in run sys proc dev/pts dev ""; do
-      if mountpoint -q "${bld}/root/${m}"; then umount "${bld}/root/${m}" || return 1; fi
-    done
-  }
-  # Nothing is removed while something is still mounted below the folder.
-  drop_build() { if unmount_build; then rm -rf "${bld}/upper" "${bld}/ovl"; rmdir "${bld}/root" "${bld}"; fi; }
-  trap drop_build EXIT
-  mount -t overlay isobuilder-wine -o "lowerdir=${ROOT},upperdir=${bld}/upper,workdir=${bld}/ovl" "${bld}/root"
-  mount --bind /dev "${bld}/root/dev"
-  mount --bind /dev/pts "${bld}/root/dev/pts"
-  mount -t proc proc "${bld}/root/proc"
-  mount -t sysfs sysfs "${bld}/root/sys"
-  mount -t tmpfs tmpfs "${bld}/root/run"
-  in_build() {
-    chroot "${bld}/root" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive \
-      http_proxy="${http_proxy:-}" https_proxy="${https_proxy:-}" no_proxy="${no_proxy:-}" "$@"
-  }
+  # shellcheck source=lib/buildroot.sh
+  . "${ENGINE_DIR}/lib/buildroot.sh"
+  trap build_root_down EXIT
+  build_root_up wine-ilok
   progress running "Wine ${ver} for iLok: install the build tools (temporary)"
   # shellcheck disable=SC2086 # one word per package
   in_build apt-get install -y -q --no-install-recommends ${build_pkgs} >> "${log}" 2>&1 \
     || { tail -20 "${log}"; die "Wine ${ver}: cannot install the build tools"; }
-  mkdir -p "${bld}/root/usr/src/wine-src" "${bld}/root/usr/src/wine-build"
-  cp -a "${src}/." "${bld}/root/usr/src/wine-src/"
-  rm -rf "${bld}/root/usr/src/wine-src/.git"
+  mkdir -p "${BUILD_ROOT}/usr/src/wine-src" "${BUILD_ROOT}/usr/src/wine-build"
+  cp -a "${src}/." "${BUILD_ROOT}/usr/src/wine-src/"
+  rm -rf "${BUILD_ROOT}/usr/src/wine-src/.git"
   progress running "Wine ${ver} for iLok: compile (this takes a long time)"
   # shellcheck disable=SC2016 # expanded inside the build root
   in_build sh -c 'v=$1; shift; cd /usr/src/wine-build && ../wine-src/configure --prefix="/opt/wine-$v" "$@" && make -j"$(nproc)" && make install DESTDIR=/usr/src/wine-out' sh "${ver}" "${configure_args[@]}" >> "${log}" 2>&1 \
     || { tail -30 "${log}"; die "Wine ${ver}: the build failed"; }
-  unmount_build || die "Wine ${ver}: cannot unmount the build overlay"
+  build_root_unmount || die "Wine ${ver}: cannot unmount the build overlay"
   mkdir -p "${ROOT}/opt"
   rm -rf "${ROOT}/opt/wine-${ver}"
-  cp -a "${bld}/upper/usr/src/wine-out/opt/wine-${ver}" "${ROOT}/opt/"
+  cp -a "${BUILD_DIR}/upper/usr/src/wine-out/opt/wine-${ver}" "${ROOT}/opt/"
   tar -cf "${built}.part" -C "${ROOT}/opt" "wine-${ver}" && mv "${built}.part" "${built}"
   sha256_of "${built}" > "${built}.sha256"
-  drop_build; trap - EXIT
+  build_root_down; trap - EXIT
 fi
 if [ "$(jget wine.options.ilok)" = true ]; then
   in_chroot "/opt/wine-${ver}/bin/wine" --version | grep -qx "wine-${ver}" || die "Wine ${ver} does not run in the image"

@@ -9,6 +9,7 @@ import (
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/theme"
+	"isobuilder/internal/windows"
 	"isobuilder/internal/wine"
 )
 
@@ -23,6 +24,7 @@ type Input struct {
 	Audio          InputAudio          `json:"audio"`
 	Legacy         InputLegacy         `json:"legacy"`
 	Wine           InputWine           `json:"wine"`
+	Windows        InputWindows        `json:"windows"`
 	Apps           InputApps           `json:"apps"`
 	Bundles        []Bundle            `json:"bundles"`
 	RemoveSnaps    []string            `json:"remove_snaps"`
@@ -106,6 +108,7 @@ type InputTheme struct {
 type InputAudio struct {
 	Enabled  bool     `json:"enabled"`
 	Packages []string `json:"packages"`
+	Tools    []string `json:"tools"` // commands from engine/tuning (D-046)
 }
 
 // InputLegacy for 45-legacy.sh and 80-squash.sh.
@@ -120,9 +123,23 @@ type InputWine struct {
 	Enabled         bool           `json:"enabled"`
 	Packages        []string       `json:"packages"`
 	Hold            []string       `json:"hold"`
+	BuildOnly       []string       `json:"build_only"`
 	I386            bool           `json:"i386"`
 	Options         map[string]any `json:"options"`
 	YabridgeVersion string         `json:"yabridge_version,omitempty"`
+}
+
+// InputWindows for 52-windows.sh: the user's files as the build environment sees them.
+type InputWindows struct {
+	Enabled bool        `json:"enabled"`
+	Files   []InputFile `json:"files"`
+}
+
+// InputFile is one file to copy into the image, checked by sha256.
+type InputFile struct {
+	Source string `json:"source"`
+	Dest   string `json:"dest"`
+	SHA256 string `json:"sha256"`
 }
 
 // InputApps for 58-apps.sh.
@@ -148,6 +165,8 @@ type Paths struct {
 	// The user's own picture and icon folder as the build environment sees them ("" when unused).
 	BackgroundFile string
 	IconFolder     string
+	// The user's Windows files, by host path.
+	Windows map[string]string
 }
 
 // MakeInput builds the engine input from a generated recipe.
@@ -171,13 +190,24 @@ func MakeInput(res recipe.Result, p project.Project, paths Paths, bundles []Bund
 			WallpaperLight: p.Theme.WallpaperPath(p.ID, "light"), WallpaperDark: p.Theme.WallpaperPath(p.ID, "dark"),
 			Background: p.Theme.Backdrop(), BackgroundFile: paths.BackgroundFile,
 			IconPack: p.Theme.Pack(), IconTheme: theme.IconThemeName(p.ID, pl, p.Theme), IconFolder: paths.IconFolder},
-		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages},
+		Audio:  InputAudio{Enabled: p.Audio.Enabled, Packages: r.Audio.Packages, Tools: p.Audio.Tools()},
 		Legacy: InputLegacy{Packages: r.Legacy.Packages, Options: toMap(r.Legacy.Options), FloorRAMMiB: r.Legacy.Floor.LiveRAMMiB},
-		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, I386: r.Wine.I386, Options: toMap(p.Wine)},
+		Wine:   InputWine{Enabled: p.Wine.Enabled, Packages: r.Wine.Packages, Hold: r.Wine.Hold, BuildOnly: r.Wine.BuildOnly, I386: r.Wine.I386, Options: toMap(p.Wine)},
 		Apps:   InputApps{Ubuntu: r.Apps.Ubuntu}, Bundles: bundles,
 		RemoveSnaps: r.RemoveSnaps, RemovePackages: r.RemovePackages, ShellSteps: r.ShellSteps,
 		KernelParams: r.KernelParams, Units: r.Units, Overlay: r.Overlay,
 		Packages: InputPackages{Snapshot: r.Packages.Snapshot, SnapshotURL: r.Packages.SnapshotURL},
+	}
+	if r.Windows != nil {
+		in.Windows.Enabled = true
+		for _, l := range []struct {
+			dir   string
+			items []windows.Item
+		}{{windows.InstallersDir, r.Windows.Installers}, {windows.ProgramsDir, r.Windows.Programs}} {
+			for _, it := range l.items {
+				in.Windows.Files = append(in.Windows.Files, InputFile{Source: paths.Windows[it.Source], Dest: l.dir + "/" + it.File, SHA256: it.SHA256})
+			}
+		}
 	}
 	if p.Theme.Pack() == theme.IconsIcons27 {
 		in.Theme.IconMap = theme.Icons27Map()
