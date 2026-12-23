@@ -652,7 +652,7 @@ function fontFields(t) {
       field("Font", choice(t.font || (t.interFont ? "Inter" : ""), picks("Ubuntu's own", themeChoices.fonts), (v) => { t.interFont = v === "Inter"; t.font = v === "Inter" ? "" : v; render(); })),
       field("Font size (0 = usual)", num(t.fontSize, set("fontSize", true), { min: 0, max: 20 })),
       field("Font for terminal and code", choice(t.monoFont || "", picks("Ubuntu's own", themeChoices.monoFonts), set("monoFont"))),
-      field("Its size (0 = usual)", num(t.monoSize, set("monoSize", true), { min: 0, max: 24 })),
+      field("Terminal font size (0 = usual)", num(t.monoSize, set("monoSize", true), { min: 0, max: 24 })),
       field("Pointer", choice(t.cursor || "", picks("Matches the theme", themeChoices.cursors), set("cursor"))),
       field("Pointer size", choice(String(t.cursorSize || 0), [["0", "Usual"], ["24", "24"], ["32", "32"], ["48", "48"], ["64", "64"]].map(([value, label]) => ({ value, label })), set("cursorSize", true)))));
 }
