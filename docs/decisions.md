@@ -634,7 +634,7 @@ Interface and terminal fonts, pointer, pointer size, 28 terminal colour schemes 
 - Every font and pointer is a package of both LTS archives, so nothing new is fetched for them.
 - An own icon zip is unpacked with checks: no paths outside its folder, no programs, a limit on its size.
 - The default for each choice is the image as it was before.
-- **Kept as it is:** the default icon pack stays the macOS 27 one (D-028). The DAW-OS packs are the owner's own artwork and suit an ISO that is shared.
+- **Kept as it is:** the default icon pack stays the same (D-028). The DAW-OS packs are the owner's own artwork and suit an ISO that is shared.
 
 ### D-049 The system's name, language and restart after a crash (2026-12-23)
 - **Name** (on for new projects). Settings and the boot menu show the project's name and version. Only `PRETTY_NAME`, the logo and the web page change in `os-release`; `ID`, `NAME` and `VERSION_ID` stay Ubuntu's, because apt, the release upgrade, snaps and the boot loader read them. A small script puts the name back after an update of `base-files`.

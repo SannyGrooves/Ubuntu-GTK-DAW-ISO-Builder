@@ -71,7 +71,7 @@ func Stages(bootTest, floor bool) []Stage {
 		{ID: "apps", WritesRoot: true, Script: "58-apps.sh", Chroot: true, Uses: []string{"lib/seed.py"},
 			Reads: []string{"apps.ubuntu", "overlay_files", "remove_packages", "remove_snaps", "shell_steps", "units", readOverlay, readBundles}},
 		{ID: "chroot-down", Script: "59-chroot-down.sh"},
-		{ID: "manifest", Script: "60-manifest.sh", Uses: []string{"lib/live_layer.py"}, Reads: []string{readAll}},
+		{ID: "manifest", Script: "60-manifest.sh", Uses: []string{"lib/live_layer.py", "lib/software_list.py"}, Reads: []string{readAll}},
 		{ID: "live-layer", Script: "65-live-layer.sh"},
 		{ID: "boot", Script: "70-boot.sh", Reads: []string{"kernel_params", "system"}},
 		{ID: "squash", Script: "80-squash.sh", Uses: []string{"lib/install_sources.py"}, Reads: []string{"legacy.options.blockSize", "legacy.options.compression"}},
