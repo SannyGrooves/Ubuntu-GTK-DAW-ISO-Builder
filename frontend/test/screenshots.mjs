@@ -90,6 +90,10 @@ async function run(scheme) {
 
   await next();
   await page.getByText("Theme", { exact: true }).click();
+  await page.getByText("Fonts and pointer", { exact: true }).click();
+  await page.getByText("Terminal", { exact: true }).click();
+  await page.getByRole("combobox", { name: "Terminal colours" }).selectOption("DAW-OS Night");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shot("06-customize");
 
   await next();
@@ -101,6 +105,7 @@ async function run(scheme) {
 
   await next();
   await page.getByRole("heading", { name: "8. Kernel adjustments" }).waitFor();
+  await page.getByText("DAW mode and latency tools", { exact: true }).click();
   await page.getByText("Kernel boot parameters", { exact: true }).click();
   await page.getByText("CPU, interrupts and devices", { exact: true }).click();
   await shot("08-kernel-adjustments");
