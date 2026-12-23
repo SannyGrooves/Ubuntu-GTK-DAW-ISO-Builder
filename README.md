@@ -20,6 +20,7 @@ hardware and Windows `.exe` support through Wine, which you can switch off.
 
 - **WhiteSur look:** GTK, Shell and icon themes, translucent top bar and dock, and add-ons you switch on or off one by
   one. On 26.04 the top bar and dock keep Ubuntu's own Shell theme, because WhiteSur has none for GNOME Shell 50.
+- **Glass effect (optional):** clear glass that bends what is behind it, on the top bar, dock, menus and notifications.
 - **Low-latency audio:** a Kernel adjustments step with `threadirqs`, `preempt=full rcu_nocbs=all`, performance
   governor, rtirq, HD-audio power saving off, and PipeWire quantum and sample rate.
 - **Older hardware:** zram and adaptive effects.
@@ -256,6 +257,22 @@ One checkbox per WhiteSur add-on, with **Turn all on** and **Turn all off**. Blu
 menu, the `Ctrl+Space` search launcher and the space-bar file preview are among those on by default. An add-on your ISO
 cannot take is greyed out with the reason.
 
+**Glass effect** is off by default. It puts clear, refracting glass on the top bar, dock, menus, quick settings,
+notifications and volume pop-ups, through the [Liquid Glass](https://github.com/ryohsuke1231/liquid-glass) extension.
+It needs a GPU and is switched off at first login on machines without one. With **Dock magnification** on, the dock
+stays without glass. Adjust it later in the Extensions app, under Liquid Glass.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/evidence/glass-effect/shell-46-calendar.png" alt="Glass top bar, dock and calendar in GNOME Shell 46"></td>
+    <td width="50%"><img src="docs/evidence/glass-effect/shell-50-quick-settings.png" alt="Glass top bar, dock, notification and quick settings in GNOME Shell 50"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>GNOME Shell 46, as in 24.04 (test session)</sub></td>
+    <td align="center"><sub>GNOME Shell 50, as in 26.04 (test session)</sub></td>
+  </tr>
+</table>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/07-theme-addon-dark.png">
   <img src="marketing/screenshots/07-theme-addon-light.png" width="720" alt="Step 7: theme add-ons">
@@ -384,6 +401,9 @@ image.
   real hardware, and a full ISO build started from Windows or from inside WSL2 (no run is on record).
 - Wine 9.4 for iLok builds and starts in the booted ISO. Whether iLok License Manager itself works under it is unknown.
 - The Win32 subsystem has been tested in parts, not yet in a full ISO.
+- The glass effect has been tested in GNOME Shell 46 and 50, not yet in a full ISO.
+- In ISOs built before 2026-12-23 the `Ctrl+Space` search shortcut does nothing. Update the builder and build again to fix
+  it; that fix has not been tested in a full ISO yet either.
 - The programs are not code-signed.
 - The project has no licence of its own yet. Those of the parts it uses are in [`docs/licences.md`](docs/licences.md).
 - What is planned and done is in [`docs/v2-plan.md`](docs/v2-plan.md), open items per phase in
