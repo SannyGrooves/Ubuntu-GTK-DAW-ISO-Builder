@@ -46,6 +46,13 @@ The final list is generated from `go.mod` at release time (PKG feature), so this
 | yabridge 5.1.1 (S54) | GPL-3.0 | Release tarball, sha256 `d11f0307…` (U11) | Ship the licence; source at the pinned tag. 24.04 only (SC6). |
 | Wine 9.4, for iLok only | LGPL-2.1-or-later | Built from the `wine-9.4` tag of gitlab.winehq.org/wine/wine, commit `1719aef8…` | Ship the licence; the image's `/usr/share/doc/<os>-wine-9.4/README` names the source commit. 24.04 to 25.04 only. |
 | Impossible SDK's function list (`abi/tiers.json`, commit `3ab4f3cf`) | MIT | `engine/win32/api-tiers.json`, reduced to DLL and function names | Ship the licence: `/usr/share/doc/win32-subsystem/copyright` (D-043). |
+| WineASIO (commit `b5e66810`, D-047) | LGPL-2.1-or-later | Compiled during the build from its pinned source | Ships `COPYING.LIB` as `/usr/share/doc/wineasio/copyright`; the manifest names the source commit. |
+| DAW mode, Latency Checker, plug-in installer (`engine/tuning`, `engine/windows`) | This project's owner | Taken from Nix-DAW-OS and adapted | None: same owner. |
+| DAW-OS and DAW-OS Glass icon packs | This project's owner | Zips from the Nix-DAW-OS repository, pinned by commit and SHA-256 | None: same owner. |
+| 26 terminal colour schemes (tinted-theming/schemes) | MIT | `internal/theme/schemes.json`; the image gets the 16 colours of the chosen one | Keep the notice in the source. |
+| Fonts and pointers of page 6 | Each package's own (OFL-1.1, GPL, Apache-2.0 and others) | Ubuntu packages | The packages carry their copyright files. |
+| The user's own Windows installers, icon zip, pictures and logo | Whatever their makers say | Copied from the user's disk | Do not share an ISO with them unless the makers allow it (`CMP-WINDOWS-REDIST`). |
+| Windows parts (Visual C++, Microsoft fonts and others) | Microsoft's and others' | Not on the ISO: downloaded by winetricks at the first sign-in | None for the ISO. |
 | iLok License Manager (S55) | Proprietary (PACE) | Not bundled; fetched or supplied at first login with consent (section 10) | Do not redistribute the installer unless its licence allows it. **Open** (Phase 6). |
 | Penguins' Eggs (S31) | MIT or GPL-2.0, recipient's choice (`LICENSE`, read 2026-12-13) | Opt-in, pinned release (SC8) | Ship the licence. No longer a blocker. |
 | Wallpaper and the two Ubuntu-DAW backgrounds | Original artwork of this project | `engine/vendor` | "Ubuntu" in a background name: read Ubuntu's IP policy before redistributing (U13). |

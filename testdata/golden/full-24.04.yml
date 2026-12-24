@@ -65,6 +65,10 @@ pins:
     url: https://github.com/zagnut531/macOS-27-Icons
     commit: f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7
     licence: 'none: Apple''s artwork'
+  - id: wineasio-src
+    url: https://github.com/wineasio/wineasio.git
+    commit: b5e668103ad13e6f51f4118ed7090592213e5ca2
+    licence: LGPL-2.1-or-later
   - id: winehq-key
     url: https://dl.winehq.org/wine-builds/winehq.key
     licence: n/a (signing key)
@@ -81,6 +85,7 @@ pins:
       - wine-staging=9.21~noble-1
       - wine-staging-amd64=9.21~noble-1
       - wine-staging-i386:i386=9.21~noble-1
+      - wine-staging-dev=9.21~noble-1
     key: winehq-key
   - id: wine-sample-exe
     url: https://github.com/ip7z/7zip/releases/download/26.00/7zr.exe
@@ -169,6 +174,9 @@ audio:
     cpu_dma_latency: true
     hda_power_save_off: true
     rtcqs: true
+    daw_mode: true
+    latency_checker: true
+    latency_tray: true
   kernel_params:
     - threadirqs
     - preempt=full
@@ -182,6 +190,9 @@ audio:
     - pipewire-jack
     - rt-tests
     - rtirq-init
+    - python3-gi
+    - gir1.2-gtk-3.0
+    - gir1.2-ayatanaappindicator3-0.1
   swappiness: 10
 legacy:
   options:
@@ -208,19 +219,29 @@ wine:
     ilok: true
     windows_apps: true
     win32_subsystem: true
+    wineasio: true
   packages:
     - winehq-staging=9.21~noble-1
     - wine-staging=9.21~noble-1
     - wine-staging-amd64=9.21~noble-1
     - wine-staging-i386:i386=9.21~noble-1
     - winetricks
+    - pipewire-jack
   hold:
     - winehq-staging
     - wine-staging
     - wine-staging-amd64
     - wine-staging-i386:i386
   i386: true
+  build_only:
+    - wine-staging-dev=9.21~noble-1
   key_fingerprint: D43F640145369C51D786DDEA76F1A20FF987672F
+windows:
+  installer_window: true
+system:
+  options:
+    branding: true
+    crash_restart: true
 apps:
   ubuntu:
     - ardour
@@ -249,19 +270,39 @@ kernel_params:
   - intel_idle.max_cstate=1
   - nosmt
   - mitigations=off
+  - panic=30
 enable_units:
   - studio-desk-audio-group.service
   - studio-desk-cpu-performance.service
+  - daw-mode.service
   - user:studio-desk-adaptive-effects.service
   - studio-desk-zram-swappiness.service
   - studio-desk-snap-refresh-hold.service
 overlay_files:
+  - path: /etc/apt/apt.conf.d/94studio-desk-branding
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: apt.conf(5)
+    sha256: 0740719374f1b3a013a354ce11b3af7bac63654c5dcf88e64592bd64b303749c
   - path: /etc/apt/apt.conf.d/99studio-desk-no-auto-updates
     mode: "0644"
     layer: root
     feature: UPD-01
     source: apt.systemd.daily
     sha256: 0f9de768aeddd8ae24a15aa234ffd6486f94eacb478e331a6616b5eb63798878
+  - path: /etc/daw-mode.json
+    mode: "0644"
+    layer: root
+    feature: AUD-DAWMODE
+    source: Nix-DAW-OS
+    sha256: 6c367479b1cc776cd12e535b2601b4e725b798a1694bf83956903bd11bc14d7e
+  - path: /etc/default/grub.d/94-studio-desk-system.cfg
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: kernel-parameters
+    sha256: bf4bdbedc976f7b012bd8bf7e1a0285198be6a9c0d801d5f16b49d7b33199938
   - path: /etc/default/grub.d/95-studio-desk-audio.cfg
     mode: "0644"
     layer: root
@@ -322,6 +363,18 @@ overlay_files:
     feature: AUD-SYSCTL
     source: S46 (linuxaudio wiki), S49
     sha256: c31785fae66c2e5b9aabd16d2170453495f93e3be09f76dd9004d6c8143dc3e6
+  - path: /etc/systemd/system.conf.d/94-studio-desk-watchdog.conf
+    mode: "0644"
+    layer: root
+    feature: SYS-CRASH
+    source: systemd-system.conf(5)
+    sha256: ac85ec62a4059d473b81ae4527ffed7ead02d675ab60fc544cc06f6f807112d4
+  - path: /etc/systemd/system/daw-mode.service
+    mode: "0644"
+    layer: root
+    feature: AUD-DAWMODE
+    source: Nix-DAW-OS
+    sha256: 52eb73ca8057cfcb89f30ec1c8080b81dca91f9f25a3992763eeebd12ff854fd
   - path: /etc/systemd/system/studio-desk-audio-group.service
     mode: "0644"
     layer: root
@@ -370,6 +423,12 @@ overlay_files:
     feature: WIN-ILOK
     source: SC7, S55
     sha256: f72699983a0ff9e895c4ad7c1915615a35fd3c1153062107d0388fde594330c2
+  - path: /etc/xdg/autostart/studio-desk-latency-tray.desktop
+    mode: "0644"
+    layer: root
+    feature: AUD-TRAY
+    source: Nix-DAW-OS
+    sha256: da0d98136130184c416b0ef8460edcbf96e8f78e9f9f51dc43f85570a9d8aab8
   - path: /usr/bin/wine-ilok
     mode: "0755"
     layer: root
@@ -394,6 +453,12 @@ overlay_files:
     feature: AUD-GROUP
     source: U7, C1-6
     sha256: e3d659f0988cda641dff874af4c84e87242729e72c369328beba3fd2450d1bcc
+  - path: /usr/libexec/studio-desk/branding
+    mode: "0755"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 480e159c78489ec4f2cacffafc1edf605caf5cbe3f3a7637b50384a7c2b80dc4
   - path: /usr/libexec/studio-desk/desktop-bundles
     mode: "0755"
     layer: root
@@ -412,6 +477,12 @@ overlay_files:
     feature: WIN-ILOK-YABRIDGE
     source: S54 (yabridge WINELOADER)
     sha256: 2b5b528a4f91b56edf27d3ba19d3d30cab57642a7eaab4d6b803fc808e566584
+  - path: /usr/share/applications/latency-checker.desktop
+    mode: "0644"
+    layer: root
+    feature: AUD-CHECKER
+    source: Nix-DAW-OS
+    sha256: 037464ca19bfbb2d31e76c0b29cb53915d7024ae9c6e36a5fe88a0e4dafddacf
   - path: /usr/share/applications/studio-desk-cyclictest.desktop
     mode: "0644"
     layer: root
@@ -424,6 +495,12 @@ overlay_files:
     feature: AUD-RTCQS
     source: S49
     sha256: 3d245e99612087ea4f57f98e3f86e221f5a392dd26041c23712268780fd90911
+  - path: /usr/share/applications/windows-plugins.desktop
+    mode: "0644"
+    layer: root
+    feature: WIN-PLUGINS
+    source: Nix-DAW-OS
+    sha256: 73f3c6f82caf9afa1acef845e2f8c16d0c5fed661950420a52cc3ef9efdc810d
   - path: /usr/share/glib-2.0/schemas/99_studio-desk.gschema.override
     mode: "0644"
     layer: root
@@ -442,6 +519,18 @@ overlay_files:
     feature: THM-DEFAULTS
     source: S20
     sha256: c140cabf85d3af06c83a85348bf2532b1b3b265151e24a541cb78fbee1343a63
+  - path: /usr/share/studio-desk/os-release
+    mode: "0644"
+    layer: root
+    feature: SYS-BRANDING
+    source: os-release(5)
+    sha256: 5dd6b8a86c031497becb3891273a52f03c8af0c578be5aa5b8e815cdfd6a186d
+  - path: /usr/share/windows-programs/catalog.json
+    mode: "0644"
+    layer: root
+    feature: WIN-PLUGINS
+    source: Nix-DAW-OS
+    sha256: 66d8a4fc1b6da849fa789ba8ab53107277e8a0f7a2aa21f38c57bff9d019d8f8
 steps:
   - id: verify-source
     stage: 05-verify.sh
@@ -515,9 +604,18 @@ steps:
   - id: win32-subsystem
     stage: 50-wine.sh
     does: NT sync driver at boot, win32-subsystem tool, kernel32/user32 function check (D-043)
+  - id: wineasio
+    stage: 50-wine.sh
+    does: compile the WineASIO driver in a throw-away copy and register it with Wine (D-047)
+  - id: windows-software
+    stage: 52-windows.sh
+    does: your Windows installers, programs and parts, and the window that installs them (D-047)
   - id: yabridge-ilok
     stage: 55-yabridge-ilok.sh
     does: yabridge release, Wine 9.4 built from source for iLok, iLok first-login script
+  - id: system-identity
+    stage: 57-system.sh
+    does: the system's name, logo, language, keyboard and time zone (D-049)
   - id: apps
     stage: 58-apps.sh
     does: Ubuntu apps, GitHub bundles, removals, extra files, shell steps

@@ -12,6 +12,9 @@ const (
 	IconsIcons27  = "macos27"
 	IconsWhiteSur = "whitesur"
 	IconsYaru     = "yaru"
+	IconsGlass    = "daw-os-glass" // drawn by this project's owner for Nix-DAW-OS (D-048)
+	IconsDAWOS    = "daw-os"
+	IconsCustom   = "custom" // the user's own zip
 
 	Icons27URL    = "https://github.com/zagnut531/macOS-27-Icons"
 	Icons27Commit = "f5d2e9117058e370ca99ed7d9ca4a59769e0a3c7"
@@ -39,6 +42,9 @@ func IconPacks() []Choice {
 		{IconsIcons27, "macOS 27 icons (default)"},
 		{IconsWhiteSur, "WhiteSur"},
 		{IconsYaru, "Yaru (Ubuntu's own)"},
+		{IconsGlass, "DAW-OS Glass"},
+		{IconsDAWOS, "DAW-OS"},
+		{IconsCustom, "My own zip"},
 	}
 }
 
@@ -70,9 +76,11 @@ func (o Options) Backdrop() string {
 }
 
 // CustomExt is the extension of the user's own picture, "" when it is not a JPEG or PNG.
-func (o Options) CustomExt() string {
+func (o Options) CustomExt() string { return pictureExt(o.BackgroundFile) }
+
+func pictureExt(file string) string {
 	// The path may be a Windows or a Linux one; only the ending matters.
-	switch e := strings.ToLower(path.Ext(strings.ReplaceAll(o.BackgroundFile, `\`, "/"))); e {
+	switch e := strings.ToLower(path.Ext(strings.ReplaceAll(file, `\`, "/"))); e {
 	case ".jpg", ".png":
 		return e
 	case ".jpeg":
@@ -91,8 +99,20 @@ func IconThemeName(osID string, pl Plan, o Options) string {
 		return "Yaru-dark"
 	case IconsIcons27:
 		return osID + "-icons27"
+	case IconsGlass, IconsDAWOS, IconsCustom:
+		return osID + "-icons" // a link iconzip.py makes to the pack's light or dark theme
 	}
 	return pl.Names.Icons
+}
+
+// IconZipPin is the pinned download of a DAW-OS icon pack; ok is false for every other pack.
+func (o Options) IconZipPin() (id, url, sha256 string, ok bool) {
+	sums := map[string]string{
+		IconsGlass: "7dd3d630e9469e5c0f9cf662059ab1bf9f8bd21e9983e0c8723766407d876bb6",
+		IconsDAWOS: "b23ab1e6018c84593fc76459ec7ea45a6684ef6cb5a436ee56905ddac14dc836",
+	}
+	p := o.Pack()
+	return "icons-" + p, "https://raw.githubusercontent.com/SannyGrooves/Nix-DAW-OS/77c993d4dc4d6ec82e339b3a79e807210e65c98c/nixdaw/pkgs/icons/" + p + ".zip", sums[p], sums[p] != ""
 }
 
 // IconMap says which picture of the pack becomes which Linux icon names.

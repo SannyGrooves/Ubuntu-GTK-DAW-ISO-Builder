@@ -12,8 +12,10 @@ import (
 
 	"isobuilder/internal/audio"
 	"isobuilder/internal/legacy"
+	"isobuilder/internal/system"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/updates"
+	"isobuilder/internal/windows"
 	"isobuilder/internal/wine"
 )
 
@@ -103,6 +105,8 @@ type Project struct {
 	Audio          audio.Options   `json:"audio"`
 	Legacy         legacy.Options  `json:"legacy"`
 	Wine           wine.Options    `json:"wine"`
+	System         system.Options  `json:"system"`  // name, language, crash restart (D-049)
+	Windows        windows.Options `json:"windows"` // the user's own Windows software (D-047)
 	Updates        updates.Options `json:"updates"`
 	Packages       Packages        `json:"packages"`
 	PenguinsEggs   bool            `json:"penguinsEggs"`
@@ -119,7 +123,7 @@ type Project struct {
 func New(name, id, release string, now time.Time) Project {
 	return Project{Schema: Schema, Name: name, ID: id, Version: now.Format("2006.01.02"),
 		Source: Source{Release: release}, Theme: theme.DefaultOptions(), Audio: audio.Defaults(),
-		Legacy: legacy.Defaults(), Wine: wine.Defaults(release), Updates: updates.Defaults(), Page: 1}
+		Legacy: legacy.Defaults(), Wine: wine.Defaults(release), Windows: windows.Defaults(), System: system.Defaults(), Updates: updates.Defaults(), Page: 1}
 }
 
 // Save writes the project atomically (temp file, rename) and keeps the previous file as .bak.

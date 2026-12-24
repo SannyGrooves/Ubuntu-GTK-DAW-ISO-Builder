@@ -1,0 +1,24 @@
+#!/bin/bash
+# Behind the "Latency Checker" menu entry: measure, make the report and open it.
+#   latency-report [seconds]
+# Only the measurement runs as root; the report files are written by you.
+# Taken from Nix-DAW-OS (github.com/SannyGrooves/Nix-DAW-OS, commit 77c993d) and adapted to Ubuntu.
+set -u
+seconds=${1:-30}
+folder=${LATENCY_REPORTS:-$HOME/latency-reports}
+mkdir -p "${folder}" || exit 1
+report=${folder}/$(date +%Y-%m-%d_%H%M%S)
+
+echo "DPC and audio latency check"
+echo "Start your project and let it play. Measuring takes about $((2 * seconds)) seconds."
+echo
+# shellcheck disable=SC2024 # the report file is written by the user on purpose
+if sudo latency-check --seconds "${seconds}" --json - >"${report}.json" &&
+  latency-check --render "${report}.json" --html "${report}.html"; then
+  echo "Report: ${report}.html"
+  xdg-open "${report}.html"
+else
+  rm -f "${report}.json"
+  echo "The check did not finish."
+fi
+read -r -p "Press Enter to close. "

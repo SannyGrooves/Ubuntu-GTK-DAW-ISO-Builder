@@ -7,6 +7,7 @@ import (
 
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
+	"isobuilder/internal/windows"
 	"isobuilder/internal/wine"
 )
 
@@ -37,6 +38,19 @@ func run(p project.Project, i Index) string {
 	return ids(Static(p, res, Options{Index: i}))
 }
 
+func installers() []windows.Item {
+	return []windows.Item{{Name: "Synth", File: "synth.exe", Source: "/x/synth.exe", SHA256: strings.Repeat("a", 64), Size: 2_000_000_000, Kind: "other", FirstStart: true}}
+}
+
+func TestWindowsFilesCountInTheEstimate(t *testing.T) {
+	p := proj()
+	before := Estimate(p, nil)
+	p.Windows.Installers = installers()
+	if after := Estimate(p, nil); after == before {
+		t.Errorf("2 GB of installers do not change %q", before)
+	}
+}
+
 func TestScenarios(t *testing.T) {
 	cases := []struct {
 		name string
@@ -59,6 +73,15 @@ func TestScenarios(t *testing.T) {
 		{"interplay quantum", func(p *project.Project) { p.Legacy.Lean = true }, idx{}, "warning:CMP-INTERPLAY-QUANTUM"},
 		{"mitigations", func(p *project.Project) { p.Audio.MitigationsOff = true }, idx{}, "warning:CMP-MITIGATIONS"},
 		{"no preempt dynamic", func(p *project.Project) { p.Source.PreemptDynamic = false }, idx{}, "warning:CMP-PREEMPT"},
+		{"idle poll", func(p *project.Project) { p.Audio.IdlePoll = true }, idx{}, "warning:CMP-IDLEPOLL"},
+		{"tickless", func(p *project.Project) { p.Audio.Tickless = true }, idx{}, "info:CMP-TICKLESS"},
+		{"small quantum", func(p *project.Project) { p.Audio.Quantum = 32 }, idx{}, "info:CMP-SMALL-QUANTUM"},
+		{"icon pack without zip", func(p *project.Project) { p.Theme.IconPack = "custom" }, idx{}, "error:CMP-ICON-ZIP"},
+		{"unknown language", func(p *project.Project) { p.System.Language = "xx" }, idx{}, "error:CMP-SYSTEM-OPTION"},
+		{"windows files without wine", func(p *project.Project) { p.Wine.Enabled = false; p.Windows.Installers = installers() }, idx{}, "error:CMP-WINDOWS-NOWINE"},
+		{"installer that asks", func(p *project.Project) { p.Windows.Installers = installers() }, idx{}, "warning:CMP-WINDOWS-QUESTIONS"},
+		{"windows files shared", func(p *project.Project) { p.Windows.Programs = installers() }, idx{}, "warning:CMP-WINDOWS-REDIST"},
+		{"windows parts", func(p *project.Project) { p.Windows.Parts = []string{"vcrun2022"} }, idx{}, "info:CMP-WINDOWS-PARTS"},
 	}
 	for _, c := range cases {
 		p := proj()
@@ -83,6 +106,7 @@ func TestOneClickFixesClearErrors(t *testing.T) {
 	p.PenguinsEggs, p.Audio.MitigationsOff, p.Legacy.Lean = true, true, true
 	p.Wine.Version = "5.8"
 	p.RemovePackages = []string{"casper"}
+	p.Theme.IconPack, p.Audio.IdlePoll, p.Windows.Installers = "custom", true, installers()
 	res, _ := recipe.Generate(p)
 	for _, f := range Static(p, res) {
 		if f.FixAction != "" {

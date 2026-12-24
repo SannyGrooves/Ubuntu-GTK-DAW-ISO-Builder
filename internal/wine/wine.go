@@ -71,18 +71,30 @@ type Options struct {
 	// user32 and the other DLLs against Impossible SDK's function list. On for new projects; a
 	// project saved before it existed keeps it off, so its confirmed recipe does not change.
 	Win32Subsystem bool `yaml:"win32_subsystem" json:"win32Subsystem"`
+	// WineASIO is an ASIO driver for Windows DAWs that plays through PipeWire (D-047), built from
+	// the pinned source against the installed Wine. On for new projects with the audio profile.
+	WineASIO bool `yaml:"wineasio,omitempty" json:"wineasio"`
 }
+
+// WineASIO's source, the commit after 1.3.0 that Nix-DAW-OS's nixpkgs and both LTS releases build
+// (read and compiled 2026-12-23 against Wine Staging 9.21 and Wine Stable 11.0.0.0).
+const (
+	WineASIOURL    = "https://github.com/wineasio/wineasio.git"
+	WineASIOCommit = "b5e668103ad13e6f51f4118ed7090592213e5ca2"
+	// WineASIOCLSID is the driver's class; its regsvr.c writes it to HKLM\Software\ASIO\WineASIO.
+	WineASIOCLSID = "48D0C522-BFCC-45CC-8B84-17F25F33E6E8"
+)
 
 // Defaults returns the SC5 proposal for a release: Staging 9.21 with yabridge where WineHQ still
 // carries 9.21 (24.04 only), otherwise the newest winehq-stable the suite has.
 func Defaults(release string) Options {
 	if release == "24.04" {
-		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true}
+		return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true, WineASIO: true}
 	}
 	if s, ok := Suites[release]; ok && len(s.Stable) > 0 {
-		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq", WindowsApps: true, Win32Subsystem: true}
+		return Options{Enabled: true, Branch: "stable", Version: s.Stable[len(s.Stable)-1], Source: "winehq", WindowsApps: true, Win32Subsystem: true, WineASIO: true}
 	}
-	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true}
+	return Options{Enabled: true, Branch: "staging", Version: "9.21", Source: "winehq", Yabridge: true, WindowsApps: true, Win32Subsystem: true, WineASIO: true}
 }
 
 // NTSyncMinWine is the first Wine that uses the kernel's NT sync driver (Wine 10.16's release
@@ -212,9 +224,12 @@ type Resolution struct {
 	Packages []string `json:"packages"` // apt name=version pairs, held after install
 	Hold     []string `json:"hold"`
 	I386     bool     `json:"i386"`
-	Problem  string   `json:"problem,omitempty"`
-	Choices  []Choice `json:"choices,omitempty"`
-	Notes    []string `json:"notes,omitempty"`
+	// BuildOnly is fetched with the packages but never installed in the image: Wine's headers and
+	// winegcc, for WineASIO.
+	BuildOnly []string `json:"buildOnly,omitempty"`
+	Problem   string   `json:"problem,omitempty"`
+	Choices   []Choice `json:"choices,omitempty"`
+	Notes     []string `json:"notes,omitempty"`
 }
 
 // Available reports whether WineHQ's suite for the release carries branch/version.
@@ -251,7 +266,7 @@ func Resolve(release string, o Options) Resolution {
 		return Resolution{Problem: "no WineHQ suite is known for Ubuntu " + release}
 	}
 	def := Defaults(release)
-	def.WindowsApps, def.Win32Subsystem = o.WindowsApps, o.Win32Subsystem // a proposal changes the Wine version, not the user's other choices
+	def.WindowsApps, def.Win32Subsystem, def.WineASIO = o.WindowsApps, o.Win32Subsystem, o.WineASIO // a proposal changes the Wine version, not the user's other choices
 	if o.Source == "source-build" {
 		return Resolution{Problem: fmt.Sprintf("Wine %s as a source build is an advanced option: about 1–2 h and 10 GB extra on a 4-core machine. It is not implemented in this version, so it cannot be built.", o.Version),
 			Choices: choices(release, def, o)}
@@ -283,6 +298,10 @@ func Resolve(release string, o Options) Resolution {
 		hold = append(hold, strings.SplitN(p, "=", 2)[0])
 	}
 	r := Resolution{OK: true, Packages: append(pk, "winetricks"), Hold: hold, I386: s.I386}
+	if o.WineASIO {
+		r.BuildOnly = []string{name + "-dev=" + pv}
+		r.Packages = append(r.Packages, "pipewire-jack") // the JACK library the driver plays through
+	}
 	if o.ILok {
 		r.Notes = append(r.Notes, "iLok License Manager is experimental (SC7): its installer is fetched with the user's consent at first login and is reported as not working until a booted-ISO launch check passes.")
 	}

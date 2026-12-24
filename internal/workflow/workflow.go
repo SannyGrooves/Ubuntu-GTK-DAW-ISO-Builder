@@ -8,9 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,6 +29,7 @@ import (
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/verify"
+	"isobuilder/internal/windows"
 )
 
 // Error carries the documented exit code (docs/exit-codes.md).
@@ -256,6 +259,29 @@ func Paths(a host.Adapter, p project.Project) (build.Paths, error) {
 			return build.Paths{}, fmt.Errorf("icon folder: %w", err)
 		}
 	}
+	if p.Theme.Pack() == theme.IconsCustom && p.Theme.IconZip != "" {
+		if paths.IconZip, err = a.ToLinuxPath(p.Theme.IconZip); err != nil {
+			return build.Paths{}, fmt.Errorf("icon zip: %w", err)
+		}
+	}
+	if p.Theme.GrubTheme && p.Theme.GrubBackground != "" {
+		if paths.GrubBackground, err = a.ToLinuxPath(p.Theme.GrubBackground); err != nil {
+			return build.Paths{}, fmt.Errorf("boot menu picture: %w", err)
+		}
+	}
+	if p.System.Branding && p.System.Logo != "" {
+		if paths.Logo, err = a.ToLinuxPath(p.System.Logo); err != nil {
+			return build.Paths{}, fmt.Errorf("logo: %w", err)
+		}
+	}
+	if p.Wine.Enabled {
+		paths.Windows = map[string]string{}
+		for _, it := range append(append([]windows.Item(nil), p.Windows.Installers...), p.Windows.Programs...) {
+			if paths.Windows[it.Source], err = a.ToLinuxPath(it.Source); err != nil {
+				return build.Paths{}, fmt.Errorf("Windows file %s: %w", it.File, err)
+			}
+		}
+	}
 	return paths, nil
 }
 
@@ -289,12 +315,17 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 		return rep, fail(exitcode.ValidationFailed, err)
 	}
 	// Fail now, not minutes into the build, when a chosen file is not there.
-	for _, f := range []struct{ what, test, path string }{{"background picture", "-f", paths.BackgroundFile}, {"icon folder", "-d", paths.IconFolder}} {
+	picked := []struct{ what, test, path, page string }{{"background picture", "-f", paths.BackgroundFile, "6"}, {"icon folder", "-d", paths.IconFolder, "6"},
+		{"icon zip", "-f", paths.IconZip, "6"}, {"boot menu picture", "-f", paths.GrubBackground, "7"}, {"logo", "-f", paths.Logo, "6"}}
+	for _, it := range slices.Sorted(maps.Values(paths.Windows)) {
+		picked = append(picked, struct{ what, test, path, page string }{"Windows file", "-f", it, "5"})
+	}
+	for _, f := range picked {
 		if f.path == "" {
 			continue
 		}
 		if _, err := host.Output(ctx, a, "test", f.test, f.path); err != nil {
-			return rep, fail(exitcode.ValidationFailed, fmt.Errorf("%s not found: %s (pick it again on page 6)", f.what, f.path))
+			return rep, fail(exitcode.ValidationFailed, fmt.Errorf("%s not found: %s (pick it again on page %s)", f.what, f.path, f.page))
 		}
 	}
 	fetch := o.Bundles
@@ -353,6 +384,7 @@ func Build(ctx context.Context, a host.Adapter, dir string, o BuildOptions) (ver
 	}
 	_ = a.CopyOut(ctx, paths.OutputISO+".sha256", dst+".sha256")
 	rep = Verify(ctx, a, p, res.Recipe, dir, o.BootTest, o.FloorBoot)
+	record(ctx, a, dir, g, dst, rep, o.OnEvent)
 	if c := ReportCode(rep); c != exitcode.OK {
 		return rep, fail(c, errors.New(ReportSummary(rep)))
 	}

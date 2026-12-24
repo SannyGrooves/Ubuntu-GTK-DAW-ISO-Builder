@@ -86,6 +86,9 @@ names masked.
 - PipeWire JACK with your quantum and sample rate; rtirq; performance CPU governor; USB autosuspend off.
 - rtcqs (pinned) with a launcher to check the system.
 - `mitigations=off` available, off by default, with a warning.
+- DAW mode: the computer is tuned while a music program runs and set back afterwards.
+- Latency Checker: a program, a report and an icon in the top bar that say what interrupts the sound.
+- 32 to 2048 samples, 44.1 to 192 kHz, and more kernel switches for one-purpose machines (off by default).
 
 **Older hardware**
 - BIOS and UEFI boot.
@@ -98,7 +101,14 @@ names masked.
 - With iLok (24.04 to 25.04), Wine 9.4 is compiled from its official source into `/opt/wine-9.4` during the build.
 - yabridge 5.1.1 for Windows VST plug-ins (24.04).
 - iLok first-login flow, opt-in and experimental.
+- WineASIO, and a window that installs many Windows plug-ins one after another.
+- Your own Windows installers and programs on the ISO; installers can run at the first sign-in.
 - The Wine part has not yet been checked in a booted ISO.
+
+**Your own system**
+- Name, logo and web page, language, keyboard and time zone of the live system.
+- Fonts, pointer, terminal colours and opacity, dock programs, and your own icon pack as a zip.
+- Restart 30 seconds after a kernel crash.
 
 **Your choices**
 - Apps from the Ubuntu archive and pinned GitHub apps, removals of snaps and packages, extra files and shell
@@ -114,12 +124,14 @@ names masked.
 - Boot test in QEMU under SeaBIOS and OVMF, and again at the legacy RAM floor (four boots by default).
 - Theme, audio and legacy settings checked in the booted system. Installing from the ISO is a manual checklist
   for now.
-- Output: `<id>-<version>-amd64.iso`, its `.sha256`, `verify.json` and reports.
+- Output: `<id>-<version>-amd64.iso`, its `.sha256`, `verify.json`, a list of all software as CSV, a record of the
+  build, and reports.
+- History of builds: bring back the settings of an earlier one. Export and import settings as one zip.
 
 ## Command line and PowerShell
 
 - `isobuilder-cli.exe`: `version`, `preflight [--project]`, `new`, `generate [--confirm]`, `check [--simulate]`, `dry-run`,
-  `build [--boot-test=false] [--floor-boot=false] [--keep-work]`, `verify`, `diag`, `cache`, `exit-codes`. Same engine and project
+  `build [--boot-test=false] [--floor-boot=false] [--keep-work]`, `verify`, `history`, `share`, `windows`, `diag`, `cache`, `exit-codes`. Same engine and project
   folder as the app.
 - Stable exit codes for scripts (`isobuilder-cli exit-codes`).
 - `dry-run` lists every step, pin and file of a build without writing anything.

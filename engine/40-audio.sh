@@ -28,4 +28,27 @@ WRAP
   in_chroot /usr/local/bin/rtcqs --help >/dev/null 2>&1 || in_chroot python3 -c "import sys; sys.path.insert(0, '/usr/lib/${OS_ID}/rtcqs'); import rtcqs.rtcqs" \
     || die "rtcqs does not import in the image"
 fi
+# DAW mode, the Latency Checker and the status icon (tuning/, D-046): one folder, one command each.
+mapfile -t tools < <(jget audio.tools)
+if [ "${#tools[@]}" -gt 0 ]; then
+  dir=/usr/lib/daw-tuning
+  rm -rf "${ROOT:?}${dir}"
+  install -d -m 0755 "${ROOT}${dir}"
+  install -m 0644 "${ENGINE_DIR}"/tuning/*.py "${ROOT}${dir}/"
+  for tool in "${tools[@]}"; do
+    case "${tool}" in
+      daw-mode) file=dawmode.py ;;
+      latency-check) file=latency_check.py ;;
+      latency-tray) file=latency-tray.py ;;
+      latency-report) install -m 0755 "${ENGINE_DIR}/tuning/latency-report" "${ROOT}/usr/bin/latency-report"; continue ;;
+      *) die "unknown tuning tool ${tool}" ;;
+    esac
+    chmod 755 "${ROOT}${dir}/${file}"
+    ln -sfn "${dir}/${file}" "${ROOT}/usr/bin/${tool}"
+  done
+  in_chroot python3 -c "import sys; sys.path.insert(0, '${dir}'); import dawmode, latency_check" \
+    || die "the latency tools do not import in the image"
+  find "${ROOT}${dir}" -name __pycache__ -prune -exec rm -rf {} +
+  progress running "latency tools: ${tools[*]}"
+fi
 progress passed "audio packages installed"

@@ -23,9 +23,11 @@ import (
 	"isobuilder/internal/overlay"
 	"isobuilder/internal/project"
 	"isobuilder/internal/release"
+	"isobuilder/internal/system"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/updates"
 	"isobuilder/internal/validate"
+	"isobuilder/internal/windows"
 	"isobuilder/internal/wine"
 )
 
@@ -145,7 +147,15 @@ type Wine struct {
 	Packages       []string     `yaml:"packages"`
 	Hold           []string     `yaml:"hold"`
 	I386           bool         `yaml:"i386"`
+	BuildOnly      []string     `yaml:"build_only,omitempty"`
 	KeyFingerprint string       `yaml:"key_fingerprint,omitempty"`
+}
+
+// System section.
+type System struct {
+	Options    system.Options `yaml:"options"`
+	Packages   []string       `yaml:"packages,omitempty"`
+	LiveParams []string       `yaml:"live_kernel_params,omitempty"` // for the ISO's boot menu only
 }
 
 // Apps section.
@@ -165,6 +175,8 @@ type Recipe struct {
 	Audio          Audio               `yaml:"audio"`
 	Legacy         Legacy              `yaml:"legacy"`
 	Wine           Wine                `yaml:"wine"`
+	Windows        *windows.Options    `yaml:"windows,omitempty"`
+	System         *System             `yaml:"system,omitempty"`
 	Apps           Apps                `yaml:"apps"`
 	Updates        updates.Options     `yaml:"updates"`
 	Packages       Packages            `yaml:"packages,omitempty"`
@@ -252,6 +264,9 @@ func Generate(p project.Project) (Result, error) {
 	if p.Theme.Pack() == theme.IconsIcons27 && p.Theme.IconFolder == "" {
 		r.Pins = append(r.Pins, Pin{ID: theme.Icons27Pin, URL: theme.Icons27URL, Commit: theme.Icons27Commit, Licence: "none: Apple's artwork"})
 	}
+	if id, url, sum, ok := p.Theme.IconZipPin(); ok {
+		r.Pins = append(r.Pins, Pin{ID: id, URL: url, SHA256: sum, Licence: "none stated: drawn by the owner of Nix-DAW-OS"})
+	}
 	for _, f := range pl.Findings {
 		if f.Severity == theme.Error {
 			res.Problems = append(res.Problems, f.Message)
@@ -279,6 +294,13 @@ func Generate(p project.Project) (Result, error) {
 	r.KernelParams = r.Audio.KernelParams
 	r.Units = append(p.Audio.Units(p.ID), p.Legacy.Units(p.ID, p.Audio.Enabled)...)
 
+	// Name, language and crash restart (D-049).
+	if p.System != (system.Options{}) {
+		r.System = &System{Options: p.System, Packages: p.System.Packages(), LiveParams: p.System.LiveParams()}
+		res.Overlay = append(res.Overlay, p.System.Files(p.ID, p.Name, p.Version)...)
+		r.KernelParams = append(append([]string(nil), r.KernelParams...), p.System.KernelParams()...)
+	}
+
 	// Automatic updates (UPD-01).
 	r.Updates = p.Updates
 	res.Overlay = append(res.Overlay, p.Updates.Files(p.ID)...)
@@ -290,6 +312,15 @@ func Generate(p project.Project) (Result, error) {
 		res.Problems = append(res.Problems, wr.Problem)
 	}
 	r.Wine = Wine{Options: p.Wine, Packages: wr.Packages, Hold: wr.Hold, I386: wr.I386}
+	if p.Wine.WineASIO && p.Wine.Enabled {
+		r.Wine.BuildOnly = wr.BuildOnly
+		r.Pins = append(r.Pins, Pin{ID: "wineasio-src", URL: wine.WineASIOURL, Commit: wine.WineASIOCommit, Licence: "LGPL-2.1-or-later"})
+	}
+	if p.Windows.Used() && p.Wine.Enabled {
+		win := p.Windows
+		r.Windows = &win
+		res.Overlay = append(res.Overlay, p.Windows.Files(p.ID)...)
+	}
 	if p.Wine.Enabled {
 		r.Wine.KeyFingerprint = wine.KeyFingerprint
 		r.Pins = append(r.Pins, Pin{ID: "winehq-key", URL: "https://dl.winehq.org/wine-builds/winehq.key", Licence: "n/a (signing key)", SHA256: ""})
@@ -301,7 +332,7 @@ func Generate(p project.Project) (Result, error) {
 				archs = append(archs, "i386")
 			}
 			var debs []string
-			for _, pk := range wr.Packages {
+			for _, pk := range append(append([]string(nil), wr.Packages...), wr.BuildOnly...) {
 				if strings.Contains(pk, "=") {
 					debs = append(debs, pk)
 				}
@@ -511,6 +542,11 @@ func steps(p project.Project, pl theme.Plan) []Step {
 		}
 		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make an icon theme over WhiteSur from the pictures in " + from})
 	}
+	if pack := p.Theme.Pack(); pack == theme.IconsCustom {
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make icon themes from your zip " + p.Theme.IconZip})
+	} else if _, _, _, ok := p.Theme.IconZipPin(); ok {
+		s = append(s, Step{"theme-icon-pack", "30-theme.sh", "make icon themes from the pinned " + pack + " pack"})
+	}
 	if p.Theme.Wallpaper {
 		what := map[string]string{theme.BackgroundDAWGTK: "the Ubuntu-DAW (GTK Edition) background",
 			theme.BackgroundDAWName: "the Ubuntu-GTK-DAW-ISO-Builder background",
@@ -546,6 +582,12 @@ func steps(p project.Project, pl theme.Plan) []Step {
 		if p.Wine.Win32Subsystem {
 			s = append(s, Step{"win32-subsystem", "50-wine.sh", "NT sync driver at boot, win32-subsystem tool, kernel32/user32 function check (D-043)"})
 		}
+		if p.Wine.WineASIO {
+			s = append(s, Step{"wineasio", "50-wine.sh", "compile the WineASIO driver in a throw-away copy and register it with Wine (D-047)"})
+		}
+		if p.Windows.Used() {
+			s = append(s, Step{"windows-software", "52-windows.sh", "your Windows installers, programs and parts, and the window that installs them (D-047)"})
+		}
 		if p.Wine.Yabridge || p.Wine.ILok {
 			what := "yabridge release, iLok first-login script"
 			if p.Wine.ILok {
@@ -553,6 +595,9 @@ func steps(p project.Project, pl theme.Plan) []Step {
 			}
 			s = append(s, Step{"yabridge-ilok", "55-yabridge-ilok.sh", what})
 		}
+	}
+	if p.System != (system.Options{}) {
+		s = append(s, Step{"system-identity", "57-system.sh", "the system's name, logo, language, keyboard and time zone (D-049)"})
 	}
 	s = append(s,
 		Step{"apps", "58-apps.sh", "Ubuntu apps, GitHub bundles, removals, extra files, shell steps"},
@@ -696,6 +741,16 @@ func Validate(r Recipe) error {
 	}
 	if err := r.Legacy.Options.Validate(); err != nil {
 		add("%v", err)
+	}
+	if r.System != nil {
+		if err := r.System.Options.Validate(); err != nil {
+			add("%v", err)
+		}
+	}
+	if r.Windows != nil {
+		if err := r.Windows.Validate(); err != nil {
+			add("%v", err)
+		}
 	}
 	for _, s := range r.ShellSteps {
 		if !stepIDRe.MatchString(s.ID) || strings.TrimSpace(s.Run) == "" {

@@ -92,6 +92,9 @@ func (i Info) EOLReached(now time.Time) bool {
 	return !now.Before(time.Date(y, time.Month(m), 1, 0, 0, 0, 0, time.UTC))
 }
 
+// Ptyxis reports whether the release's own terminal is Ptyxis (from 25.10) and not GNOME Terminal.
+func Ptyxis(version string) bool { return version >= "25.10" } // YY.MM sorts as text
+
 // SupportedList is the list of accepted releases for an error message.
 func SupportedList() string {
 	var s []string

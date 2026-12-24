@@ -237,6 +237,25 @@ Peak disk was about 28.4 GiB above the starting point. Details are in `docs/phas
 - `node frontend/test/wizard-e2e.mjs`: 15 of 15 steps pass (Chromium, fake engine). Screenshot `docs/evidence/wizard-result-page.png`.
 - `shellcheck -x` clean on `engine/`; hygiene and host-scope checks pass.
 
+## Features from Nix-DAW-OS: Ubuntu 24.04.5.1 — 2026-12-24
+
+Same kind of machine as above (4 vCPUs, no KVM). The project had nearly every new option on: German language, keyboard
+and time zone, own name and logo, DAW-OS Glass icons, other fonts and pointer, `nohz_full` and the power-saving
+parameters, DAW mode, Latency Checker, Wine Staging 9.21 with WineASIO and yabridge, and one plug-in installer and one
+program of the user. Evidence: `docs/evidence/nix-daw-os/24.04.5.1/`.
+
+- **Result:** 126 checks passed, 0 failed, 7 not run. BIOS booted in 641 s, UEFI in 661 s.
+- **Found by the first boot and fixed:** the desktop was English, because systemd reads `/etc/locale.conf` and only
+  `/etc/default/locale` had been written. The checks for WineASIO and the Win32 subsystem asked the wrong question, and
+  the one for the Latency Checker took seven minutes.
+- **How it was built:** in three runs, not one. After the language fix the build went on from the "system" stage in the
+  same root, so the theme, audio and Wine stages did not run again.
+- **Fixed afterwards, not booted again:** the Latency Checker's icon was in the top bar twice in the UEFI boot, because
+  it started before the AppIndicators extension. It now waits for it; tested with a stand-in for the extension.
+- **Not tried in a booted ISO:** the plug-in window, the installation at the first sign-in, a music program switching
+  DAW mode on by itself, `idle=poll`, the glass effect and the boot menu picture (they need a GPU or an installed
+  system), and any of these options on 26.04.
+
 ## Verification results on record
 
 <!-- generated:builds (isobuilder-cli report; do not edit by hand) -->
@@ -247,6 +266,7 @@ Every `verify.json` under `docs/evidence/`, counted by `isobuilder-cli report`.
 | `build3` | 60 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
 | `build4` | 112 | 0 | 13 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `bios-floor:governor`, `bios-floor:pipewire-quantum`, `bios-floor:latency`, `uefi-floor:governor`, `uefi-floor:pipewire-quantum`, `uefi-floor:latency`, `install` |
 | `build5-26.04` | 60 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
+| `nix-daw-os/24.04.5.1` | 126 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |
 | `v2/ilok-yabridge/final-build` | 79 | 0 | 9 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `install` |
 | `v2/ilok-yabridge/first-build` | 77 | 0 | 9 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `bios:ilok`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `uefi:ilok`, `install` |
 | `v2/u0` | 62 | 0 | 7 | 1 | — | `bios:governor`, `bios:pipewire-quantum`, `bios:latency`, `uefi:governor`, `uefi:pipewire-quantum`, `uefi:latency`, `install` |

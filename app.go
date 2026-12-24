@@ -23,6 +23,7 @@ import (
 	"isobuilder/internal/project"
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/search"
+	"isobuilder/internal/system"
 	"isobuilder/internal/theme"
 	"isobuilder/internal/verify"
 	"isobuilder/internal/version"
@@ -202,13 +203,24 @@ type ThemeChoices struct {
 	// "Background select" and "Change icon pack".
 	Backgrounds []theme.Choice `json:"backgrounds"`
 	IconPacks   []theme.Choice `json:"iconPacks"`
+	// Taken over from Nix-DAW-OS (D-048).
+	Fonts           []theme.Pick          `json:"fonts"`
+	MonoFonts       []theme.Pick          `json:"monoFonts"`
+	Cursors         []theme.Pick          `json:"cursors"`
+	GlassStrengths  []theme.GlassStrength `json:"glassStrengths"`
+	TerminalSchemes []theme.Scheme        `json:"terminalSchemes"`
+	DockApps        []theme.DockChoice    `json:"dockApps"`
+	// The finished system (D-049).
+	Languages []system.Language `json:"languages"`
 }
 
-// ThemeOptions returns the page 6 choices.
-func (a *App) ThemeOptions() ThemeChoices {
+// ThemeOptions returns the page 6 choices for the ISO's release.
+func (a *App) ThemeOptions(release string) ThemeChoices {
 	return ThemeChoices{Colors: theme.Colors, Accents: theme.Accents, Opacities: theme.Opacities, Schemes: theme.Schemes,
 		NautilusStyles: theme.NautilusStyles, ActivitiesIcons: theme.ActivitiesIcons, DockPositions: theme.DockPositions,
-		Backgrounds: theme.Backgrounds(), IconPacks: theme.IconPacks()}
+		Backgrounds: theme.Backgrounds(), IconPacks: theme.IconPacks(),
+		Fonts: theme.Fonts, MonoFonts: theme.MonoFonts, Cursors: theme.Cursors, GlassStrengths: theme.GlassStrengths,
+		TerminalSchemes: theme.TerminalSchemes(), DockApps: theme.DockChoices(release), Languages: system.Languages}
 }
 
 // ThemeAddons lists the "Theme addon" page (page 7): every add-on from

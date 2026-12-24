@@ -61,4 +61,9 @@ json.dump({"os": inp["os"], "source_sha256": inp["source"].get("sha256"),
            "apt_snapshot": (inp.get("packages") or {}).get("snapshot") or None}, open(sys.argv[3], "w"), indent=2, sort_keys=True)
 PY
 cp "${ROOT}/usr/share/${OS_ID}/components.json" "${REPORT}/components.json"
+# Every program with its version, licence and home page, for the output folder (D-050).
+# shellcheck disable=SC2016 # dpkg-query's own fields
+dpkg-query --admindir="${ROOT}/var/lib/dpkg" -W -f '${binary:Package}\t${Version}\t${source:Package}\t${Homepage}\n' > "${STATE}/software.tsv"
+python3 -I "${ENGINE_DIR}/lib/software_list.py" "${ROOT}" "${STATE}/software.tsv" "${REPORT}/components.json" "${REPORT}/software.csv" \
+  || die "the software list could not be written"
 progress passed "root ${root_size} bytes, live ${live_size} bytes"

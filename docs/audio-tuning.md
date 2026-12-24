@@ -19,8 +19,15 @@ What the audio workstation profile changes, why, and how to turn each part off. 
 | rtirq | on | `rtirq-init`, `/etc/default/rtirq` (`RTIRQ_NAME_LIST="rtc snd usb i8042"`, `PRIO_HIGH=90`, `DECR=5`) | Needs threaded IRQs. |
 | Swappiness | 10 | `/etc/sysctl.d/95-<id>-audio.conf` | 100 when zram is active (D-010). |
 | inotify | not set | — | No sourced value (D-009). |
-| PipeWire | quantum 128, 48 kHz | `/etc/pipewire/pipewire.conf.d/95-<id>-lowlatency.conf`; `pipewire-jack` | In a VM PipeWire forces min-quantum 1024 (D-013). |
+| PipeWire | quantum 128 (32 to 2048 offered), 48 kHz (44.1 to 192 offered) | `/etc/pipewire/pipewire.conf.d/95-<id>-lowlatency.conf`; `pipewire-jack` | In a VM PipeWire forces min-quantum 1024 (D-013). |
 | Latency test | on | `rt-tests` and an "Audio latency test (cyclictest)" launcher running `cyclictest -t1 -p80 -i1000 -n -l 10000 -q` | S58: Max under 200 µs is a well-tuned system. Runs without sudo through the audio group's limits. |
+| DAW mode | on | `daw-mode.service`, `/etc/daw-mode.json`, `/usr/lib/daw-tuning/dawmode.py` | From Nix-DAW-OS (D-046). While a music program runs: governor `performance`, CPU kept awake through `/dev/cpu_dma_latency`, interrupts of the sound card first. Undone when it closes. `daw-mode on\|off\|auto\|status`. |
+| Latency Checker | on | `latency-check`, "Latency Checker" in the menu | From Nix-DAW-OS (D-046). Says which interrupt, driver or program delays the sound. |
+| Latency status icon | on | `/etc/xdg/autostart/<id>-latency-tray.desktop` | Shows DAW mode and opens the Latency Checker. |
+| `nohz_full=all` | **off** | boot menu and `/etc/default/grub.d/` | No timer tick on a core that runs one task. One core keeps the tick, so small machines gain nothing. |
+| Small power-saving pauses | **off** | same: `pcie_aspm.policy=performance workqueue.power_efficient=0 nmi_watchdog=0 skew_tick=1` | PCI Express links stay awake, no background work on sleeping cores, no watchdog interrupts. |
+| `idle=poll` | **off** | same | The CPU never rests. Lowest wake-up time, highest heat and power use; warned (`CMP-IDLEPOLL`). |
+| Rate switching | **off** | `default.clock.allowed-rates` in the PipeWire file | PipeWire follows the sample rate of the program that plays. |
 | rtcqs | on | `/usr/local/bin/rtcqs` (CLI) and a terminal launcher | GUI not shipped (D-008). |
 
 Checked in build 3 (QEMU): kernel parameters, limits, group, swappiness, rtcqs output. Latency and xruns need real audio hardware and were not run.

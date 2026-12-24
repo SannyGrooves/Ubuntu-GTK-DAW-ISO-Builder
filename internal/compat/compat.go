@@ -15,6 +15,7 @@ import (
 	"isobuilder/internal/recipe"
 	"isobuilder/internal/release"
 	"isobuilder/internal/theme"
+	"isobuilder/internal/windows"
 	"isobuilder/internal/wine"
 )
 
@@ -200,6 +201,8 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 			Fixes: []string{"Keep it to try at first login.", "Switch it off."}})
 	}
 
+	windowsFindings(p, add)
+
 	// 8. Theme stack.
 	pins, _ := theme.LoadPins()
 	pl := theme.Resolve(pins, p.Source.Release, p.Source.ShellMajor, p.Theme)
@@ -217,6 +220,13 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 	if p.Theme.Wallpaper && p.Theme.Backdrop() == theme.BackgroundCustom && p.Theme.CustomExt() == "" {
 		add(Finding{ID: "CMP-BACKGROUND", Check: 8, Severity: Error, Message: "\"My own picture\" is chosen as the background, but no JPG or PNG file is given.",
 			Fixes: []string{"Pick a picture on page 6.", "Choose another background."}})
+	}
+	if p.Theme.IconPack == "custom" && p.Theme.IconZip == "" {
+		add(Finding{ID: "CMP-ICON-ZIP", Check: 8, Severity: Error, Message: "\"My own icons\" is chosen as the icon pack, but no zip file is given.",
+			Fixes: []string{"Pick the zip file on page 6.", "Choose another icon pack."}, FixAction: "icons-default"})
+	}
+	if err := p.System.Validate(); err != nil {
+		add(Finding{ID: "CMP-SYSTEM-OPTION", Check: 8, Severity: Error, Message: err.Error(), Fixes: []string{"Correct it on page 6, Look and feel."}})
 	}
 	if err := p.Theme.Validate(); err != nil {
 		add(Finding{ID: "CMP-THEME-OPTION", Check: 8, Severity: Error, Message: err.Error(), Fixes: []string{"Pick one of the listed values on page 6."}})
@@ -246,6 +256,19 @@ func Static(p project.Project, res recipe.Result, opt ...Options) []Finding {
 		if p.Audio.SMTOff {
 			add(Finding{ID: "CMP-SMT", Check: 9, Severity: Warning, Message: "nosmt turns off hyper-threading: steadier DSP load at high load, but fewer CPU threads for everything else (rtcqs, S49).",
 				Fixes: []string{"Switch nosmt off unless you see DSP-load spikes.", "Keep it on a machine that shows spikes at high DSP load."}, FixAction: "smt-on"})
+		}
+		if p.Audio.IdlePoll {
+			add(Finding{ID: "CMP-IDLEPOLL", Check: 9, Severity: Warning, Message: "idle=poll never lets the CPU rest: every core runs at full power all the time. The machine gets hot and loud, and a laptop battery empties quickly.",
+				Fixes: []string{"Switch it off; DAW mode already keeps the CPU awake while you make music.", "Keep it only on a desktop with good cooling."}, FixAction: "idlepoll-off"})
+		}
+		if p.Audio.Tickless {
+			add(Finding{ID: "CMP-TICKLESS", Check: 9, Severity: Info, Message: "nohz_full stops the timer tick on busy CPU cores. One core keeps the tick for all of them, so a machine with one or two cores gains nothing.",
+				Fixes: []string{"No change needed: compare with and without it in the Latency Checker."}})
+		}
+		if p.Audio.Quantum < 64 {
+			add(Finding{ID: "CMP-SMALL-QUANTUM", Check: 9, Severity: Info, Items: []string{"audio.quantum"},
+				Message: fmt.Sprintf("%d samples leave the computer %.1f ms for each audio block. Many USB interfaces and larger projects crackle at this size.", p.Audio.Quantum, float64(p.Audio.Quantum)*1000/float64(p.Audio.Rate)),
+				Fixes:   []string{"Start at 128 samples and go down while it stays clean."}, FixAction: "quantum-128"})
 		}
 		if p.Legacy.Lean && p.Audio.Quantum < 256 {
 			add(Finding{ID: "CMP-INTERPLAY-QUANTUM", Check: 9, Severity: Warning, Items: []string{"audio.quantum", "legacy.lean"},
@@ -328,6 +351,9 @@ func Estimate(p project.Project, idx Index) string {
 	}
 	// squashfs zstd compresses a desktop root to roughly 40 % of its installed size.
 	size := int64(baseISOBytes) + extraKB*1024*40/100
+	if p.Wine.Enabled {
+		size += p.Windows.Bytes() // installers are compressed already
+	}
 	media := "fits a dual-layer DVD or a USB stick of 8 GB or more"
 	if size <= singleLayerDVD {
 		media = "fits a single-layer DVD"
@@ -364,6 +390,40 @@ func ntsyncFinding(p project.Project) (Finding, bool) {
 	return f, true
 }
 
+// windowsFindings covers the user's Windows software (D-047).
+func windowsFindings(p project.Project, add func(Finding)) {
+	w := p.Windows
+	files := len(w.Installers) + len(w.Programs)
+	if !p.Wine.Enabled {
+		if files+len(w.Parts) > 0 {
+			add(Finding{ID: "CMP-WINDOWS-NOWINE", Check: 7, Severity: Error, Message: "Your Windows programs, installers and parts need Wine, and Wine is off.",
+				Fixes: []string{"Switch Wine on.", "Take them off page 5."}, FixAction: "wine-proposal"})
+		}
+		return
+	}
+	if err := w.Validate(); err != nil {
+		add(Finding{ID: "CMP-WINDOWS-OPTION", Check: 7, Severity: Error, Message: err.Error(), Fixes: []string{"Correct it on page 5, Windows programs."}})
+	}
+	if q := w.NeedsQuestions(); len(q) > 0 {
+		add(Finding{ID: "CMP-WINDOWS-QUESTIONS", Check: 7, Severity: Warning, Items: q,
+			Message: "The builder does not know how to run these installers without questions, so they will open their own window at the first sign-in.",
+			Fixes:   []string{"Type the maker's switches for a silent installation on page 5.", "Install them from the \"Install Windows plug-ins\" window instead of at the first sign-in."}, FixAction: "windows-ask-later"})
+	}
+	if len(w.Parts) > 0 {
+		add(Finding{ID: "CMP-WINDOWS-PARTS", Check: 7, Severity: Info, Items: w.Parts,
+			Message: "Windows parts are downloaded from their makers at the first sign-in, so the installed computer needs the internet then. Without it they are tried again at the next sign-ins."})
+	}
+	if files > 0 {
+		var names []string
+		for _, it := range append(append([]windows.Item(nil), w.Installers...), w.Programs...) {
+			names = append(names, it.Name)
+		}
+		add(Finding{ID: "CMP-WINDOWS-REDIST", Check: 11, Severity: Warning, Items: names,
+			Message: "Your own Windows files are copied onto the ISO. Most makers do not allow passing their installers on.",
+			Fixes:   []string{"Keep the ISO for your own use.", "Remove the files before sharing the ISO."}})
+	}
+}
+
 // Apply performs a one-click fix on the project.
 func Apply(p *project.Project, action string) error {
 	switch {
@@ -381,6 +441,18 @@ func Apply(p *project.Project, action string) error {
 		p.Audio.SMTOff = false
 	case action == "cstate-off":
 		p.Audio.CStateLimit = false
+	case action == "idlepoll-off":
+		p.Audio.IdlePoll = false
+	case action == "quantum-128":
+		p.Audio.Quantum = 128
+	case action == "icons-default":
+		p.Theme.IconPack = theme.DefaultOptions().IconPack
+	case action == "windows-ask-later":
+		for i, it := range p.Windows.Installers {
+			if it.Kind == "other" && it.Switches == "" {
+				p.Windows.Installers[i].FirstStart = false
+			}
+		}
 	case action == "quantum-256":
 		p.Audio.Quantum = 256
 	case action == "wine-proposal":

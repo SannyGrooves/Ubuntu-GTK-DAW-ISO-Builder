@@ -614,3 +614,36 @@ The owner asked for a "glass effect" theme option based on https://github.com/ry
 - **Weak machines.** The adaptive-effects script turns it off with the other effects.
 - **Extension defaults go into the extension's own folder.** GNOME Shell's `getSettings()` reads an extension's `schemas/` folder when there is one, so the system-wide override never reached an extension. Checked in GNOME Shell 46: without the change Liquid Glass ran with its own defaults, and **Search Light had no shortcut at all**, so Ctrl+Space did nothing in earlier images. `30-theme.sh` now compiles a `99_<os-id>.gschema.override` into that folder too, which fixes both.
 - **Checked.** The add-on step was run on its own, and its result was loaded in GNOME Shell 46.0 (24.04) and 50.1 (26.04), headless with software rendering, together with WhiteSur, Blur my Shell, Ubuntu Dock and the default add-ons. The extension was active in both, the defaults above were in effect, and the top bar, dock, calendar, quick settings and notifications were glass (`docs/evidence/glass-effect/`). Shell 47, 48, 49 and 51 rest on upstream's list. No ISO with this option was built or booted.
+
+### D-046 DAW mode, Latency Checker and more tuning from Nix-DAW-OS (2026-12-23)
+The owner asked to compare this builder with Nix-DAW-OS (github.com/SannyGrooves/Nix-DAW-OS, commit `77c993d`) and to bring over what is missing. The whole comparison is in `docs/nix-daw-os-comparison.md`; D-046 to D-050 hold the decisions.
+- **DAW mode** (on for new projects). A small service watches for music programs. While one runs, the CPU stays at full speed and awake and the sound card's interrupts go first; when it closes, every changed value goes back. `daw-mode on|off|auto|status` switches it by hand, for members of the `audio` group. It complements the performance governor (a static setting); it does not replace it.
+- **Latency Checker** (on). Measures interrupts, driver work and wake-up times for some seconds and says in plain words what is in the way. A status icon in the top bar shows DAW mode and starts the measurement.
+- **Off by default:** `nohz_full=all`, the small power-saving parameters, and `idle=poll`, which warns (`CMP-IDLEPOLL`) because every core runs at full power all the time.
+- **PipeWire:** 32 to 2048 samples and 44.1 to 192 kHz are offered, and PipeWire can follow the rate of the program that plays. 32 shows a note (`CMP-SMALL-QUANTUM`).
+- **Old projects** keep all of it off, because their confirmed recipe was written without it.
+
+### D-047 Windows plug-in installers, Windows parts and WineASIO (2026-12-23)
+- **WineASIO** (on with Wine). Compiled in a temporary root from commit `b5e6681`, against the Wine version of the image, and linked to PipeWire's JACK library. It is listed in Wine's own `wine.inf`, so every new Windows folder has the ASIO driver without a step by the user. 64-bit only: Windows DAWs of today are 64-bit, and the 32-bit driver would need a second set of build tools.
+- **"Install Windows plug-ins"** (on with Wine). A window that runs any number of `.exe` and `.msi` installers one after another, without questions where the installer's maker is known.
+- **The user's own files** (none by default). The recipe names each by path and SHA-256, and the build copies it only when the hash still matches. They wait in the window above, or install by themselves at the first sign-in. The live session never installs them. `CMP-WINDOWS-REDIST` warns that most makers do not allow passing installers on.
+- **Windows parts** (none by default) come from their makers through winetricks at the first sign-in, so nothing of Microsoft's is on the ISO.
+
+### D-048 More choices for the look (2026-12-23)
+Interface and terminal fonts, pointer, pointer size, 28 terminal colour schemes or 16 colours of your own, terminal opacity, the strength of the glass effect, the programs in the dock, an own picture for the boot menu, the two DAW-OS icon packs and an own icon pack as a zip.
+- Every font and pointer is a package of both LTS archives, so nothing new is fetched for them.
+- An own icon zip is unpacked with checks: no paths outside its folder, no programs, a limit on its size.
+- The default for each choice is the image as it was before.
+- **Kept as it is:** the default icon pack stays the same (D-028). The DAW-OS packs are the owner's own artwork and suit an ISO that is shared.
+
+### D-049 The system's name, language and restart after a crash (2026-12-23)
+- **Name** (on for new projects). Settings and the boot menu show the project's name and version. Only `PRETTY_NAME`, the logo and the web page change in `os-release`; `ID`, `NAME` and `VERSION_ID` stay Ubuntu's, because apt, the release upgrade, snaps and the boot loader read them. A small script puts the name back after an update of `base-files`.
+- **Language, keyboard, time zone** (Ubuntu's own by default). The live system starts with them. The language is written to `/etc/locale.conf`, which systemd and the desktop read; `/etc/default/locale` stays Ubuntu's link to it. The installer still asks, and its answers win on the installed system.
+- **Restart after a crash** (on for new projects). `panic=30` restarts 30 seconds after a kernel panic, and systemd uses a hardware watchdog where the machine has one.
+- **Not taken:** the QR code on the crash screen, because Ubuntu's kernels are built without it.
+
+### D-050 History, settings zip and software list (2026-12-23)
+- Every finished build keeps its settings and recipe in `<project>/history`. Bringing them back also brings back the date of the Ubuntu packages (D-031). What they replace goes into the history first.
+- **Export settings** writes one zip with every choice, the pictures and the icon zip. Windows installers and the paths of the computer are never in it. **Import settings** checks the whole zip before it writes anything, and keeps the project's name, source ISO, folders and Windows files. Shell steps of an imported zip are shown at the gate like every other (rule 3).
+- Beside each ISO: `<iso>.software.csv` lists every package with version, licences and home page, and `<iso>.build.json` says which settings, sources and packages made it.
+- **Not taken:** the button that deletes old ISOs. The history shows which ISO files are still there and how large they are; deleting stays with the user.

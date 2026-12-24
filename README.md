@@ -23,9 +23,14 @@ hardware and Windows `.exe` support through Wine, which you can switch off.
 - **Glass effect (optional):** clear glass that bends what is behind it, on the top bar, dock, menus and notifications.
 - **Low-latency audio:** a Kernel adjustments step with `threadirqs`, `preempt=full rcu_nocbs=all`, performance
   governor, rtirq, HD-audio power saving off, and PipeWire quantum and sample rate.
+- **DAW mode and Latency Checker:** the computer is tuned while a music program runs, and a checker says what
+  interrupts the sound.
 - **Older hardware:** zram and adaptive effects.
 - **Windows apps and plug-ins (optional):** Wine from WineHQ, in the version you pick. `.exe` and `.msi` files open with
-  a double-click and `.msix` packages install into the app grid; yabridge for Windows audio plug-ins on 24.04.
+  a double-click and `.msix` packages install into the app grid; yabridge for Windows audio plug-ins on 24.04;
+  WineASIO; and your own plug-in installers, run one after another.
+- **Your own system:** its name and logo, language, fonts, pointer, icon pack, terminal colours and dock.
+- **Repeatable:** a history of builds whose settings you can bring back, and one zip to share them.
 - **Your apps:** packages from the Ubuntu archive and projects from GitHub, pinned to a commit.
 - **Checked, then booted:** the source ISO is checked against Ubuntu's signed checksums, and the finished ISO is
   checked and boot-tested in QEMU under BIOS and UEFI.
@@ -194,7 +199,7 @@ The three official Ubuntu archive lines are shown and locked.
 
 ### 3. Official Ubuntu apps
 
-Search the Ubuntu archive and add apps to the **Selected apps** box. Do not add Ubuntu's own `wine` when the Wine
+Tick music software from a list, or search the Ubuntu archive, and add apps to the **Selected apps** box. Do not add Ubuntu's own `wine` when the Wine
 option is on; the Review page reports the conflict and offers to remove it.
 
 <picture>
@@ -223,6 +228,8 @@ The theme and older-hardware support are always on. These are on by default, and
   program. Wine uses the kernel driver on 26.04. WineHQ's packages for 24.04 are built without it, and Windows programs
   run there without the kernel part. Details: [`docs/win32-subsystem.md`](docs/win32-subsystem.md).
 - **yabridge:** Windows audio plug-ins in Linux DAWs, on 24.04 only.
+- **WineASIO** and the **Install Windows plug-ins** window. Below them you can add your own Windows installers, programs
+  and parts; installers can run by themselves at the first sign-in.
 - **Disable automatic Ubuntu updates:** with updates off, run `sudo apt update && sudo apt upgrade` yourself for
   security fixes.
 
@@ -242,9 +249,10 @@ These are off by default:
 
 Theme colour, accent, opacity and dock; older-hardware settings; removals. **Background select**
 sets the desktop picture (the builder's wallpaper, two Ubuntu-DAW backgrounds, your own JPG or PNG, or Ubuntu's own).
-**Change icon pack** offers the macOS 27 icons (the default), WhiteSur or Yaru; the default icons are another vendor's
-artwork with no licence, so do not publish or sell an ISO that holds them. Under **Wine**, pick the
-branch and then the version from a list of what WineHQ publishes for your ISO's release.
+**Change icon pack** offers the macOS 27 icons (the default), WhiteSur, Yaru, two DAW-OS packs or your own zip; the default icons are another vendor's
+artwork with no licence, so do not publish or sell an ISO that holds them. More sections set the
+fonts and pointer, the terminal colours, the programs in the dock, and the system's name, logo, language and time zone.
+Under **Wine**, pick the branch and then the version from a list of what WineHQ publishes for your ISO's release.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/06-customize-dark.png">
@@ -260,7 +268,7 @@ cannot take is greyed out with the reason.
 **Glass effect** is off by default. It puts clear, refracting glass on the top bar, dock, menus, quick settings,
 notifications and volume pop-ups, through the [Liquid Glass](https://github.com/ryohsuke1231/liquid-glass) extension.
 It needs a GPU and is switched off at first login on machines without one. With **Dock magnification** on, the dock
-stays without glass. Adjust it later in the Extensions app, under Liquid Glass.
+stays without glass. Choose its strength here, or adjust it later in the Extensions app, under Liquid Glass.
 
 <table>
   <tr>
@@ -283,8 +291,8 @@ stays without glass. Adjust it later in the Extensions app, under Liquid Glass.
 The audio settings of the finished system, set for Ubuntu 24.04, with the kernel command line they add shown at the
 top. On by default: `threadirqs`, `preempt=full` with `rcu_nocbs=all` (Ubuntu's own lowlatency configuration on the
 standard kernel), USB autosuspend off, the performance governor, rtirq, CPU DMA latency access for the audio group
-(Ardour and Reaper keep the CPU awake only while they run) and HD-audio power saving off. Off unless you switch them
-on, each with a warning: the C-state limit, `nosmt` and `mitigations=off`. PipeWire's quantum and sample rate are here
+(Ardour and Reaper keep the CPU awake only while they run), HD-audio power saving off, DAW mode and the Latency Checker.
+Off unless you switch them on: the C-state limit, `nosmt`, `nohz_full=all`, `idle=poll` and `mitigations=off`. PipeWire's quantum and sample rate are here
 too. See [docs/audio-tuning.md](docs/audio-tuning.md) for the source of every item.
 
 <picture>
@@ -324,7 +332,9 @@ finished stages are skipped.
 
 ### 12. Result
 
-The path of your ISO, its SHA-256 and every check as passed, failed or not run, with the reason.
+The path of your ISO, its SHA-256 and every check as passed, failed or not run, with the reason. Beside the ISO are a list
+of its software with licences and a record of what made it. **History and sharing** in the side bar brings back the
+settings of an earlier build, and exports or imports your settings as one zip.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="marketing/screenshots/12-result-dark.png">
@@ -350,7 +360,8 @@ By default `build` boots the new ISO four times (BIOS, UEFI, and both again at t
 build checks free disk against a plan computed from the source ISO (`preflight --project <folder>` shows it), and
 afterwards it deletes the boot test's copy of the ISO (`--keep-work` keeps it).
 
-Other commands: `dry-run` (list the steps), `verify` (evaluate the last build again), `diag` (diagnostics zip) and
+Other commands: `history` (list builds, bring settings back), `share export|import` (settings zip), `windows` (add Windows
+installers or programs), `dry-run` (list the steps), `verify` (evaluate the last build again), `diag` (diagnostics zip) and
 `cache export|import` (move the build cache to another machine). `isobuilder-cli <command> -h` lists the flags.
 
 On Windows, `Build-Iso.ps1` runs the same steps. The first command shows the recipe; the second confirms it and builds:
@@ -388,19 +399,22 @@ image.
 ## Status and limits
 
 - Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted in QEMU under BIOS and UEFI, each also at the
-  low-memory floor. The latest runs, on 2026-12-21:
+  low-memory floor. The latest runs, on 2026-12-21 unless noted:
 
   | Source ISO | Passed | Failed | Not run |
   |---|---:|---:|---:|
   | 24.04.5.1, with Wine, yabridge and iLok on | 182 | 0 | 17 |
   | 26.04.1, without Wine | 130 | 0 | 13 |
+  | 24.04.5.1, with the features from Nix-DAW-OS (2026-12-24, without the low-memory floor) | 126 | 0 | 7 |
 
   The checks that did not run need real audio hardware or a person. The full list is in
   [`docs/test-report.md`](docs/test-report.md).
 - **Not tested yet:** installing the finished ISO to a disk ([checklist](docs/manual-install-test.md)), audio latency on
   real hardware, and a full ISO build started from Windows or from inside WSL2 (no run is on record).
 - Wine 9.4 for iLok builds and starts in the booted ISO. Whether iLok License Manager itself works under it is unknown.
-- The Win32 subsystem has been tested in parts, not yet in a full ISO.
+- The Win32 subsystem works in a booted 24.04 ISO. The part for the 26.04 kernel has not been tested in a full ISO.
+- The features from Nix-DAW-OS have not been tested in a 26.04 ISO. The plug-in window and the installation at the first
+  sign-in have not been tried in a booted ISO.
 - The glass effect has been tested in GNOME Shell 46 and 50, not yet in a full ISO.
 - In ISOs built before 2026-12-23 the `Ctrl+Space` search shortcut does nothing. Update the builder and build again to fix
   it; that fix has not been tested in a full ISO yet either.
@@ -423,7 +437,7 @@ The specification is [`optimized-prompt.md`](optimized-prompt.md); the task that
 
 | Path | What |
 |---|---|
-| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag`, `cache`, `report` |
+| `cmd/isobuilder-cli/` | Headless CLI: `preflight`, `new`, `generate`, `check`, `dry-run`, `build`, `verify`, `diag`, `cache`, `history`, `share`, `windows`, `report` |
 | `main.go`, `app.go`, `frontend/`, `wails.json` | Wails v2 desktop shell |
 | `internal/` | Host adapters, preflight, project and recipe, theme/audio/legacy/wine options, archive index and search, GitHub client, compatibility checks, build runner, verification, error catalogue, diagnostics; `internal/workflow` is shared by the app and the CLI |
 | `engine/` | Linux-side bash and Python scripts, embedded into the binaries and run as root in the build environment |

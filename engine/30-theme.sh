@@ -184,6 +184,17 @@ if [ "$(t icon_pack)" = macos27 ]; then
   printf 'Application icons exported from another vendor'"'"'s system (https://github.com/zagnut531/macOS-27-Icons).\nThe source states no licence: do not publish or sell an image that holds them.\n' \
     > "${ROOT}/usr/share/doc/${OS_ID}-icons27/README"
 fi
+case "$(t icon_pack)" in
+  daw-os-glass | daw-os | custom)
+    # Whole icon themes from a zip (D-048): a pinned download, or the user's own file.
+    zip=$(t icon_zip)
+    [ "$(t icon_pack)" = custom ] || zip="${CACHE}/icons-$(t icon_pack).zip"
+    [ -f "${zip}" ] || die "icon zip not found: ${zip:-none chosen on page 6}"
+    msg=$(python3 -I "${ENGINE_DIR}/lib/iconzip.py" "${zip}" "${ROOT}/usr/share/icons" "${icon_theme}" \
+      "$(t icon_name),Adwaita" "$(t color)" 2>&1) || die "icon pack: ${msg}"
+    progress running "theme-icon-pack: ${msg}"
+    ;;
+esac
 [ -f "${ROOT}/usr/share/icons/${icon_theme}/index.theme" ] || die "icon theme ${icon_theme} is not in the image"
 if [ "$(t wallpaper)" = true ]; then
   progress running "theme-wallpaper"
@@ -229,7 +240,25 @@ if [ "$(t grub_theme)" = true ]; then
   rm -rf "${gdir}"; mkdir -p "${gdir}"
   cp "${g2}"/common/*.pf2 "${gdir}/"
   cp "${g2}/config/theme-1080p.txt" "${gdir}/theme.txt"
-  cp "${ENGINE_DIR}/vendor/grub-background.jpg" "${gdir}/background.jpg"
+  picture=$(t grub_background)
+  if [ -n "${picture}" ]; then
+    # GRUB reads plain JPEGs only, so the picture is made one here, filling 1920x1080.
+    [ -f "${picture}" ] || die "boot menu picture not found: ${picture}"
+    install -m 0644 "${picture}" "${ROOT}/var/tmp/isobuilder-boot-picture"
+    in_chroot python3 -I -c 'import sys, gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+p = GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])
+w, h = p.get_width(), p.get_height()
+s = max(1920 / w, 1080 / h)
+p = p.scale_simple(max(1920, round(w * s)), max(1080, round(h * s)), GdkPixbuf.InterpType.HYPER)
+p = p.new_subpixbuf((p.get_width() - 1920) // 2, (p.get_height() - 1080) // 2, 1920, 1080)
+p.savev(sys.argv[2], "jpeg", ["quality"], ["90"])' /var/tmp/isobuilder-boot-picture "$(t grub_dir)/background.jpg" \
+      || die "the boot menu picture cannot be read: ${picture}"
+    rm -f "${ROOT}/var/tmp/isobuilder-boot-picture"
+  else
+    cp "${ENGINE_DIR}/vendor/grub-background.jpg" "${gdir}/background.jpg"
+  fi
   cp -r "${g2}/assets/assets-white/icons-1080p" "${gdir}/icons"
   rm -f "${gdir}/icons/macosx.png" "${gdir}/icons/windows.png"
   cp "${g2}"/assets/assets-select/select-1080p/*.png "${gdir}/"
@@ -238,6 +267,8 @@ if [ "$(t grub_theme)" = true ]; then
   mkdir -p "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes"
   cp "${g2}/LICENSE" "${ROOT}/usr/share/doc/${OS_ID}-grub2-themes/" 2> /dev/null || :
 fi
+
+[ -d "${ROOT}/usr/share/icons/$(t cursor_name)/cursors" ] || die "cursor theme $(t cursor_name) is not in the image"
 
 progress running "theme-defaults"
 ov="/usr/share/glib-2.0/schemas/99_${OS_ID}.gschema.override"
