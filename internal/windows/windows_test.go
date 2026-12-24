@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -65,6 +66,9 @@ func TestKindsMatchTheImage(t *testing.T) {
 		if err != nil || strings.TrimSpace(string(out)) != want {
 			t.Errorf("Python: %q, %v, want %s", out, err, want)
 		}
+	}
+	if runtime.GOOS == "windows" {
+		return // plugins.py runs in the image and needs Linux's fcntl; the Linux test run compares the parts
 	}
 	cmd := exec.Command(py, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import plugins; print(' '.join(plugins.PARTS), plugins.IMAGE)", dir)
 	cmd.Env = append(os.Environ(), "PYTHONDONTWRITEBYTECODE=1")
