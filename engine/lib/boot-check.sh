@@ -251,7 +251,9 @@ if [ -n "${live}" ] && command -v daw-mode >/dev/null; then
   c daw-mode-auto "$(daw-mode status 2>&1 | tr -s '\n ' ' ' | cut -c1-1500)"
 fi
 if [ -n "${live}" ] && command -v latency-check >/dev/null; then
-  c latency-check "$(su -s /bin/sh "${live}" -c 'timeout 300 latency-check --seconds 3 --json - 2>&1; echo "exit=$?"' | tr -s '\n ' ' ' | sed 's/^\(.\{0,1200\}\).*\(exit=[0-9]*\) *$/\1 \2/')"
+  out=$(su -s /bin/sh "${live}" -c 'timeout 300 latency-check --seconds 3 --json - 2>&1; echo "exit=$?"' | tr -s '\n ' ' ')
+  out=${out% }
+  c latency-check "$(printf '%s' "${out}" | cut -c1-1200) exit=${out##*exit=}"
 fi
 # Name, language, time zone and keyboard (D-049).
 c pretty-name "$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release | tr -d '"')"
