@@ -172,9 +172,10 @@ wine_t0=$(date +%s)
 wdir=""
 [ -n "${live}" ] && command -v wine >/dev/null && wdir=$(su -s /bin/sh "${live}" -c 'mktemp -d' 2>/dev/null)
 # shellcheck disable=SC2016 # expanded by the live user's shell
+# "--" keeps su from reading the options of the command as its own.
 wine_as_live() {
   su -s /bin/sh "${live}" -c 'export WINEPREFIX="$0/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=";
-    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"' "${wdir}" "$@" | tr -d '\r'
+    timeout 900 "$@" </dev/null 2>&1; echo "exit=$?"' -- "${wdir}" "$@" | tr -d '\r'
 }
 if [ -n "${wdir}" ] && [ -f "${sample}" ]; then
   out=$(wine_as_live wine "${sample}" i)
@@ -218,9 +219,10 @@ if [ -n "${wdir}" ] && command -v win32-subsystem >/dev/null; then
   c win32-test "$(printf '%s\n' "${out}" | tr -s '\n ' ' ')"
   c win32-ntsync-used "$(printf '%s\n' "${out}" | sed -n 's/^kernel-sync: *\([a-z]*\).*/\1/p' | head -n 1)"
 fi
-# WineASIO (D-047): a new Windows folder has the ASIO driver registered, and its file is there.
+# WineASIO (D-047): a new Windows folder has the 64-bit ASIO driver registered ("wine" starts the
+# 32-bit reg, which looks in the 32-bit part unless told otherwise).
 if [ -n "${wdir}" ] && [ -f /usr/share/doc/wineasio/copyright ]; then
-  out=$(wine_as_live wine reg query 'HKLM\Software\ASIO\WineASIO')
+  out=$(wine_as_live wine reg query 'HKLM\Software\ASIO\WineASIO' /reg:64)
   c wineasio "$(printf '%s\n' "${out}" | grep -i 'clsid' | tr -s ' \t' ' ') $(printf '%s\n' "${out}" | grep -m1 '^exit=')"
 fi
 [ -n "${wdir}" ] && rm -rf "${wdir}"

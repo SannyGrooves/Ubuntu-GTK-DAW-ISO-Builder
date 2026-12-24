@@ -147,7 +147,8 @@ func PrettyName(name, version string) string { return strings.TrimSpace(name + "
 func (o Options) Files(osID, name, version string) overlay.Set {
 	var s overlay.Set
 	if o.Language != "" {
-		s.Add(overlay.File{Path: "/etc/default/locale", Feature: "SYS-LANGUAGE", Source: "locale(5)", Content: "LANG=" + o.Language})
+		// systemd and the desktop read this file; /etc/default/locale is a link to it (57-system.sh).
+		s.Add(overlay.File{Path: "/etc/locale.conf", Feature: "SYS-LANGUAGE", Source: "locale.conf(5)", Content: "LANG=" + o.Language})
 	}
 	if o.Keyboard != "" {
 		layout, variant, _ := strings.Cut(o.Keyboard, ":")

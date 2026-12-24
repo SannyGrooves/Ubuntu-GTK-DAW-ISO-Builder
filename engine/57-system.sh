@@ -12,6 +12,9 @@ if [ "${#pk[@]}" -gt 0 ]; then
   apt_safe_install --no-install-recommends -- "${pk[@]}"
   lang=$(jget system.language)
   in_chroot locale -a | tr -d - | grep -ix "$(printf '%s' "${lang}" | tr -d -)" > /dev/null || die "the language ${lang} is not in the image after installing its pack"
+  # One file for both readers: login programs read /etc/default/locale, systemd reads /etc/locale.conf.
+  # Ubuntu's live start writes the first through this link.
+  ln -sfn ../locale.conf "${ROOT}/etc/default/locale"
 fi
 zone=$(jget system.timezone)
 if [ -n "${zone}" ]; then
