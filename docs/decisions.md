@@ -638,7 +638,7 @@ Interface and terminal fonts, pointer, pointer size, 28 terminal colour schemes 
 
 ### D-049 The system's name, language and restart after a crash (2026-12-23)
 - **Name** (on for new projects). Settings and the boot menu show the project's name and version. Only `PRETTY_NAME`, the logo and the web page change in `os-release`; `ID`, `NAME` and `VERSION_ID` stay Ubuntu's, because apt, the release upgrade, snaps and the boot loader read them. A small script puts the name back after an update of `base-files`.
-- **Language, keyboard, time zone** (Ubuntu's own by default). The live system starts with them. The installer still asks, and its answers win on the installed system.
+- **Language, keyboard, time zone** (Ubuntu's own by default). The live system starts with them. The language is written to `/etc/locale.conf`, which systemd and the desktop read; `/etc/default/locale` stays Ubuntu's link to it. The installer still asks, and its answers win on the installed system.
 - **Restart after a crash** (on for new projects). `panic=30` restarts 30 seconds after a kernel panic, and systemd uses a hardware watchdog where the machine has one.
 - **Not taken:** the QR code on the crash screen, because Ubuntu's kernels are built without it.
 

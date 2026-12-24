@@ -17,8 +17,8 @@ status words above.
 
 | Status | Features |
 |---|---:|
-| done, unverified | 41 |
-| done | 111 |
+| done, unverified | 34 |
+| done | 118 |
 | planned | 4 |
 | not run | 1 |
 | not offered | 1 |
@@ -74,7 +74,7 @@ Open:
 | PLN-07 | Golden recipes (`testdata/golden/`) | P0 | 3 | done |
 | PLN-08 | History of builds with their settings, and restore (`history`, D-050) | P1 | Nix-DAW-OS | done |
 | PLN-09 | Settings zip: export and checked import (`share`, D-050) | P2 | Nix-DAW-OS | done |
-| PLN-10 | `<iso>.software.csv` and `<iso>.build.json` beside every ISO (D-050) | P1 | Nix-DAW-OS | done, unverified |
+| PLN-10 | `<iso>.software.csv` and `<iso>.build.json` beside every ISO (D-050) | P1 | Nix-DAW-OS | done |
 
 ## Remaster engine (ISO)
 | ID | Feature | Pri | Phase | Status |
@@ -131,7 +131,7 @@ Open:
 | THM-32 | GNOME Shell 47 to 51 (Ubuntu 24.10 to 26.10): WhiteSur Shell theme on 51 with a warning, Logo Menu 51 pin, login-screen theme refused above Shell 50, three add-ons left out on 51 with the reason (D-027) | P2 | — | done, unverified (not booted) |
 | THM-33 | Glass effect (Liquid Glass, opt-in, Shell 46 to 51): top bar, dock, menus, notifications and pop-ups; off at first login on weak machines | P2 | theme addon | done, unverified (loaded and seen in a headless Shell, not in a booted ISO, D-045) |
 | THM-34 | Fonts, pointer, terminal colours and opacity, dock programs on page 6 (D-048) | P2 | Nix-DAW-OS | done, unverified |
-| THM-35 | DAW-OS and DAW-OS Glass icon packs, own icon pack as a zip with checks (D-048) | P2 | Nix-DAW-OS | done, unverified |
+| THM-35 | DAW-OS and DAW-OS Glass icon packs, own icon pack as a zip with checks (D-048) | P2 | Nix-DAW-OS | done |
 | THM-36 | Strength of the glass effect, own boot menu picture (D-048) | P2 | Nix-DAW-OS | done, unverified |
 
 ## System updates (UPD)
@@ -142,8 +142,8 @@ Open:
 ## The finished system's identity (SYS)
 | ID | Feature | Pri | Phase | Status |
 |---|---|---|---|---|
-| SYS-01 | Own name, logo and web page in Settings and the boot menu, kept after updates (D-049) | P1 | Nix-DAW-OS | done, unverified |
-| SYS-02 | Language, keyboard and time zone of the live system (D-049) | P1 | Nix-DAW-OS | done, unverified |
+| SYS-01 | Own name, logo and web page in Settings and the boot menu, kept after updates (D-049) | P1 | Nix-DAW-OS | done |
+| SYS-02 | Language, keyboard and time zone of the live system (D-049) | P1 | Nix-DAW-OS | done |
 | SYS-03 | Restart 30 seconds after a kernel panic, hardware watchdog (D-049) | P2 | Nix-DAW-OS | done, unverified |
 
 ## Audio workstation (AUD)
@@ -167,8 +167,8 @@ Open:
 | AUD-17 | `/dev/cpu_dma_latency` for the audio group (udev rule) | P1 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-18 | HD-audio power saving off (`snd_hda_intel power_save=0`) | P1 | audio tuning | done, unverified (unit tests; not booted) |
 | AUD-19 | `nosmt` (off by default, warned) | P2 | audio tuning | done, unverified (unit tests; not booted) |
-| AUD-20 | DAW mode: tune while a music program runs, undo afterwards (`daw-mode`, D-046) | P1 | Nix-DAW-OS | done, unverified |
-| AUD-21 | Latency Checker with report and status icon in the top bar (D-046) | P1 | Nix-DAW-OS | done, unverified |
+| AUD-20 | DAW mode: tune while a music program runs, undo afterwards (`daw-mode`, D-046) | P1 | Nix-DAW-OS | done |
+| AUD-21 | Latency Checker with report and status icon in the top bar (D-046) | P1 | Nix-DAW-OS | done |
 | AUD-22 | `nohz_full=all`, `idle=poll` and small power-saving parameters (off by default), 32 to 2048 samples, 44.1 to 192 kHz, rate switching (D-046) | P2 | Nix-DAW-OS | done, unverified |
 | AUD-11 | Lowlatency kernel option (SC9 as corrected, after a booted-ISO check) | P2 | 5 | not offered on 24.04 (C1-3) |
 
@@ -196,7 +196,7 @@ Open:
 | WIN-07 | WineHQ suites for oracular, plucky, questing and stonking; default is winehq-stable (10.0.0.0 on 24.10, 11.0.0.0 elsewhere); i386 on noble, oracular and plucky only (D-027) | P2 | — | done, not booted |
 | WIN-08 | Windows apps by default: `.exe`/`.msi`/`.lnk` open with Wine, `./program.exe` through binfmt_misc, `.msix`/`.appx` install with `msix-install` (D-032) | P1 | — | done, unit-tested, not booted |
 | WIN-09 | Win32 subsystem: kernel NT sync driver at boot, `win32-subsystem` layer report, build check of kernel32/user32 and the other DLLs against Impossible SDK's function list (D-043) | P1 | — | done, unit-tested, a Windows program and the kernel part ran in a 26.04 VM, no full ISO built |
-| WIN-10 | WineASIO compiled for the image's Wine and registered in every new Windows folder (D-047) | P1 | Nix-DAW-OS | done, unverified |
+| WIN-10 | WineASIO compiled for the image's Wine and registered in every new Windows folder (D-047) | P1 | Nix-DAW-OS | done |
 | WIN-11 | "Install Windows plug-ins" window: many installers one after another (D-047) | P1 | Nix-DAW-OS | done, unverified |
 | WIN-12 | The user's own installers and programs on the ISO, installation at the first sign-in, Windows parts through winetricks (D-047) | P2 | Nix-DAW-OS | done, unverified |
 

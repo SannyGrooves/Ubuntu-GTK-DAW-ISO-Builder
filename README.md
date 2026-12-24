@@ -399,19 +399,22 @@ image.
 ## Status and limits
 
 - Real Ubuntu 24.04.5.1 and 26.04.1 ISOs have been remastered and booted in QEMU under BIOS and UEFI, each also at the
-  low-memory floor. The latest runs, on 2026-12-21:
+  low-memory floor. The latest runs, on 2026-12-21 unless noted:
 
   | Source ISO | Passed | Failed | Not run |
   |---|---:|---:|---:|
   | 24.04.5.1, with Wine, yabridge and iLok on | 182 | 0 | 17 |
   | 26.04.1, without Wine | 130 | 0 | 13 |
+  | 24.04.5.1, with the features from Nix-DAW-OS (2026-12-24, without the low-memory floor) | 126 | 0 | 7 |
 
   The checks that did not run need real audio hardware or a person. The full list is in
   [`docs/test-report.md`](docs/test-report.md).
 - **Not tested yet:** installing the finished ISO to a disk ([checklist](docs/manual-install-test.md)), audio latency on
   real hardware, and a full ISO build started from Windows or from inside WSL2 (no run is on record).
 - Wine 9.4 for iLok builds and starts in the booted ISO. Whether iLok License Manager itself works under it is unknown.
-- The Win32 subsystem has been tested in parts, not yet in a full ISO.
+- The Win32 subsystem works in a booted 24.04 ISO. The part for the 26.04 kernel has not been tested in a full ISO.
+- The features from Nix-DAW-OS have not been tested in a 26.04 ISO. The plug-in window and the installation at the first
+  sign-in have not been tried in a booted ISO.
 - The glass effect has been tested in GNOME Shell 46 and 50, not yet in a full ISO.
 - In ISOs built before 2026-12-23 the `Ctrl+Space` search shortcut does nothing. Update the builder and build again to fix
   it; that fix has not been tested in a full ISO yet either.

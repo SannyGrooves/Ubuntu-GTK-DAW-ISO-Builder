@@ -55,8 +55,6 @@ def show():
     from gi.repository import AyatanaAppIndicator3 as Tray
     from gi.repository import Gio, Gtk
 
-    tray = Tray.Indicator.new("latency-checker", "utilities-system-monitor-symbolic", Tray.IndicatorCategory.HARDWARE)
-    tray.set_title("Latency Checker")
     menu = Gtk.Menu()
 
     def item(action=None):
@@ -101,8 +99,20 @@ def show():
     for monitor in watching:
         monitor.connect("changed", refresh)
     refresh()
-    tray.set_menu(menu)
-    tray.set_status(Tray.IndicatorStatus.ACTIVE)
+    shown = []
+
+    def bar_is_ready(*_):
+        if shown:
+            return
+        tray = Tray.Indicator.new("latency-checker", "utilities-system-monitor-symbolic", Tray.IndicatorCategory.HARDWARE)
+        tray.set_title("Latency Checker")
+        tray.set_menu(menu)
+        tray.set_status(Tray.IndicatorStatus.ACTIVE)
+        shown.append(tray)
+
+    # Made before the extension listens, the icon falls back to the old kind of tray icon as well
+    # and is in the top bar twice, so wait for the extension's name on the session bus.
+    Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", Gio.BusNameWatcherFlags.NONE, bar_is_ready, None)
     Gtk.main()
 
 
